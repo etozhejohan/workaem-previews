@@ -1,4 +1,5 @@
-import { openEditor, login, logout, saveContent, uploadMedia, mediaUrl, isDemo } from './store.mjs';
+import { openEditor, login, logout, saveContent, uploadMedia, mediaUrl, isDemo } from './store.mjs?v=atelier3';
+import { telegramProfile } from './contact.mjs';
 
 const byId = id => document.getElementById(id);
 const nav = byId('admin-nav');
@@ -8,8 +9,9 @@ const workspace = byId('workspace');
 const save = byId('save');
 const sections = {
   profile: ['Главная', 'Имя, заголовок и фотография на первом экране.'],
+  navigation: ['Меню и кнопки', 'Подписи в основном меню, на первом экране, в контактах и подвале сайта.'],
   practice: ['О практике', 'Представление автора и направления проектирования.'],
-  projects: ['Проекты', 'Добавьте описание, виды проекта и ссылку на его публикацию. Первый кадр станет обложкой.'],
+  projects: ['Проекты', 'Добавьте описание, кадры и ссылку на публикацию. Для карточки можно загрузить отдельную обложку или оставить первый кадр.'],
   rates: ['Калькулятор', 'Задайте состав пакетов, цену за сотку и минимальную стоимость. Укажите период действия цен.'],
   media: ['Фото и видео', 'Подберите материалы для галереи и подпишите, что происходит в кадре.'],
   reviews: ['Отзывы', 'Публикуйте отзывы, для размещения которых получили разрешение автора.'],
@@ -19,7 +21,14 @@ const sections = {
 const labels = {
   name: 'Имя', role: 'Подпись над заголовком', headline: 'Заголовок', accent: 'Выделенная строка заголовка',
   lead: 'Вступительный текст', heroImage: 'Обложка', heroAlt: 'Описание обложки для экранного диктора',
-  heroCaption: 'Подпись на обложке',
+  heroCaption: 'Подпись на обложке', brandLogo: 'Логотип',
+  navPractice: 'Пункт меню «Практика»', navProjects: 'Пункт меню «Проекты»',
+  navCalculator: 'Пункт меню «Калькулятор»', navContact: 'Пункт меню «Контакт»',
+  heroPrimaryAction: 'Главная кнопка обложки', heroSecondaryAction: 'Вторая кнопка обложки',
+  contactAction: 'Кнопка связи', footerEditorLabel: 'Ссылка на редактор в подвале',
+  category: 'Категория проекта', kind: 'Тип кадра', cover: 'Обложка проекта', coverAlt: 'Описание обложки проекта',
+  calculatorDefaultArea: 'Начальная площадь, сотки',
+  calculatorTariffStatus: 'Статус тарифов',
   aboutTitle: 'Заголовок раздела', aboutText: 'Об авторе', architectureTitle: 'Название архитектурного направления',
   architectureText: 'Описание архитектурного направления', architectureUrl: 'Ссылка на архитектурный проект',
   interiorTitle: 'Название направления интерьеров', interiorText: 'Описание направления интерьеров',
@@ -37,8 +46,19 @@ const labels = {
   caption: 'Подпись', alt: 'Описание изображения', rate: 'Цена за сотку, ₽', minimum: 'Минимальная стоимость, ₽',
   src: 'Файл', poster: 'Обложка видео', text: 'Текст отзыва', project: 'Название проекта',
 };
+const navDefaults = {
+  navPractice:'Практика', navProjects:'Проекты', navCalculator:'Калькулятор', navContact:'Контакт',
+  heroPrimaryAction:'Смотреть работы', heroSecondaryAction:'Рассчитать проект',
+  contactAction:'Написать в Telegram', footerEditorLabel:'Демо редактора',
+};
+const selectOptions = {
+  category: [['','Без категории'],['architecture','Архитектура'],['interior','Интерьер'],['landscape','Ландшафт'],['other','Другое']],
+  kind: [['auto','Определить автоматически'],['view','Вид проекта'],['plan','План или чертёж']],
+  calculatorTariffStatus: [['archive','Архивные тарифы'],['current','Действующие тарифы']],
+};
 const practiceKey = key => /^(about|landscape|architecture|interior)/u.test(key);
 const copySection = key => {
+  if (Object.hasOwn(navDefaults,key)) return 'navigation';
   for (const [prefix, tab] of [['projects','projects'], ['calculator','rates'], ['media','media'], ['reviews','reviews'], ['contact','contact']]) {
     if (key.startsWith(prefix)) return tab;
   }
@@ -50,6 +70,7 @@ let sequence = 0;
 let draft, revision, dirty = false, busy = false, conflict = false;
 let current = Object.hasOwn(sections, location.hash.slice(1)) ? location.hash.slice(1) : 'profile';
 let statusTimer;
+let schemaPromise;
 
 function node(tag, className = '', value = '') {
   const element = document.createElement(tag);
@@ -116,8 +137,37 @@ function showLogin(message = '') {
   byId('login-error').textContent = message;
   controls();
 }
-function loadResult(result) {
-  draft = structuredClone(result.content);
+function readShape() {
+  schemaPromise ??= fetch(new URL('content.json', import.meta.url), {cache:'no-cache'}).then(async response => {
+    if (!response.ok) throw new Error('Не удалось загрузить список полей редактора. Обновите страницу.');
+    return response.json();
+  }).catch(error => { schemaPromise = undefined; throw error; });
+  return schemaPromise;
+}
+async function loadResult(result) {
+  const shape = await readShape();
+  const content = structuredClone(result.content);
+  const defaults = {
+    profile:{brandLogo:'assets/favicon.svg'}, copy:{...navDefaults, calculatorTariffStatus:'archive', calculatorDefaultArea:'10'},
+    contact:{}, legal:{},
+  };
+  for (const [group, values] of Object.entries(defaults)) {
+    const obj = content[group] ??= {};
+    for (const [key, value] of Object.entries(values)) obj[key] ??= value;
+    for (const [key, value] of Object.entries(shape[group] || {})) {
+      if (typeof value === 'string') obj[key] ??= '';
+      else if (typeof value === 'boolean') obj[key] ??= false;
+      else if (typeof value === 'number') obj[key] ??= 0;
+    }
+  }
+  for (const group of ['projects','rates','media','reviews']) content[group] ??= [];
+  for (const project of content.projects) {
+    project.category ??= '';
+    project.frames ??= [];
+    for (const frame of project.frames) frame.kind ??= 'auto';
+  }
+  for (const rate of content.rates) rate.minimum ??= 0;
+  draft = content;
   revision = result.revision;
   dirty = false;
   conflict = false;
@@ -126,20 +176,32 @@ function isLong(key) {
   return /(?:Intro|Text|Description)$/u.test(key) || ['lead','text','policy','description'].includes(key);
 }
 function validate(key, value) {
+  if (key === 'calculatorDefaultArea') {
+    const text = String(value ?? '').replace(',', '.');
+    const area = Number(text);
+    if (!/^\d+(?:\.\d{1,2})?$/u.test(text) || area < 0.01 || area > 100000) return 'Введите площадь от 0,01 до 100 000 соток с точностью до сотой.';
+  }
   if (numeric.has(key)) {
     if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return 'Введите неотрицательное число.';
     return key === 'rate' && value === 0 ? 'Цена за сотку должна быть больше нуля.' : '';
   }
   if (typeof value !== 'string' || value.trim() === '') return '';
   const s = value.trim();
-  if (key === 'inn' && !/^(?:\d{10}|\d{12})$/u.test(s)) return 'В ИНН должно быть 10 или 12 цифр.';
+  if (key === 'inn') {
+    if (!/^(?:\d{10}|\d{12})$/u.test(s)) return 'В ИНН должно быть 10 или 12 цифр.';
+    const weights = [2,4,10,3,5,9,4,6,8];
+    const matches = weights => weights.reduce((sum, weight, i) => sum + Number(s[i]) * weight, 0) % 11 % 10 === Number(s[weights.length]);
+    if (/^0+$/u.test(s) || !(s.length === 10 ? matches(weights) : matches([7,...weights]) && matches([3,7,...weights]))) {
+      return 'Контрольные цифры ИНН не совпадают. Сверьте номер с реквизитами.';
+    }
+  }
   if (key === 'registration' && !/^(?:\d{13}|\d{15})$/u.test(s)) return 'Укажите 13 цифр ОГРН или 15 цифр ОГРНИП.';
   if (/email$/iu.test(key) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(s)) return 'Проверьте электронный адрес.';
-  if (/(?:Url|^source$|^telegram$)/u.test(key)) {
+  if (key === 'telegram') return telegramProfile(s) ? '' : 'Укажите ссылку на профиль вида https://t.me/имя.';
+  if (/(?:Url|^source$)/u.test(key)) {
     try {
       const url = new URL(s);
-      if (url.protocol !== 'https:' || url.username || url.password) throw new Error();
-      if (key === 'telegram' && url.hostname !== 't.me') return 'Укажите ссылку на профиль вида https://t.me/имя.';
+      if (!/^https:\/\//iu.test(s) || url.protocol !== 'https:' || url.username || url.password) throw new Error();
     }
     catch { return 'Укажите полную ссылку, начинающуюся с https://.'; }
   }
@@ -148,16 +210,24 @@ function validate(key, value) {
 function field(object, key, name = labels[key] || key, onChange = null) {
   const long = isLong(key);
   const label = node('label', 'field' + (long ? ' field--wide' : ''));
-  const control = node(long ? 'textarea' : 'input');
+  const choices = selectOptions[key];
+  const control = node(choices ? 'select' : long ? 'textarea' : 'input');
   control.id = idFor(object, key);
   label.htmlFor = control.id;
-  if (long) control.rows = key === 'policy' ? 8 : 3;
+  if (choices) {
+    for (const [value,name] of choices) {
+      const option = node('option','',name);
+      option.value = value;
+      control.append(option);
+    }
+  } else if (long) control.rows = key === 'policy' ? 8 : 3;
+  else if (key === 'calculatorDefaultArea') { control.type = 'number'; control.inputMode = 'decimal'; control.min = '0.01'; control.max = '100000'; control.step = '0.01'; }
   else if (numeric.has(key)) { control.type = 'number'; control.min = '0'; control.step = 'any'; }
   else if (key === 'inn' || key === 'registration') control.inputMode = 'numeric';
   else if (/email$/iu.test(key)) control.type = 'email';
   else if (/(?:Url|^source$|^telegram$)/u.test(key)) { control.type = 'url'; control.placeholder = 'https://'; }
-  control.value = object[key] ?? '';
-  control.addEventListener('input', () => {
+  control.value = key === 'calculatorDefaultArea' ? String(object[key] ?? '').replace(',', '.') : object[key] ?? '';
+  control.addEventListener(choices ? 'change' : 'input', () => {
     object[key] = numeric.has(key) && control.value !== '' ? control.valueAsNumber : control.value;
     control.setCustomValidity(validate(key, object[key]));
     onChange?.();
@@ -245,15 +315,15 @@ function renderObject(area, object, keep = () => true) {
   const grid = fieldGrid();
   for (const [key, val] of Object.entries(object || {})) {
     if (!keep(key) || typeof val === 'object' && val !== null) continue;
-    if (key === 'heroImage') grid.append(uploadField(object, key, 'photo'));
+    if (key === 'heroImage' || key === 'brandLogo') grid.append(uploadField(object, key, 'photo'));
     else grid.append(field(object, key));
   }
   if (grid.children.length) area.append(grid);
 }
 
 const lists = {
-  projects: { heading: 'Проекты портфолио', single: 'Проект', add: 'Добавить проект', empty: 'Пока нет проектов.', create: () => ({title:'',location:'',description:'',source:'',frames:[]}) },
-  frames: { heading: 'Кадры проекта', single: 'Кадр', add: 'Добавить кадр', empty: 'Добавьте визуализацию или план проекта.', create: () => ({src:'',caption:'',alt:''}) },
+  projects: { heading: 'Проекты портфолио', single: 'Проект', add: 'Добавить проект', empty: 'Пока нет проектов.', create: () => ({title:'',category:'',location:'',description:'',source:'',cover:'',coverAlt:'',frames:[]}) },
+  frames: { heading: 'Кадры проекта', single: 'Кадр', add: 'Добавить кадр', empty: 'Добавьте визуализацию или план проекта.', create: () => ({src:'',kind:'auto',caption:'',alt:''}) },
   rates: { heading: 'Пакеты проектирования', single: 'Пакет', add: 'Добавить пакет', empty: 'Пока нет тарифов для расчёта.', create: () => ({name:'',rate:0,minimum:0,description:'',source:'',startingAt:false}) },
   media: { heading: 'Материалы галереи', single: 'Материал', add: 'Добавить материал', empty: 'Загрузите первую фотографию или видео.', create: () => ({kind:'photo',src:'',title:'',description:'',poster:''}) },
   reviews: { heading: 'Опубликованные отзывы', single: 'Отзыв', add: 'Добавить отзыв', empty: 'Отзывы появятся на сайте после добавления.', create: () => ({name:'',text:'',project:''}) },
@@ -269,10 +339,11 @@ function buildRow(key, item, titleChanged) {
   const grid = fieldGrid();
   switch (key) {
     case 'projects':
-      grid.append(field(item, 'title', 'Название проекта', titleChanged), field(item, 'location'), field(item, 'description'), field(item, 'source'));
+      grid.append(field(item, 'title', 'Название проекта', titleChanged), field(item, 'category'), field(item, 'location'),
+        field(item, 'description'), field(item, 'source'), uploadField(item,'cover','photo'), field(item,'coverAlt'));
       break;
     case 'frames':
-      grid.append(uploadField(item, 'src', 'photo', 'Изображение кадра'), field(item, 'caption', labels.caption, titleChanged), field(item, 'alt'));
+      grid.append(uploadField(item, 'src', 'photo', 'Изображение кадра'), field(item,'kind'), field(item, 'caption', labels.caption, titleChanged), field(item, 'alt'));
       break;
     case 'rates':
       grid.append(field(item, 'name', 'Название пакета', titleChanged), field(item, 'description'), field(item, 'rate'),
@@ -379,7 +450,7 @@ function conflictTools(area) {
   const reload = button('Открыть свежую версию','btn-small',async () => {
     if (!confirm('Заменить текущий черновик опубликованной версией?')) return;
     busy = true; controls();
-    try { loadResult(await openEditor()); enterWorkspace(); status('Открыта последняя сохранённая версия.'); }
+    try { await loadResult(await openEditor()); enterWorkspace(); status('Открыта последняя сохранённая версия.'); }
     catch (error) { errorStatus(error); }
     finally { busy = false; controls(); }
   });
@@ -411,7 +482,7 @@ function validateDraft() {
     return false;
   };
   for (const [group, obj] of Object.entries(draft)) {
-    if (!obj || typeof obj !== 'object') continue;
+    if (!(Object.hasOwn(sections,group) || group === 'copy') || !obj || typeof obj !== 'object') continue;
     if (Array.isArray(obj)) {
       for (const item of obj) {
         for (const key of Object.keys(item)) if (typeof item[key] !== 'object' && !check(group,item,key)) return false;
@@ -435,7 +506,7 @@ save.addEventListener('click', async () => {
   busy = true; controls();
   status('Сохраняем изменения…','wait');
   try {
-    loadResult(await saveContent(draft, revision));
+    await loadResult(await saveContent(draft, revision));
     render();
     status(isDemo ? 'Изменения сохранены в этом браузере. Откройте сайт для просмотра.' : 'Изменения опубликованы.');
   } catch (error) { errorStatus(error); }
@@ -450,7 +521,7 @@ byId('login-form').addEventListener('submit',async event => {
   try {
     await login(password.value);
     password.value = '';
-    if (!draft) loadResult(await openEditor());
+    if (!draft) await loadResult(await openEditor());
     enterWorkspace();
     if (dirty) status('Вход выполнен. Можно снова сохранить изменения.');
   } catch (error) { showLogin(error?.message || 'Не удалось войти.'); }
@@ -475,7 +546,7 @@ window.addEventListener('beforeunload',event => {
 if (isDemo) loginPanel.hidden = true;
 busy = true; controls();
 try {
-  loadResult(await openEditor());
+  await loadResult(await openEditor());
   enterWorkspace();
 } catch (error) {
   showLogin(error?.status === 401 ? '' : error?.message || 'Не удалось открыть редактор.');

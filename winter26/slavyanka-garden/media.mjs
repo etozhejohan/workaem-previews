@@ -36,8 +36,9 @@ function journalCovers(projects) {
       if (seen.has(key)) continue;
       seen.add(key);
       const label = [frame.caption, frame.alt].filter(Boolean).join(' ');
-      const drawing = /(?:^|[^а-яё])(?:генплан|план|черт[её]ж|схема)(?:$|[^а-яё])/i.test(label)
+      const looksLikePlan = /(?:^|[^а-яё])(?:генплан|план|черт[её]ж|схема)(?:$|[^а-яё])/i.test(label)
         || /(?:^|[-_/])plan\.(?:png|webp|jpe?g)(?:$|[?#])/i.test(src);
+      const drawing = frame.kind === 'plan' || (frame.kind !== 'view' && looksLikePlan);
       (drawing ? plans : views).push(src);
     }
   }

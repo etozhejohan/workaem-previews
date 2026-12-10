@@ -1,3 +1,5 @@
+import {telegramProfile} from './contact.mjs';
+
 const consumerLaw = 'https://zpp.rospotrebnadzor.ru/npa/federal/other/192115';
 const privacyLaw = 'https://mintrud.gov.ru/docs/laws/130';
 const hostingPolicy = 'https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection';
@@ -61,12 +63,8 @@ function requisites(legal, contact) {
   ];
   content.append(section('Владелец сайта', rows(legal, ownerFields,
     'Сведения о владельце этого демо и адрес для обращений пока не опубликованы.')));
-  try {
-    const chat = new URL(written(contact?.telegram));
-    if (chat.protocol === 'https:' && chat.hostname === 't.me' && !chat.username && !chat.password) {
-      content.append(section('Связь по проекту', external('Открыть Telegram Марины', chat.href)));
-    }
-  } catch { /* Контакт может ещё не быть заполнен владельцем. */ }
+  const chat = telegramProfile(contact?.telegram);
+  if (chat) content.append(section('Связь по проекту', external('Открыть профиль в Telegram', chat)));
   content.append(external('Информация об исполнителе по статье 9 Закона о защите прав потребителей', consumerLaw));
   return content;
 }

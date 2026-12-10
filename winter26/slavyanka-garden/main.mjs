@@ -1,15 +1,19 @@
-import {readContent, mediaUrl} from './store.mjs';
+import {readContent, mediaUrl} from './store.mjs?v=atelier3';
+import {telegramProfile} from './contact.mjs';
 import {mountPractice} from './practice.mjs?v=atelier2';
-import {mountPortfolio} from './portfolio.mjs?v=atelier2';
-import {mountMedia, mountReviews} from './media.mjs?v=atelier2';
-import {mountCalculator} from './calculator.mjs?v=atelier2';
-import {mountLegal} from './legal.mjs';
+import {mountPortfolio} from './portfolio.mjs?v=atelier3';
+import {mountMedia, mountReviews} from './media.mjs?v=atelier3';
+import {mountCalculator} from './calculator.mjs?v=atelier3';
+import {mountLegal} from './legal.mjs?v=atelier3';
 import {mountSeason} from './season.mjs?v=atelier2';
 import {mountProof} from './proof.mjs';
 
 const byId = id => document.getElementById(id);
 const nav = byId('primary-nav');
 const toggle = byId('menu-toggle');
+const labels = [...document.querySelectorAll('[data-label]')].map(element => ({
+  element, key: element.dataset.label, fallback: element.textContent,
+}));
 function setMenu(open) {
   nav.classList.toggle('is-open', open);
   toggle.setAttribute('aria-expanded', String(open));
@@ -48,8 +52,13 @@ const reveal = 'IntersectionObserver' in window ? new IntersectionObserver(entri
   }
 }, {threshold: .2}) : null;
 
-async function showContent(data, previous) {
+async function showContent(data) {
   const {profile, copy, contact} = data;
+  for (const {element, key, fallback} of labels) {
+    const text = copy[key] ?? fallback;
+    element.textContent = text;
+    element.hidden = !text.trim();
+  }
   for (const [id, value] of Object.entries({
     lead:profile.lead,
     'cover-role':profile.role, 'contact-title':copy.contactTitle, 'contact-intro':copy.contactIntro,
@@ -57,7 +66,14 @@ async function showContent(data, previous) {
   setDisplayLine(byId('headline'), profile.headline);
   setDisplayLine(byId('accent'), profile.accent);
   document.querySelectorAll('[data-name]').forEach(node => { node.textContent = profile.name; });
-  if (profile.name) document.title = profile.name + ' · Проектная практика';
+  document.title = profile.name ? profile.name + ' · Проектная практика' : 'Проектная практика';
+  const wordmark = document.querySelector('.wordmark');
+  wordmark.setAttribute('aria-label', profile.name ? profile.name + ', на главную' : 'На главную');
+  const logo = wordmark.querySelector('img');
+  const logoUrl = await mediaUrl(profile.brandLogo ?? 'assets/favicon.svg?v=atelier2');
+  logo.hidden = !logoUrl;
+  if (logoUrl) logo.src = logoUrl;
+  else logo.removeAttribute('src');
   const cover = byId('cover-photo');
   const coverUrl = await mediaUrl(profile.heroImage);
   byId('cover-picture').hidden = !coverUrl;
@@ -69,31 +85,51 @@ async function showContent(data, previous) {
   cover.alt = profile.heroAlt || '';
   byId('cover-caption').textContent = profile.heroCaption ?? '';
   byId('cover-caption').parentElement.hidden = !(coverUrl && profile.heroCaption);
-  if (/^https:\/\/t\.me\/[A-Za-z0-9_]+\/?$/.test(contact.telegram || '')) {
-    byId('contact-action').href = contact.telegram;
+  const telegram = telegramProfile(contact.telegram);
+  if (telegram && byId('contact-action').textContent.trim()) {
+    byId('contact-action').href = telegram;
     byId('contact-action').hidden = false;
   } else {
     byId('contact-action').hidden = true;
     byId('contact-action').removeAttribute('href');
   }
-  const changed = (...keys) => !previous || keys.some(key =>
-    JSON.stringify(previous[key]) !== JSON.stringify(data[key]));
-  const copyChanged = (...keys) => !previous || keys.some(key => previous.copy[key] !== copy[key]);
-  const practiceChanged = !previous || Object.keys({...previous.profile, ...profile}).some(key =>
-    /^(about|architecture|interior|landscape)/.test(key) && previous.profile[key] !== profile[key]);
-  if (practiceChanged) mountPractice(byId('practice'), data);
-  if (changed('projects') || copyChanged('projectsTitle', 'projectsIntro')) mountPortfolio(byId('projects'), data);
-  if (changed('rates', 'contact') || copyChanged('calculatorTitle', 'calculatorIntro', 'calculatorPeriod')) {
-    mountCalculator(byId('calculator'), data);
-  }
-  const placeholdersChanged = !data.media?.length && changed('projects');
-  if (changed('media') || placeholdersChanged || copyChanged('mediaTitle', 'mediaIntro')) mountMedia(byId('journal'), data);
-  if (changed('reviews') || copyChanged('reviewsTitle')) mountReviews(byId('reviews'), data);
-  if (changed('legal', 'contact')) mountLegal(byId('legal'), data);
+  byId('contact').hidden = false;
+  mountPractice(byId('practice'), data);
+  mountPortfolio(byId('projects'), data);
+  mountCalculator(byId('calculator'), data);
+  mountMedia(byId('journal'), data);
+  mountReviews(byId('reviews'), data);
+  mountLegal(byId('legal'), data);
   document.querySelectorAll('main section h2:not(.motion-enter)').forEach(heading => reveal?.observe(heading));
 }
-// Render the local edition immediately while checking for a published revision.
-const seed = await fetch(new URL('./content.json', import.meta.url)).then(response => response.json());
-await showContent(seed);
-const latest = await readContent();
-if (JSON.stringify(latest) !== JSON.stringify(seed)) await showContent(latest, seed);
+const editionStatus = byId('edition-status');
+const retry = byId('edition-retry');
+let loading = false;
+async function loadEdition() {
+  if (loading) return;
+  loading = true;
+  retry.hidden = true;
+  byId('edition-message').textContent = 'Загружаем проекты и тарифы…';
+  const timer = setTimeout(() => { editionStatus.hidden = false; }, 700);
+  try {
+    const data = await readContent();
+    await showContent(data);
+    document.documentElement.classList.remove('edition-unavailable');
+    editionStatus.hidden = true;
+    const section = document.getElementById(location.hash.slice(1));
+    if (section && section.tagName === 'SECTION') section.scrollIntoView({behavior: 'instant'});
+  } catch {
+    document.documentElement.classList.add('edition-unavailable');
+    document.title = 'Не удалось загрузить сайт';
+    setMenu(false);
+    editionStatus.hidden = false;
+    byId('edition-message').textContent = 'Не удалось загрузить опубликованные проекты и тарифы.';
+    retry.hidden = false;
+  } finally {
+    clearTimeout(timer);
+    loading = false;
+  }
+}
+retry.addEventListener('click', loadEdition);
+window.addEventListener('online', () => { if (!retry.hidden) loadEdition(); });
+await loadEdition();

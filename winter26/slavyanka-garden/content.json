@@ -18,14 +18,25 @@
     "landscapeTitle": "Ландшафт участка",
     "landscapeText": "Дорожки, посадки и места отдыха складываются на плане в единый сад. Визуализации помогают увидеть его с террасы и с уровня дорожки.",
     "landscapeUrl": "https://t.me/LDizMarina",
-    "heroCaption": "Концептуальная иллюстрация"
+    "heroCaption": "Концептуальная иллюстрация",
+    "brandLogo": "assets/favicon.svg"
   },
   "copy": {
-    "projectsTitle": "Сады в деталях",
-    "projectsIntro": "Два участка в Ленинградской области. Рассмотрите сад с уровня дорожки, затем откройте чертёж, чтобы увидеть всю планировку.",
+    "projectsTitle": "Дома, интерьеры и сады",
+    "projectsIntro": "Два загородных дома, интерьер на Лесной и два сада в Ленинградской области. В садовых проектах можно сопоставить виды и планы участков. Архитектуру и интерьер рассмотрите в альбомах Марины.",
+    "navPractice": "Практика",
+    "navProjects": "Проекты",
+    "navCalculator": "Калькулятор",
+    "navContact": "Контакт",
+    "heroPrimaryAction": "Смотреть работы",
+    "heroSecondaryAction": "Рассчитать проект",
+    "contactAction": "Написать в Telegram",
+    "footerEditorLabel": "Демо редактора",
     "calculatorTitle": "Сколько стоит проект?",
-    "calculatorIntro": "Для сада можно сравнить состав работ и пример бюджета по архивным тарифам. Для дома или интерьера подготовьте короткое описание и запросите стоимость у Марины.",
+    "calculatorIntro": "Для сада сравните стоимость и состав пакетов. Для дома или интерьера опишите задачу и запросите индивидуальный расчёт.",
     "calculatorPeriod": "июль 2023",
+    "calculatorTariffStatus": "archive",
+    "calculatorDefaultArea": "10",
     "mediaTitle": "В объективе",
     "mediaIntro": "Фотографии и видео с участков и из мастерской.",
     "reviewsTitle": "Отзывы о проектах",
@@ -52,22 +63,26 @@
   "projects": [
     {
       "title": "Посёлок Репола",
+      "category": "landscape",
       "location": "Выборгский район",
       "description": "У изгиба дорожки — скамья в тени деревьев. От неё через открытый газон видно крытую площадку для отдыха.",
       "source": "https://t.me/LDizMarina/58",
       "frames": [
         {
           "src": "assets/repola-path.webp",
+          "kind": "view",
           "caption": "Дорожка в саду",
           "alt": "Визуализация сада в Реполе. Скамья у изгиба дорожки в тени деревьев."
         },
         {
           "src": "assets/repola-pergola.webp",
+          "kind": "view",
           "caption": "Площадка под навесом",
           "alt": "Дорожка вдоль газона ведёт к крытой площадке за деревом."
         },
         {
           "src": "assets/repola-plan.webp",
+          "kind": "plan",
           "caption": "План участка",
           "alt": "Чертёж сада в Реполе с контурами дорожек, посадками и экспликацией."
         }
@@ -75,26 +90,60 @@
     },
     {
       "title": "Сад во Всеволожске",
+      "category": "landscape",
       "location": "Ленинградская область",
       "description": "Под навесом у дома помещается обеденный стол. От террасы в глубину сада между цветущими кустами уходит дорожка из крупных плит.",
       "source": "https://t.me/LDizMarina/68",
       "frames": [
         {
           "src": "assets/vsevolozhsk-table.webp",
+          "kind": "view",
           "caption": "Терраса у дома",
           "alt": "Визуализация террасы. Обеденный стол стоит под навесом рядом с увитой зеленью стеной."
         },
         {
           "src": "assets/vsevolozhsk-steps.webp",
+          "kind": "view",
           "caption": "Шаговая дорожка",
           "alt": "Крупные плиты уложены в траве между цветущими кустами."
         },
         {
           "src": "assets/vsevolozhsk-plan.webp",
+          "kind": "plan",
           "caption": "План участка",
           "alt": "Чертёж участка во Всеволожске с домом, посадками и местами отдыха."
         }
       ]
+    },
+    {
+      "title": "Проект каркас22",
+      "category": "architecture",
+      "location": "",
+      "description": "Каркасный загородный дом. Марина представила проект в своём архитектурном портфолио за 2021 год.",
+      "source": "https://flatica.ru/projects/proekt-karkas22-marina-vasetskaia",
+      "cover": "assets/case-frame.webp",
+      "coverAlt": "Редакционная иллюстрация. Деревянный макет каркаса дома.",
+      "frames": []
+    },
+    {
+      "title": "Интерьер на Лесной",
+      "category": "interior",
+      "location": "Санкт-Петербург",
+      "description": "Петербургский интерьер из портфолио Марины. Фотографии собраны в авторском альбоме «Интерьер на Лесной».",
+      "source": "https://flatica.ru/projects/interer-na-lesnoi-marina-vasetskaia",
+      "cover": "assets/case-interior.webp",
+      "coverAlt": "Редакционная иллюстрация. Образцы отделочных материалов.",
+      "frames": []
+    },
+    {
+      "title": "Клееный брус",
+      "category": "architecture",
+      "location": "",
+      "description": "Загородный дом из клеёного бруса. В альбоме Марины на Flatica указан год проекта — 2019.",
+      "source": "https://flatica.ru/projects/kleenyi-brus-marina-vasetskaia",
+      "cover": "assets/case-timber.webp",
+      "coverAlt": "Редакционная иллюстрация. Деталь клеёного бруса со слоями древесины.",
+      "frames": []
     }
   ],
   "rates": [

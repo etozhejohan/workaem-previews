@@ -1,7 +1,10 @@
+import { telegramProfile } from './contact.mjs';
+
 const currency = new Intl.NumberFormat('ru-RU', {
-  style: 'currency', currency: 'RUB', maximumFractionDigits: 0,
+  style: 'currency', currency: 'RUB', minimumFractionDigits: 0, maximumFractionDigits: 2,
 });
 const decimal = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
+const mounted = new WeakMap();
 
 function node(tag, className, value) {
   const element = document.createElement(tag);
@@ -16,12 +19,10 @@ function choice(label) {
   return button;
 }
 
-function safeUrl(value, telegramOnly = false) {
+function safeUrl(value) {
   try {
     const url = new URL(value);
     if (url.protocol !== 'https:' || url.username || url.password) return null;
-    if (telegramOnly && !['t.me', 'telegram.me'].includes(url.hostname)) return null;
-    if (telegramOnly) { url.search = ''; url.hash = ''; }
     return url.href;
   } catch { /* Missing contact stays unpublished. */ }
   return null;
@@ -34,8 +35,98 @@ function getRates(value) {
     const rate = Number(item.rate);
     const minimum = Number(item.minimum ?? 0);
     if (!Number.isFinite(rate) || rate <= 0 || !Number.isFinite(minimum) || minimum < 0) return [];
-    return [{ name: item.name, rate, minimum, startingAt: item.startingAt === true, source: safeUrl(item.source), description: String(item.description ?? '') }];
+    return [{ id: String(item.id ?? '').trim(), name: item.name.trim(), rate, minimum, startingAt: item.startingAt === true, source: safeUrl(item.source), description: String(item.description ?? '') }];
   });
+}
+
+function initialArea(value) {
+  const text = String(value ?? '').trim().replace(',', '.');
+  const number = Number(text);
+  return /^\d+(\.\d{1,2})?$/.test(text) && number >= .01 && number <= 100000 ? String(number) : '10';
+}
+
+function estimate(item, area) {
+  const subtotal = Math.round(area * item.rate * 100) / 100;
+  const total = Math.max(subtotal, item.minimum);
+  const minimumApplies = item.minimum > subtotal;
+  return {
+    total, minimumApplies,
+    displayTotal: `${item.startingAt ? 'от ' : ''}${currency.format(total)}`,
+    calculation: `${decimal.format(area)} сот. × ${currency.format(item.rate)} = ${currency.format(subtotal)}`,
+  };
+}
+
+function makeComparison(rates, id, choose) {
+  const section = node('section', 'mc-comparison');
+  section.id = `${id}-comparison`;
+  section.tabIndex = -1;
+  const title = node('h3', 'mc-comparison-title', 'Сравнение пакетов');
+  title.id = `${id}-comparison-title`;
+  section.setAttribute('aria-labelledby', title.id);
+  const status = node('p', 'mc-comparison-status');
+  const axis = node('div', 'mc-comparison-axis');
+  const maximumLabel = node('span');
+  axis.append(node('span', '', '0 ₽'), maximumLabel);
+  const list = node('ul', 'mc-comparison-list');
+  const items = rates.map((item, index) => {
+    const row = node('li', 'mc-comparison-item');
+    const button = node('button', 'mc-offer');
+    button.type = 'button';
+    button.setAttribute('aria-label', item.name);
+    button.dataset.mcControl = `package-${item.id || item.name}`;
+    const label = node('span', 'mc-offer-label', item.name);
+    const total = node('strong', 'mc-offer-total');
+    const track = node('span', 'mc-track');
+    track.setAttribute('aria-hidden', 'true');
+    const bar = node('span', 'mc-bar');
+    track.append(bar);
+    button.append(label, total, track);
+    const details = node('div', 'mc-offer-details');
+    const formula = node('span', 'mc-offer-formula');
+    const threshold = node('span', 'mc-threshold');
+    details.append(formula, threshold);
+    if (item.source) {
+      const link = node('a', 'mc-offer-source', 'Источник тарифа');
+      link.href = item.source;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.setAttribute('aria-label', `Источник тарифа ${item.name}`);
+      details.append(link);
+    }
+    details.id = `${id}-rate-details-${index}`;
+    total.id = `${id}-rate-total-${index}`;
+    button.setAttribute('aria-describedby', `${total.id} ${details.id}`);
+    button.addEventListener('click', () => choose(index));
+    row.append(button, details);
+    list.append(row);
+    return { row, button, total, bar, formula, threshold };
+  });
+  section.append(title, status, axis, list);
+  function update(area, selected, statusText) {
+    const valid = Number.isFinite(area) && area > 0;
+    const estimates = valid ? rates.map(item => estimate(item, area)) : [];
+    const maximum = estimates.reduce((max, quote) => Math.max(max, quote.total), 0);
+    const magnitude = maximum ? 10 ** Math.floor(Math.log10(maximum)) : 1;
+    const bound = [1, 2, 2.5, 5, 10].map(unit => unit * magnitude).find(value => value >= maximum) ?? maximum;
+    axis.hidden = !maximum;
+    maximumLabel.textContent = currency.format(bound);
+    status.textContent = valid ? `${statusText} · ${decimal.format(area)} сот.` : 'Укажите площадь для сравнения стоимости.';
+    items.forEach((parts, index) => {
+      const rate = rates[index];
+      const quote = estimates[index];
+      const cutoff = Math.floor((rate.minimum / rate.rate + 1e-10) * 100) / 100;
+      parts.button.setAttribute('aria-pressed', String(index === selected));
+      parts.row.classList.toggle('mc-selected', index === selected);
+      parts.total.textContent = quote?.displayTotal ?? '—';
+      parts.bar.style.setProperty('--share', String(maximum ? quote.total / bound : 0));
+      parts.formula.textContent = quote?.calculation ?? `${currency.format(rate.rate)} за сотку`;
+      parts.threshold.hidden = !rate.minimum;
+      if (rate.minimum) {
+        parts.threshold.textContent = `${quote?.minimumApplies ? 'Действует минимум' : 'Минимум'} ${currency.format(rate.minimum)}${cutoff >= .01 ? ` до ${decimal.format(cutoff)} сот.` : ''}`;
+      }
+    });
+  }
+  return { section, items, update };
 }
 
 function makeAreaDiagram() {
@@ -76,14 +167,21 @@ function animateUpdate(element) {
 
 export function mountCalculator(root, data = {}) {
   if (!root) return;
+  const previous = mounted.get(root)?.();
+  const id = root.id || 'garden-calculator';
   const rates = getRates(data.rates);
   const copy = data.copy || {};
-  const period = copy.calculatorPeriod?.trim() || 'июль 2023';
+  const current = copy.calculatorTariffStatus === 'current';
+  const period = String(copy.calculatorPeriod ?? '').trim() || (current ? '' : 'июль 2023');
+  const tariffLabel = [current ? 'Действующий тариф' : 'Архивный ориентир', period].filter(Boolean).join(' · ');
+  const ownerName = String(data.profile?.name ?? '').trim();
+  const recipient = ownerName ? `Для: ${ownerName}.` : '';
+  const defaultArea = initialArea(copy.calculatorDefaultArea);
   const panel = node('div', 'marina-calculator');
   const wrap = node('div', 'wrap mc-wrap');
   const heading = node('div', 'mc-heading');
   heading.append(node('h2', 'mc-title', copy.calculatorTitle || 'Сколько стоит проект?'),
-    node('p', 'mc-intro', copy.calculatorIntro || 'Посмотрите архивный расчёт для сада или подготовьте свой вопрос Марине.'));
+    node('p', 'mc-intro', copy.calculatorIntro || 'Сравните расчёты для сада или подготовьте запрос по другой задаче.'));
 
   const layout = node('div', 'mc-layout');
   const controls = node('div', 'mc-controls');
@@ -103,7 +201,7 @@ export function mountCalculator(root, data = {}) {
   areaInput.min = '0.01';
   areaInput.max = '100000';
   areaInput.step = '0.01';
-  areaInput.value = '10';
+  areaInput.value = previous?.customArea ?? defaultArea;
   areaInput.required = true;
   areaBox.append(areaInput, node('span', 'mc-unit', 'сот.'));
   areaLabel.append(areaTitle, areaBox);
@@ -114,19 +212,14 @@ export function mountCalculator(root, data = {}) {
   range.min = '0.01';
   range.max = '60';
   range.step = '0.01';
-  range.value = '10';
+  range.value = areaInput.value;
   const scaleMarks = node('span', 'mc-scale-marks');
   const lastMark = node('span', '', '60 сот.');
   scaleMarks.append(node('span', '', '0,01 сот.'), lastMark);
   scaleLabel.append(range, scaleMarks);
-  const packages = node('fieldset', 'mc-packages');
-  packages.append(node('legend', 'mc-label', 'Состав проекта'));
-  const packagesList = node('div', 'mc-package-list');
-  const packageButtons = rates.map(item => choice(item.name));
-  packagesList.append(...packageButtons);
+  const comparison = makeComparison(rates, id, index => { selected = index; display(); });
   const packageDetail = node('p', 'mc-detail');
-  packages.append(packagesList, packageDetail);
-  garden.append(areaLabel, scaleLabel, packages);
+  garden.append(areaLabel, scaleLabel, comparison.section);
 
   const other = node('div', 'mc-other');
   const categories = ['Частный дом', 'Интерьер', 'Иная задача'];
@@ -143,6 +236,7 @@ export function mountCalculator(root, data = {}) {
   floor.min = '0.01';
   floor.max = '10000000';
   floor.step = '0.01';
+  floor.value = previous?.floor ?? '';
   floor.placeholder = '—';
   floorBox.append(floor, node('span', 'mc-unit', 'м²'));
   floorLabel.append(node('span', 'mc-label', 'Площадь, если известна'), floorBox);
@@ -151,29 +245,33 @@ export function mountCalculator(root, data = {}) {
   const task = node('textarea', 'mc-task');
   task.rows = 4;
   task.maxLength = 1000;
+  task.value = previous?.task ?? '';
   task.placeholder = 'Опишите задачу, желаемый результат и сроки';
   taskLabel.append(task);
   other.append(categorySet, floorLabel, taskLabel);
   controls.append(modes, garden, other);
 
   const result = node('div', 'mc-result');
+  result.tabIndex = -1;
+  result.id = `${id}-estimate`;
   const live = node('div', 'mc-result-live');
   live.setAttribute('aria-live', 'polite');
   live.setAttribute('aria-atomic', 'true');
   const time = node('p', 'mc-date');
   const amount = node('p', 'mc-amount');
   const equation = node('p', 'mc-equation');
-  live.append(time, amount, equation);
+  const selectedName = node('p', 'mc-estimate-name');
+  live.append(time, selectedName, amount, equation);
   const diagram = makeAreaDiagram();
   const note = node('p', 'mc-note');
-  const source = node('a', 'mc-source', 'Посмотреть тариф в архиве');
+  const source = node('a', 'mc-source', current ? 'Посмотреть тариф' : 'Посмотреть тариф в архиве');
   source.target = '_blank';
   source.rel = 'noopener noreferrer';
   const actions = node('div', 'mc-actions');
   const copyButton = node('button', 'mc-copy', 'Скопировать запрос');
   copyButton.type = 'button';
   const link = node('a', 'mc-telegram', 'Открыть Telegram');
-  const address = safeUrl(data.contact?.telegram, true);
+  const address = telegramProfile(data.contact?.telegram);
   if (address) {
     link.href = address;
     link.target = '_blank';
@@ -188,15 +286,30 @@ export function mountCalculator(root, data = {}) {
   manual.rows = 4;
   manual.hidden = true;
   manual.setAttribute('aria-label', 'Готовый текст запроса для копирования');
-  result.append(live, diagram.element, note, source, actions, feedback, manual);
+  const toCompare = node('a', 'mc-compare-link', 'Сравнить пакеты');
+  toCompare.href = `#${comparison.section.id}`;
+  const toEstimate = node('a', 'mc-compare-link');
+  toEstimate.href = `#${result.id}`;
+  comparison.section.append(toEstimate);
+  result.append(live, packageDetail, toCompare, diagram.element, note, source, actions, feedback, manual);
   layout.append(controls, result);
   wrap.append(heading, layout);
   panel.append(wrap);
   root.replaceChildren(panel);
 
-  let gardenMode = Boolean(rates.length);
-  let selected = 0;
-  let category = 0;
+  let gardenMode = Boolean(rates.length) && (previous?.gardenMode ?? true);
+  let selected = Math.max(0, rates.findIndex(rate => previous?.rateId && rate.id ? rate.id === previous.rateId : rate.name === previous?.rateName));
+  let category = previous?.category ?? 0;
+  let customArea = previous?.customArea;
+  for (const [element, key] of [[areaInput, 'area'], [range, 'range'], [floor, 'floor'], [task, 'task'], [gardenButton, 'garden'], [otherButton, 'other'], [copyButton, 'copy'], [toCompare, 'compare'], [toEstimate, 'estimate']]) {
+    element.dataset.mcControl = key;
+  }
+  categoryButtons.forEach((element, index) => { element.dataset.mcControl = `category-${index}`; });
+  mounted.set(root, () => ({
+    customArea, floor: floor.value, task: task.value, rateId: rates[selected]?.id, rateName: rates[selected]?.name,
+    category, gardenMode, focus: panel.contains(document.activeElement) ? document.activeElement.dataset.mcControl : null,
+    caret: document.activeElement === task ? [task.selectionStart, task.selectionEnd] : null,
+  }));
   let draft = '';
   let revision = 0;
   let activeMode = gardenMode;
@@ -212,6 +325,9 @@ export function mountCalculator(root, data = {}) {
     otherButton.setAttribute('aria-pressed', String(!gardenMode));
     amount.classList.toggle('mc-word', !gardenMode);
     source.hidden = true;
+    packageDetail.hidden = !gardenMode;
+    selectedName.hidden = !gardenMode;
+    toCompare.hidden = !gardenMode;
     if (!gardenMode) {
       time.textContent = 'Индивидуальный запрос';
       amount.textContent = 'По задаче';
@@ -225,7 +341,7 @@ export function mountCalculator(root, data = {}) {
       note.textContent = 'Добавьте детали, скопируйте запрос и отправьте его удобным способом.';
       const description = task.value.trim();
       draft = valid && (description || footage) ? [
-        'Марина, добрый день! Хочу обсудить проект.', `Направление: ${direction}.`,
+        [recipient, 'Добрый день! Хочу обсудить проект.'].filter(Boolean).join('\n'), `Направление: ${direction}.`,
         footage && `Площадь: ${footage}.`, description, 'Подскажите, пожалуйста, какой состав работ подойдёт и как рассчитать стоимость?',
       ].filter(Boolean).join('\n') : '';
     } else {
@@ -234,21 +350,22 @@ export function mountCalculator(root, data = {}) {
       const valid = areaInput.validity.valid && Number.isFinite(area);
       diagram.update(valid ? area * 100 : 0);
       areaInput.setAttribute('aria-invalid', String(!valid));
-      packageButtons.forEach((button, index) => button.setAttribute('aria-pressed', String(index === selected)));
+      comparison.update(valid ? area : NaN, selected, tariffLabel);
+      selectedName.textContent = `Пакет ${item.name}`;
+      toEstimate.textContent = `К расчёту пакета ${item.name}`;
       packageDetail.textContent = item.description;
-      time.textContent = `Архивный ориентир · ${period}`;
-      note.textContent = 'Расчёт по опубликованным ранее тарифам. Действующие условия и стоимость уточните у Марины.';
+      packageDetail.hidden = !item.description;
+      time.textContent = tariffLabel;
+      note.textContent = current ? 'Предварительная стоимость по действующему тарифу. Итог зависит от согласованного состава проекта.' : 'Расчёт по опубликованным ранее тарифам. Действующие условия и стоимость уточните перед заказом.';
       if (item.source) {
         source.href = item.source;
         source.hidden = false;
       }
       if (valid) {
-        const total = Math.max(area * item.rate, item.minimum);
-        const from = item.startingAt ? 'от ' : '';
-        amount.textContent = `${from}${currency.format(total)}`;
-        const calculation = `${decimal.format(area)} сот. × ${currency.format(item.rate)}`;
-        equation.textContent = item.minimum ? `${calculation} · минимум ${currency.format(item.minimum)}` : calculation;
-        draft = `Марина, добрый день! Хочу обсудить проект сада площадью ${decimal.format(area)} сот. Интересует пакет ${item.name}.\n\nВ калькуляторе по архивному тарифу (${period}) получилось ${amount.textContent}. Какой состав работ и стоимость актуальны сейчас?`;
+        const quote = estimate(item, area);
+        amount.textContent = quote.displayTotal;
+        equation.textContent = quote.minimumApplies ? `${quote.calculation}. Действует минимум ${currency.format(item.minimum)}.` : quote.calculation;
+        draft = [recipient, `Добрый день! Хочу обсудить проект сада площадью ${decimal.format(area)} сот. Интересует пакет ${item.name}.`, `${tariffLabel}. В калькуляторе получилось ${quote.displayTotal}.`, 'Подскажите, пожалуйста, какой состав работ и стоимость актуальны для моего участка?'].filter(Boolean).join('\n');
         if (area > Number(range.max)) range.max = String(Math.ceil(area));
         range.value = String(area);
         lastMark.textContent = `${decimal.format(Number(range.max))} сот.`;
@@ -259,7 +376,7 @@ export function mountCalculator(root, data = {}) {
       }
     }
     copyButton.disabled = !draft;
-    if (!gardenMode && !draft) note.textContent = address ? 'Укажите площадь или опишите задачу, чтобы скопировать запрос. Можно также сразу написать Марине в Telegram.' : 'Укажите площадь или опишите задачу, чтобы подготовить текст запроса.';
+    if (!gardenMode && !draft) note.textContent = address ? 'Укажите площадь или опишите задачу, чтобы скопировать запрос. Можно также сразу написать в Telegram.' : 'Укажите площадь или опишите задачу, чтобы подготовить текст запроса.';
     if (revision > 1) {
       if (activeMode !== gardenMode) animateUpdate(gardenMode ? garden : other);
       if (oldAmount !== amount.textContent) animateUpdate(amount);
@@ -270,10 +387,9 @@ export function mountCalculator(root, data = {}) {
 
   gardenButton.addEventListener('click', () => { gardenMode = true; display(); });
   otherButton.addEventListener('click', () => { gardenMode = false; display(); });
-  packageButtons.forEach((button, index) => button.addEventListener('click', () => { selected = index; display(); }));
   categoryButtons.forEach((button, index) => button.addEventListener('click', () => { category = index; display(); }));
-  range.addEventListener('input', () => { areaInput.value = range.value; display(); });
-  areaInput.addEventListener('input', display);
+  range.addEventListener('input', () => { customArea = areaInput.value = range.value; display(); });
+  areaInput.addEventListener('input', () => { customArea = areaInput.value; display(); });
   task.addEventListener('input', display);
   floor.addEventListener('input', display);
   copyButton.addEventListener('click', async () => {
@@ -281,7 +397,7 @@ export function mountCalculator(root, data = {}) {
     const copiedRevision = revision;
     try {
       await navigator.clipboard.writeText(draft);
-      if (revision === copiedRevision) feedback.textContent = 'Запрос скопирован. Его можно вставить в сообщение Марине.';
+      if (revision === copiedRevision) feedback.textContent = 'Запрос скопирован. Его можно вставить в сообщение.';
     } catch {
       if (revision !== copiedRevision) return;
       manual.hidden = false;
@@ -292,4 +408,9 @@ export function mountCalculator(root, data = {}) {
     }
   });
   display();
+  if (previous?.focus) {
+    const control = Array.from(panel.querySelectorAll('[data-mc-control]')).find(el => el.dataset.mcControl === previous.focus && !el.closest('[hidden]'));
+    (control ?? (gardenMode ? comparison.items[selected]?.button : task))?.focus({ preventScroll: true });
+    if (control === task && previous.caret) task.setSelectionRange(...previous.caret);
+  }
 }

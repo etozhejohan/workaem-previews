@@ -38,7 +38,28 @@ img { max-width: 100%; }
   text-decoration: none; letter-spacing: -.025em;
 }
 .wordmark { gap: 12px; }
-.wordmark img { width: 43px; height: 43px; flex: none; }
+.wordmark img { width: 43px; height: 43px; flex: none; object-fit: contain; }
+.wordmark { min-width: 0; }
+.wordmark [data-name] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mast-actions { flex: none; }
+.edition-status {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem;
+  padding-block: 1.5rem; border-bottom: 1px solid var(--rule);
+}
+.edition-status button {
+  color: var(--ink); background: transparent; padding: .6rem 1rem;
+  border: 1px solid currentColor; min-height: 44px;
+}
+.edition-unavailable .mast,
+.edition-unavailable main > section,
+.edition-unavailable .page-footer { display: none; }
+.edition-unavailable .edition-status {
+  min-height: 80svh; max-width: 46rem; flex-direction: column;
+  justify-content: center; align-items: flex-start; gap: 1.5rem; border: 0;
+}
+.edition-unavailable #edition-message {
+  font: 650 clamp(2rem, 5vw, 3.75rem)/1.08 var(--display, Arial, sans-serif);
+}
 .mast nav { gap: clamp(20px, 2.3vw, 42px); }
 .mast nav a {
   position: relative; padding: 14px 0; text-decoration: none;

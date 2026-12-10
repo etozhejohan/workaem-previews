@@ -64,19 +64,26 @@ async function fetchJSON(url, options = {}, timeout = 10000) {
       ...options, signal: controller.signal, credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer',
     });
     if (response.status === 204) return null;
-    const result = await response.json().catch(() => null);
+    const result = await response.json().catch(error => {
+      if (controller.signal.aborted) throw error;
+      return null;
+    });
     if (!response.ok) {
       const message = result?.message || result?.error;
       if (response.status === 401) token = '';
-      throw failure(typeof message === 'string' ? message : 'Сервер отклонил запрос. Попробуйте ещё раз.', response.status);
+      const error = failure(typeof message === 'string' ? message : 'Сервер отклонил запрос. Попробуйте ещё раз.', response.status);
+      error.retryable = [408, 500, 502, 503, 504].includes(response.status);
+      throw error;
     }
     if (result === null) throw failure('Сервер вернул неполные данные.', 502);
     return result;
   } catch (error) {
     if (error.status) throw error;
-    throw failure(error.name === 'AbortError'
-      ? 'Сервер не ответил вовремя. Проверьте соединение и откройте последнюю сохранённую версию.'
+    const unavailable = failure(controller.signal.aborted
+      ? 'Сервер не ответил вовремя. Попробуйте ещё раз.'
       : 'Нет связи с сервером. Проверьте подключение и повторите попытку.', 503);
+    unavailable.retryable = true;
+    throw unavailable;
   } finally {
     clearTimeout(timer);
   }
@@ -93,22 +100,45 @@ function seed() {
   return fetchJSON(new URL('content.json', site));
 }
 
-async function snapshot(demo, timeout) {
-  const saved = demo
-    ? await getRecord('content', 'draft')
-    : await api('/api/content', {}, timeout);
-  if (saved?.content) return saved;
-  return {content: await seed(), revision: saved?.revision ?? null};
+async function demoSnapshot() {
+  const saved = await getRecord('content', 'draft');
+  return saved ?? {content: await seed(), revision: null};
+}
+
+async function publishedSnapshot() {
+  let saved;
+  try {
+    saved = await api('/api/content', {}, 9000);
+  } catch (error) {
+    if (!error.retryable) throw error;
+    await new Promise(resolve => setTimeout(resolve, 400));
+    saved = await api('/api/content', {}, 9000);
+  }
+  // The API explicitly returns this pair until the owner's first publication.
+  if (saved?.content === null && saved.revision === null) return {content: await seed(), revision: null};
+  const doc = saved?.content;
+  if (typeof saved?.revision !== 'string' || !doc ||
+      !['profile', 'copy', 'contact', 'legal'].every(key => doc[key] && typeof doc[key] === 'object' && !Array.isArray(doc[key])) ||
+      !['projects', 'rates', 'media', 'reviews'].every(key => Array.isArray(doc[key]))) {
+    throw failure('Не удалось прочитать опубликованную версию сайта.', 502);
+  }
+  return saved;
+}
+
+export async function readPublishedContent() {
+  const {content} = await publishedSnapshot();
+  return resolveContentMedia(content);
 }
 
 export async function readContent() {
+  if (!isDemo) return readPublishedContent();
   let content;
   try {
-    ({content} = await snapshot(isDemo, 3200));
+    ({content} = await demoSnapshot());
   } catch {
     content = await seed();
   }
-  return isDemo ? resolveContentMedia(content) : content;
+  return resolveContentMedia(content);
 }
 
 export async function openEditor() {
@@ -118,7 +148,7 @@ export async function openEditor() {
       throw failure('Введите пароль владельца.', 401);
     }
   }
-  return snapshot(isDemo);
+  return isDemo ? demoSnapshot() : publishedSnapshot();
 }
 
 export async function login(password) {
@@ -143,6 +173,16 @@ export async function logout() {
   }
 }
 
+function demoMediaReferences(content) {
+  const refs = new Set();
+  function collect(value) {
+    if (typeof value === 'string' && value.startsWith(mediaPrefix)) refs.add(value);
+    else if (value && typeof value === 'object') Object.values(value).forEach(collect);
+  }
+  collect(content);
+  return refs;
+}
+
 export async function saveContent(content, revision) {
   if (!isDemo) {
     if (!token) throw failure('Войдите в панель, чтобы опубликовать изменения.', 401);
@@ -152,9 +192,10 @@ export async function saveContent(content, revision) {
   }
   const db = await openDatabase();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction('content', 'readwrite');
+    const tx = db.transaction(['content', 'media'], 'readwrite');
     const store = tx.objectStore('content');
     const current = store.get('draft');
+    const removed = [];
     let updated;
     let conflict;
     current.onsuccess = () => {
@@ -165,8 +206,20 @@ export async function saveContent(content, revision) {
       }
       updated = {content, revision: crypto.randomUUID()};
       store.put(updated, 'draft');
+      const retained = demoMediaReferences(content);
+      for (const src of demoMediaReferences(current.result?.content)) {
+        if (retained.has(src)) continue;
+        tx.objectStore('media').delete(src);
+        removed.push(src);
+      }
     };
-    tx.oncomplete = () => resolve(updated);
+    tx.oncomplete = () => {
+      for (const src of removed) {
+        if (previews.has(src)) URL.revokeObjectURL(previews.get(src));
+        previews.delete(src);
+      }
+      resolve(updated);
+    };
     tx.onabort = () => reject(conflict || storageFailure(tx.error));
   });
 }
@@ -174,11 +227,13 @@ export async function saveContent(content, revision) {
 function matchesType(bytes, extension) {
   const signature = String.fromCharCode(...bytes);
   switch (extension) {
-    case 'jpg': return bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
-    case 'png': return signature.startsWith('\x89PNG\r\n\x1a\n');
-    case 'webp': return signature.startsWith('RIFF') && signature.slice(8, 12) === 'WEBP';
-    case 'mp4': return signature.slice(4, 8) === 'ftyp';
-    case 'webm': return signature.startsWith('\x1a\x45\xdf\xa3');
+    case 'jpg': return bytes.length >= 4 && signature.startsWith('\xff\xd8\xff');
+    case 'png': return bytes.length >= 33 && signature.startsWith('\x89PNG\r\n\x1a\n') && signature.slice(12, 16) === 'IHDR';
+    case 'webp': return bytes.length >= 20 && signature.startsWith('RIFF') && signature.slice(8, 12) === 'WEBP' &&
+      ['VP8 ', 'VP8L', 'VP8X'].includes(signature.slice(12, 16));
+    case 'mp4': return bytes.length >= 16 && new DataView(bytes.buffer, bytes.byteOffset, 4).getUint32(0) >= 16 &&
+      signature.slice(4, 8) === 'ftyp';
+    case 'webm': return bytes.length >= 8 && signature.startsWith('\x1a\x45\xdf\xa3') && signature.includes('webm');
     default: return false;
   }
 }
@@ -190,7 +245,7 @@ export async function uploadMedia(file) {
   if (!file.size || file.size > limit * 1024 * 1024) {
     throw failure('Размер файла должен быть от 1 байта до ' + limit + ' МиБ.', 413);
   }
-  if (!matchesType(new Uint8Array(await file.slice(0, 16).arrayBuffer()), extension)) {
+  if (!matchesType(new Uint8Array(await file.slice(0, 4096).arrayBuffer()), extension)) {
     throw failure('Формат содержимого файла не соответствует его типу.', 415);
   }
   if (!isDemo) {
@@ -216,6 +271,7 @@ export async function mediaUrl(src) {
   if (previews.has(src)) return previews.get(src);
   if (!src.startsWith(mediaPrefix)) {
     try {
+      if (src.startsWith('/media/')) return API_ORIGIN ? new URL(src, API_ORIGIN).href : '';
       const url = new URL(src, site);
       return url.protocol === 'https:' || (url.origin === site.origin && ['http:', 'blob:'].includes(url.protocol)) ? src : '';
     } catch { return ''; }
@@ -231,8 +287,9 @@ export async function mediaUrl(src) {
 
 export async function resolveContentMedia(content) {
   const copy = structuredClone(content);
-  const fields = [[copy.profile, 'heroImage']];
+  const fields = [[copy.profile, 'heroImage'], [copy.profile, 'brandLogo']];
   for (const project of copy.projects || []) {
+    fields.push([project, 'cover']);
     for (const frame of project.frames || []) fields.push([frame, 'src']);
   }
   for (const item of copy.media || []) fields.push([item, 'src'], [item, 'poster']);
