@@ -1,0 +1,187 @@
+.ak-legal__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem 1.4rem;
+}
+
+.ak-legal__trigger {
+  appearance: none;
+  border: 0;
+  border-radius: .2rem;
+  padding: .65rem 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: .875rem;
+  line-height: 1.35;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: .25em;
+  cursor: pointer;
+  transition: text-decoration-color .18s ease;
+}
+
+.ak-legal__trigger:hover, .ak-legal__trigger:focus-visible {
+  text-decoration-color: currentColor;
+}
+
+.ak-legal__trigger:focus-visible, .ak-legal__dialog :is(button,a):focus-visible {
+  outline: 2px solid #ff673e;
+  outline-offset: 3px;
+}
+
+.ak-legal__dialog {
+  --ak-legal-line: #d7d9de;
+  box-sizing: border-box;
+  width: min(42rem, calc(100vw - 2rem));
+  max-width: none;
+  max-height: min(85vh, 50rem);
+  max-height: min(85dvh, 50rem);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--ak-legal-line);
+  border-radius: 1.25rem;
+  background: #fff;
+  color: #191b20;
+  color-scheme: light;
+  text-align: left;
+  box-shadow: 0 2rem 6rem #0c0e1354;
+  overflow: hidden;
+}
+
+.ak-legal__dialog[open] {
+  display: flex;
+  flex-direction: column;
+  animation: ak-legal-appear .2s ease-out;
+}
+
+.ak-legal__dialog::backdrop {
+  background: rgb(16 19 25 / .72);
+}
+
+.ak-legal__header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: .9rem;
+  padding: 1.6rem clamp(1.15rem, 5vw, 2.4rem) 1.35rem;
+  background: #f7f7f5;
+  border-bottom: 1px solid var(--ak-legal-line);
+}
+
+.ak-legal__dialog h2.ak-legal__title {
+  margin: .15rem 0 0;
+  color: #191b20;
+  font: inherit;
+  font-size: clamp(1.4rem, 3.5vw, 2rem);
+  font-weight: 750;
+  line-height: 1.12;
+  letter-spacing: -.035em;
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+
+.ak-legal__title:focus { outline: none; }
+
+.ak-legal__close {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid #c5c6c7;
+  border-radius: 50%;
+  background: #fff;
+  color: #191b20;
+  font: inherit;
+  font-size: 1.7rem;
+  font-weight: 400;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ak-legal__close:hover { background: #f1e7e1; }
+
+.ak-legal__body {
+  padding: 1.6rem clamp(1.15rem, 5vw, 2.4rem) 2rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.55;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.ak-legal__body > * { margin: 0; }
+.ak-legal__body > * + * { margin-top: 1.45rem; }
+.ak-legal__body .ak-legal__part { padding: 0; }
+
+.ak-legal__body h3 {
+  margin: 0 0 .45rem;
+  color: #191b20;
+  font: inherit;
+  font-size: 1.15rem;
+  line-height: 1.25;
+  font-weight: 750;
+  letter-spacing: -.02em;
+  text-transform: none;
+}
+
+.ak-legal__body p {
+  margin: 0;
+  color: #41444a;
+  font: inherit;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.ak-legal__body p + p { margin-top: .75rem; }
+
+.ak-legal__body a {
+  display: block;
+  width: fit-content;
+  margin-top: .6rem;
+  color: #943717;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: .17em;
+  overflow-wrap: anywhere;
+}
+
+.ak-legal__body .ak-legal__note {
+  padding: .8rem 1rem;
+  border-left: .25rem solid #e24e21;
+  background: #fff3e9;
+  color: #4a2e21;
+}
+
+.ak-legal__rows { display: grid; }
+.ak-legal__row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 1fr) minmax(0, 1.5fr);
+  gap: .3rem 1rem;
+  padding: .7rem 0;
+  border-bottom: 1px solid var(--ak-legal-line);
+}
+.ak-legal__row dt { color: #56595d; }
+.ak-legal__row dd { margin: 0; color: #191b20; font-weight: 600; overflow-wrap: anywhere; }
+
+@keyframes ak-legal-appear {
+  from { opacity: 0; transform: translateY(.5rem); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 31rem) {
+  .ak-legal__row { grid-template-columns: 1fr; }
+  .ak-legal__links { gap: 0 1.1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ak-legal__dialog[open] { animation: none; }
+  .ak-legal__trigger { transition: none; }
+}

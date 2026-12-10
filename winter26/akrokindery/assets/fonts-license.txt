@@ -1,2 +1,0 @@
-Шрифты Onest, Unbounded, Oswald, Nunito и Oranienbaum распространяются по лицензии
-SIL Open Font License 1.1 (https://openfontlicense.org). Файлы взяты из пакетов Fontsource.
