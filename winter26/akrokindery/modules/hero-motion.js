@@ -1,4 +1,4 @@
-import { initFlightStage } from './flight-stage.js?v=flip3';
+import { initFlightStage } from './flight-stage.js?v=blond';
 import { heroVideoUrl } from '../store.js?v=flight2';
 
 const motionKey = 'akrokindery:motion';

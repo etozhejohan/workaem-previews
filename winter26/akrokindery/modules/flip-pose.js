@@ -17,6 +17,7 @@ const keys = [
   [.220,  -12,45, 28,  5, 135,148,  2,  0,   0],
   [.253,   -5,57, 16,  0,  50, 45, 12,  0,   0],
   [takeoff, 2,79, -3, -5, -63,-70, 37,  0,   0],
+  [.308,  2.5,79.7,-3,-5, -72,-77, 40,.002,  0],
   [.323,    2,79, -3, -4, -73,-77, 42, .05,  0],
   [.374,    1,79, 10,  8, -24,-32, 44, .53,.08],
   [.425,    0,78, 23, 24,  30, 93, 28, .98,.94],
@@ -36,7 +37,7 @@ const keys = [
 
 // Monotone cubic interpolation lets a limb travel through a key pose with
 // continuous velocity and prevents overshoot at the deepest crouch and tuck.
-function makeCurve(rows) {
+function makeCurve(rows, hipVelocities = []) {
   const tangents = rows.map((row,i) => row.map((_,j) => {
     if (!j || !i || i===rows.length-1) return 0;
     const prev=rows[i-1], next=rows[i+1];
@@ -46,6 +47,12 @@ function makeCurve(rows) {
     const w0=2*h1+h0, w1=h1+2*h0;
     return (w0+w1)/(w0/a+w1/b);
   }));
+  // Match the root velocity of the ballistic section when feet leave and
+  // regain the floor. A zero tangent here creates an artificial midair push.
+  for (const [time,dx,dh] of hipVelocities) {
+    const tangent=tangents[rows.findIndex(row=>row[0]===time)];
+    tangent[1]=dx; tangent[2]=dh;
+  }
   return t => {
     let i=0;
     while (i<rows.length-2 && t>rows[i+1][0]) i++;
@@ -55,7 +62,7 @@ function makeCurve(rows) {
       + (3*s-2*c)*b[k+1] + (c-s)*h*tangents[i+1][k+1]);
   };
 }
-const sampleForm=makeCurve(keys);
+const sampleForm=makeCurve(keys,[[takeoff,302,1278],[landing,-341,-1351]]);
 const sampleTurn=makeCurve([
   [0,0],[.08,.015],[.2,.069],[.32,.174],[.42,.321],[.54,.561],
   [.68,.804],[.82,.938],[.93,.984],[1,1],

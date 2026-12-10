@@ -1,5 +1,5 @@
 import { drawAthlete } from './athlete-art.js';
-import { flipTiming, sampleFlip } from './flip-pose.js';
+import { flipTiming, sampleFlip } from './flip-pose.js?v=blond';
 
 const mounted = new WeakMap();
 const tau = Math.PI * 2;

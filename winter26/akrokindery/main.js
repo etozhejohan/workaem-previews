@@ -9,7 +9,7 @@ import { mountLegal } from './modules/legal.js?v=flight2';
 import { initSeason } from './modules/season.js?v=flight2';
 import { initBrief } from './modules/brief.js';
 import { readEditorPreview } from './modules/preview.js?v=flight2';
-import { initHeroMotion } from './modules/hero-motion.js?v=flip3';
+import { initHeroMotion } from './modules/hero-motion.js?v=blond';
 import { observePageMotion } from './modules/page-motion.js';
 
 const byId = id => document.getElementById(id);
