@@ -1,8 +1,8 @@
-import { analyzeBuffer } from './model.mjs?v=151fba9778bddca8';
+import { analyzeBuffer } from './model.mjs?v=9da8c801597291dc';
 
-self.onmessage = ({ data }) => {
+self.onmessage = async ({ data }) => {
   try {
-    const result = analyzeBuffer(data.buffer, data.extension);
+    const result = await analyzeBuffer(data.buffer, data.extension);
     self.postMessage({ result }, [result.preview.buffer]);
   } catch (error) {
     self.postMessage({ error: error.message || 'Не удалось прочитать модель.' });

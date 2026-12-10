@@ -22,10 +22,10 @@ export function mountCaseViews(figure) {
     panel.setAttribute('aria-busy','true');
     try {
       if (view === 'contour') {
-        const {mountVenzaStudy} = await import('./venza-study.mjs?v=151fba9778bddca8');
+        const {mountVenzaStudy} = await import('./venza-study.mjs?v=9da8c801597291dc');
         if (!signal.aborted && selected === view) disposeContour = mountVenzaStudy(panel);
       } else {
-        const [{mountVenza3D},{buildVenzaMesh}] = await Promise.all([import('./venza-3d.mjs?v=151fba9778bddca8'),import('./venza-mesh.mjs?v=151fba9778bddca8')]);
+        const [{mountVenza3D},{buildVenzaMesh}] = await Promise.all([import('./venza-3d.mjs?v=9da8c801597291dc'),import('./venza-mesh.mjs?v=9da8c801597291dc')]);
         if (!signal.aborted && selected === view) {
           panel.replaceChildren();
           viewer = mountVenza3D(panel,buildVenzaMesh());

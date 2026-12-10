@@ -307,6 +307,11 @@
   text-underline-offset: .22em;
 }
 .vcalc-download:hover { color: #d3f3ff; }
+.vcalc-filetypes { max-width: 46ch; color: var(--vc-muted); font-size: .9rem; }
+.vcalc-filetypes summary { width: fit-content; padding-block: .45rem; color: var(--vc-accent); cursor: pointer; }
+.vcalc-filetypes p { margin: .25rem 0 0; line-height: 1.5; }
+.vcalc-filetypes .vcalc-download { margin: 0; }
+.vcalc [data-c="fileContact"] { margin-top: 0; }
 .vcalc-copybox { display: block; width: 100%; margin-top: .8rem; padding: .65rem; resize: vertical; }
 .vcalc-message { display: block; margin-top: .55rem; color: var(--vc-accent); }
 .vcalc-quote > p { margin: .8rem 0 0; }

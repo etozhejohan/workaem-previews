@@ -1,0 +1,16 @@
+STEP import uses occt-import-js 0.0.23 by Viktor Kovacs and contributors. The Open CASCADE WebAssembly binary is unmodified. The accompanying JavaScript loader was modified on 2026-12-10 to replace Emscripten Embind dynamic JavaScript generation with static call adapters for the Content Security Policy.
+Its JavaScript loader and WebAssembly module are distributed separately from the site's application. They may be replaced by compatible, rebuilt versions.
+Upstream source and build scripts for this exact release:
+https://github.com/kovacsv/occt-import-js/tree/c2148e54b456b571238d35cac037d304053d64b2
+https://codeload.github.com/kovacsv/occt-import-js/tar.gz/c2148e54b456b571238d35cac037d304053d64b2
+OCCT submodule, copyright Open CASCADE SAS and its contributors:
+https://github.com/Open-Cascade-SAS/OCCT/tree/d2abb6d844231cb8f29be6894440874a4700e4a5
+https://codeload.github.com/Open-Cascade-SAS/OCCT/tar.gz/d2abb6d844231cb8f29be6894440874a4700e4a5
+Extract the OCCT submodule to the occt/ directory of the wrapper's source. Build with Emscripten 3.1.69 using tools/setup_emscripten_win.bat and tools/build_wasm_win_release.bat as documented in its README.
+Licenses are GNU Lesser General Public License version 2.1 (LICENSE.txt), with the Open CASCADE Exception 1.0 (OCCT-EXCEPTION.txt) for OCCT.
+The complete changes to the JavaScript loader, including the static call adapters, are in rebuild-glue.mjs in this directory. Reproduce the shipped JS from the pinned npm package with Node.js: node rebuild-glue.mjs upstream/dist/occt-import-js.js output/occt-import-js.js
+Original upstream distribution:
+https://registry.npmjs.org/occt-import-js/-/occt-import-js-0.0.23.tgz
+SHA-256 original occt-import-js.js: 3fb44ce11d00611f9b3f3c5775d520ebab48930c1f08279b7b1316f05f0d3379
+SHA-256 modified and distributed occt-import-js.js: 305dab09d459c57b9054224d6c4d71edec0f8960f6b7e3a3b1400fe87e8e031a
+SHA-256 unchanged occt-import-js.wasm: 33391fc9d94ea5c869a6718488bf0a9a464222bac9bdc764dfe1690cef281952

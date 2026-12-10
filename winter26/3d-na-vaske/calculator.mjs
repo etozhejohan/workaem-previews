@@ -1,14 +1,45 @@
-import { analyzeModel } from './model.mjs?v=151fba9778bddca8';
-import { defaultPricing, estimate } from './pricing.mjs?v=151fba9778bddca8';
-import { createViewer } from './viewer.mjs?v=151fba9778bddca8';
-import { defaultEditorial } from './editorial.mjs?v=151fba9778bddca8';
+import { analyzeModel, MODEL_FORMATS } from './model.mjs?v=9da8c801597291dc';
+import { defaultPricing, estimate } from './pricing.mjs?v=9da8c801597291dc';
+import { createViewer } from './viewer.mjs?v=9da8c801597291dc';
+import { defaultEditorial } from './editorial.mjs?v=9da8c801597291dc';
 
 const activeCalculators = new WeakMap();
 const numbers = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
+const millimeters = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 3 });
 const prices = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
 const linePrices = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
 const printerAxesAscending = [320, 340, 340];
+const supportedExtensions = Object.keys(MODEL_FORMATS);
+const formatList = supportedExtensions.map(extension => extension.toUpperCase()).join(' / ');
+const supportsStep = Object.hasOwn(MODEL_FORMATS, 'step') || Object.hasOwn(MODEL_FORMATS, 'stp');
+const cadExportTip = supportsStep
+  ? 'Экспортируйте деталь в STEP или в STL с единицами «миллиметры».'
+  : 'Экспортируйте деталь в STL с единицами «миллиметры» или в 3MF.';
+const cadExtensions = new Set(['step','stp','iges','igs','x_t','x_b','sldprt','sldasm','f3d','f3z','fcstd','ipt','iam','3dm','sat','catpart','catproduct','dwg','dxf','prt']);
+const bedReview = 'Рабочее поле принтера — 340 × 320 × 340 мм. При поворотах на 90° модель выходит за его границы. Мастер проверит другой угол или предложит разделить деталь на части.';
 let calculatorNumber = 0;
+
+function formatLimits() {
+  const grouped = new Map();
+  for (const [extension, { maxBytes }] of Object.entries(MODEL_FORMATS)) {
+    if (!grouped.has(maxBytes)) grouped.set(maxBytes, []);
+    grouped.get(maxBytes).push(extension.toUpperCase());
+  }
+  return Array.from(grouped, ([bytes, names]) =>
+    names.join(', ') + ' — до ' + numbers.format(bytes / 1024 ** 2) + ' МиБ').join('. ') + '.';
+}
+
+function unsupportedHint(extension) {
+  if (cadExtensions.has(extension)) {
+    return 'Для этого CAD-формата нужен экспорт. ' + cadExportTip + ' Исходный файл также можно обсудить с мастером.';
+  }
+  return 'Для автоматического расчёта выберите ' + formatList + '. Если у вас другой формат, исходный файл можно обсудить с мастером.';
+}
+
+function formatDimension(value) {
+  if (value > 0 && value < 0.001) return '< 0,001';
+  return millimeters.format(value);
+}
 
 function fitsPrinter(dimensions) {
   const sorted = Array.from(dimensions).sort((a, b) => a - b);
@@ -81,11 +112,12 @@ export function mountCalculator(el, data = {}) {
   let copyFeedback = 0;
   let reportUrl = '';
   let isExample = false;
+  let fileError = false;
   const host = document.createElement('div');
   host.className = 'vcalc';
   host.innerHTML = `
     <div class="vcalc-stage" data-c="stage">
-      <div class="vcalc-bar"><h3>Модель</h3><span data-c="format">STL / OBJ</span></div>
+      <div class="vcalc-bar"><h3>Модель</h3><span data-c="format"></span></div>
       <div class="vcalc-screen" data-c="drop">
         <span class="vcalc-chip" data-c="chip">Образец</span>
         <canvas data-c="canvas" aria-label="Трёхмерная модель детали"></canvas>
@@ -96,11 +128,16 @@ export function mountCalculator(el, data = {}) {
       <div class="vcalc-upload">
         <button class="vcalc-filebutton" type="button" data-c="choose" aria-describedby="${instanceId}-filehint"><i aria-hidden="true"></i>Загрузить модель</button>
         <button class="vcalc-textbutton" type="button" data-c="example">Открыть пример</button>
-        <input type="file" accept=".stl,.obj" data-c="input" hidden>
+        <input type="file" data-c="input" hidden>
       </div>
-      <p class="vcalc-filehint" id="${instanceId}-filehint">Перетащите сюда STL или OBJ до 16 МБ. Размеры модели читаются в миллиметрах. Файл остаётся на вашем устройстве.</p>
+      <p class="vcalc-filehint" id="${instanceId}-filehint" data-c="fileHint"></p>
       <a class="vcalc-download" data-c="sampleDownload">Скачать STL образца</a>
+      <details class="vcalc-filetypes"><summary>У меня другой формат или CAD-файл</summary>
+        <p data-c="cadHint"></p>
+        <a class="vcalc-download" data-c="cadContact">Обсудить CAD-файл</a>
+      </details>
       <p class="vcalc-status" role="status" data-c="status"></p>
+      <a class="vcalc-download" data-c="fileContact" hidden>Обсудить исходный файл с мастером</a>
     </div>
     <div class="vcalc-settings">
       <div class="vcalc-bar"><h3>Параметры печати</h3><span>FDM</span></div>
@@ -112,7 +149,7 @@ export function mountCalculator(el, data = {}) {
       <div class="vcalc-quote">
         <div class="vcalc-quote-label" id="${instanceId}-price" data-c="priceLabel">Ориентировочная цена за весь тираж</div>
         <output class="vcalc-total" data-c="total" aria-live="polite" aria-labelledby="${instanceId}-price">—</output>
-        <p data-c="oversize" class="vcalc-costnote" role="status" hidden>Рабочее поле принтера — 340 × 320 × 340 мм. При поворотах на 90° модель выходит за его границы. Яков проверит другой угол или предложит разделить деталь на части.</p>
+        <p data-c="oversize" class="vcalc-costnote" role="status" hidden></p>
         <div class="vcalc-stats" data-c="stats"><span>Пластик <strong data-c="mass">—</strong></span><span>Печать <strong data-c="hours">—</strong></span></div>
         <details class="vcalc-breakdown" data-c="breakdown" hidden><summary>Как рассчитана цена</summary>
           <dl><dt>Подготовка заказа</dt><dd data-c="setup"></dd><dt>Материал</dt><dd data-c="materialCost"></dd><dt>Время принтера</dt><dd data-c="machineCost"></dd></dl>
@@ -127,6 +164,13 @@ export function mountCalculator(el, data = {}) {
     </div>`;
   el.replaceChildren(host);
   const ui = Object.fromEntries([...host.querySelectorAll('[data-c]')].map(node => [node.dataset.c, node]));
+  ui.format.textContent = formatList;
+  ui.input.accept = supportedExtensions.map(extension => '.' + extension).join(',');
+  ui.fileHint.textContent = formatLimits() +
+    ' Для STL и OBJ используйте миллиметры. Для ' + (supportsStep ? '3MF и STEP/STP' : '3MF') +
+    ' учитываются единицы файла. Файл остаётся на вашем устройстве.';
+  ui.cadHint.textContent = 'Для IGES и исходников SolidWorks нужен экспорт. ' + cadExportTip +
+    ' Можно передать исходник мастеру для проверки.';
   const sample = makeExample();
   const sampleUrl = URL.createObjectURL(sample);
   ui.sampleDownload.href = sampleUrl;
@@ -138,6 +182,16 @@ export function mountCalculator(el, data = {}) {
     ui.material.add(new Option(material.name, material.name));
   }
   const telegram = contactUrl(data.contact?.telegram);
+  for (const link of [ui.fileContact, ui.cadContact, ui.telegram]) {
+    link.href = telegram?.href || '#contacts';
+    if (telegram) {
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+    } else {
+      link.removeAttribute('target');
+      link.textContent = 'Контакты мастерской';
+    }
+  }
   let dragDepth = 0;
 
   function clearQuote() {
@@ -148,6 +202,8 @@ export function mountCalculator(el, data = {}) {
     ui.telegram.hidden = true;
     ui.breakdown.hidden = true;
     ui.fallback.hidden = true;
+    ui.fallback.value = '';
+    for (const field of [ui.setup, ui.materialCost, ui.machineCost, ui.costnote]) field.textContent = '';
     ui.feedback.textContent = '';
     clearTimeout(copyFeedback);
     if (reportUrl) URL.revokeObjectURL(reportUrl);
@@ -156,23 +212,26 @@ export function mountCalculator(el, data = {}) {
     ui.report.removeAttribute('href');
     ui.priceLabel.textContent = 'Ориентировочная цена за весь тираж';
     ui.oversize.hidden = true;
+    ui.oversize.textContent = '';
     ui.total.hidden = false;
     ui.stats.hidden = false;
+    ui.pricingDisclaimer.hidden = true;
   }
 
-  function enableDiscussion(quote) {
-    const headline = quote ? 'Предварительный расчёт 3D-печати' : 'Запрос на проверку габаритов';
+  function enableDiscussion(quote, reasons = []) {
+    const headline = quote ? 'Предварительный расчёт 3D-печати' : 'Запрос на проверку модели';
     const details = [
       (isExample ? 'Демонстрационная модель: ' : 'Файл модели: ') + selectedName,
       'Размеры: ' + ui.size.textContent,
-      'Объём модели: ' + numbers.format(model.volumeCm3) + ' см³',
+      ...(!model.reviewReason && Number.isFinite(model.volumeCm3) && model.volumeCm3 > 0
+        ? ['Объём модели: ' + numbers.format(model.volumeCm3) + ' см³'] : []),
       'Материал: ' + ui.material.value + ' · заполнение ' + ui.infill.value + ' % · тираж ' + ui.qty.value + ' шт.'
     ];
     const outcome = quote ? [
       'Пластик на весь тираж: ' + ui.mass.textContent,
       'Время печати тиража: ' + ui.hours.textContent,
       'Ориентировочная стоимость тиража: ' + ui.total.textContent
-    ] : [ui.oversize.textContent];
+    ] : reasons;
     copyText = ['Хочу обсудить 3D-печать.', ...details, ...outcome,
       ...(quote && data.snapshotPriceNote ? [data.snapshotPriceNote] : [])].join('\n');
     const report = [
@@ -187,11 +246,7 @@ export function mountCalculator(el, data = {}) {
     ui.report.textContent = quote ? 'Скачать расчёт в TXT' : 'Скачать параметры в TXT';
     ui.report.hidden = false;
     ui.copy.disabled = false;
-    if (telegram) {
-      // Local filenames and estimates are only shared if the visitor pastes them.
-      ui.telegram.href = telegram.href;
-      ui.telegram.hidden = false;
-    }
+    ui.telegram.hidden = !telegram && Boolean(quote);
   }
 
   function updatePrice() {
@@ -203,20 +258,37 @@ export function mountCalculator(el, data = {}) {
     ui.minus.disabled = !Number.isFinite(quantity) || quantity <= 1;
     ui.plus.disabled = !Number.isFinite(quantity) || quantity >= 100;
     clearQuote();
-    if (!ui.qty.validity.valid || !Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
-      ui.qty.setAttribute('aria-invalid', 'true');
-      ui.feedback.textContent = 'Укажите целое количество от 1 до 100.';
+    if (!model) {
+      ui.priceLabel.textContent = fileError ? 'Для расчёта нужен другой файл' : 'Читаем модель…';
+      ui.total.hidden = true;
+      ui.stats.hidden = true;
+      ui.qty.removeAttribute('aria-invalid');
       return;
     }
-    ui.qty.removeAttribute('aria-invalid');
-    if (!model) return;
-    if (!fitsPrinter(model.dimensions)) {
+    const invalidQuantity = !ui.qty.validity.valid || !Number.isInteger(quantity) || quantity < 1 || quantity > 100;
+    if (invalidQuantity) {
+      ui.qty.setAttribute('aria-invalid', 'true');
+      ui.feedback.textContent = 'Укажите целое количество от 1 до 100.';
+    } else {
+      ui.qty.removeAttribute('aria-invalid');
+    }
+    const review = [];
+    if (model.reviewReason) review.push(model.reviewReason);
+    if (!fitsPrinter(model.dimensions)) review.push(bedReview);
+    if (review.length) {
       ui.priceLabel.textContent = 'Нужна проверка мастера';
+      ui.oversize.textContent = review.join(' ');
       ui.oversize.hidden = false;
       ui.total.hidden = true;
       ui.stats.hidden = true;
       ui.copy.textContent = 'Скопировать параметры';
-      enableDiscussion();
+      ui.telegram.hidden = false;
+      if (!invalidQuantity) enableDiscussion(undefined, review);
+      return;
+    }
+    if (invalidQuantity) {
+      ui.total.hidden = true;
+      ui.stats.hidden = true;
       return;
     }
     try {
@@ -231,38 +303,74 @@ export function mountCalculator(el, data = {}) {
         ? 'Применена минимальная стоимость заказа — ' + linePrices.format(quote.minimum) + ' ₽.'
         : 'Итог округляется вверх до целого рубля.';
       ui.breakdown.hidden = false;
+      ui.pricingDisclaimer.hidden = false;
       enableDiscussion(quote);
     } catch (error) {
       ui.feedback.textContent = error.message || 'Расчёт недоступен. Проверьте параметры.';
     }
   }
 
-  async function loadFile(file, example = false) {
-    if (!file) return;
+  function resetFile(name, example = false) {
     const version = ++generation;
     reading?.abort();
-    reading = new AbortController();
+    reading = null;
     viewerCleanup?.();
     viewerCleanup = null;
     model = null;
-    clearQuote();
-    ui.drop.setAttribute('aria-busy', 'true');
+    selectedName = name;
+    isExample = example;
+    fileError = false;
+    updatePrice();
+    ui.breakdown.open = false;
+    ui.drop.removeAttribute('aria-busy');
     ui.chip.textContent = example ? 'Образец' : 'Ваша модель';
-    ui.file.textContent = file.name;
-    ui.format.textContent = 'STL / OBJ';
+    ui.file.textContent = name;
+    ui.format.textContent = formatList;
     ui.size.textContent = '';
     ui.gesture.hidden = true;
     ui.canvas.hidden = true;
-    ui.status.textContent = 'Проверяем геометрию модели…';
+    ui.status.textContent = '';
     ui.status.classList.remove('vcalc-error');
+    ui.fileContact.hidden = true;
+    return version;
+  }
+
+  function showFileError(message, chip = 'Файл не прочитан') {
+    fileError = true;
+    model = null;
+    ui.chip.textContent = chip;
+    ui.size.textContent = '';
+    ui.gesture.hidden = true;
+    ui.canvas.hidden = true;
+    ui.status.classList.add('vcalc-error');
+    ui.status.textContent = message;
+    ui.fileContact.hidden = false;
+    updatePrice();
+  }
+
+  async function loadFile(file, example = false) {
+    if (!file) return;
+    const version = resetFile(file.name, example);
+    const extension = /\.([a-z0-9_]+)$/i.exec(file.name)?.[1].toLowerCase();
+    if (!Object.hasOwn(MODEL_FORMATS, extension)) {
+      showFileError(unsupportedHint(extension), cadExtensions.has(extension) ? 'Нужен экспорт из CAD' : 'Другой формат');
+      return;
+    }
+    ui.format.textContent = extension.toUpperCase();
+    if (!file.size || file.size > MODEL_FORMATS[extension].maxBytes) {
+      const max = numbers.format(MODEL_FORMATS[extension].maxBytes / 1024 ** 2);
+      showFileError(file.size ? 'Для ' + extension.toUpperCase() + ' предел — ' + max + ' МиБ. Сохраните упрощённую модель или обсудите исходный файл с мастером.'
+        : 'Файл пуст. Экспортируйте модель заново и проверьте размер файла.');
+      return;
+    }
+    reading = new AbortController();
+    ui.drop.setAttribute('aria-busy', 'true');
+    ui.status.textContent = 'Проверяем геометрию модели…';
     try {
       const parsed = await analyzeModel(file, { signal: reading.signal });
       if (version !== generation) return;
-      selectedName = file.name;
-      isExample = example;
       model = parsed;
-      ui.format.textContent = file.name.split('.').pop().toUpperCase();
-      ui.size.textContent = Array.from(model.dimensions, value => numbers.format(value)).join(' × ') + ' мм';
+      ui.size.textContent = Array.from(model.dimensions, formatDimension).join(' × ') + ' мм';
       ui.canvas.hidden = false;
       try {
         viewerCleanup = createViewer(ui.canvas, model.preview);
@@ -274,10 +382,7 @@ export function mountCalculator(el, data = {}) {
       updatePrice();
     } catch (error) {
       if (version !== generation) return;
-      ui.chip.textContent = 'Файл не прочитан';
-      ui.file.textContent = file.name;
-      ui.status.classList.add('vcalc-error');
-      ui.status.textContent = error.message || 'Не удалось прочитать модель. Попробуйте другой файл.';
+      showFileError(error.message || 'Не удалось прочитать модель. Экспортируйте её заново или обсудите исходный файл с мастером.');
     } finally {
       if (version === generation) {
         reading = null;
@@ -304,8 +409,8 @@ export function mountCalculator(el, data = {}) {
     dragDepth = 0;
     ui.drop.classList.remove('vcalc-hover');
     if (event.dataTransfer.files.length !== 1) {
-      ui.status.classList.add('vcalc-error');
-      ui.status.textContent = 'Для одного расчёта перетащите один файл STL или OBJ.';
+      resetFile('Несколько файлов');
+      showFileError('Для одного расчёта перетащите один файл ' + formatList + '.', 'Нужен один файл');
       return;
     }
     loadFile(event.dataTransfer.files[0]);
@@ -324,15 +429,17 @@ export function mountCalculator(el, data = {}) {
   for (const element of [ui.qty, ui.infill, ui.material]) listen(element, 'input', updatePrice);
   listen(ui.copy, 'click', async () => {
     if (!copyText) return;
+    const text = copyText;
+    const version = generation;
     clearTimeout(copyFeedback);
     try {
-      await navigator.clipboard.writeText(copyText);
-      if (signal.aborted) return;
+      await navigator.clipboard.writeText(text);
+      if (signal.aborted || generation !== version || text !== copyText) return;
       ui.feedback.textContent = 'Параметры скопированы. Их можно вставить в переписку.';
       copyFeedback = setTimeout(() => { ui.feedback.textContent = ''; }, 4500);
     } catch {
-      if (signal.aborted) return;
-      ui.fallback.value = copyText;
+      if (signal.aborted || generation !== version || text !== copyText) return;
+      ui.fallback.value = text;
       ui.fallback.hidden = false;
       ui.fallback.focus();
       ui.fallback.select();

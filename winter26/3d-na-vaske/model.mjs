@@ -1,5 +1,12 @@
-const MAX_FILE_BYTES = 16 * 1024 * 1024;
+import { addPolygon } from './model-polygon.mjs?v=9da8c801597291dc';
+
+const MiB = 1024 ** 2;
+export const MODEL_FORMATS = Object.freeze({
+  stl: {maxBytes: 64 * MiB}, obj: {maxBytes: 64 * MiB},
+  '3mf': {maxBytes: 16 * MiB}, step: {maxBytes: 16 * MiB}, stp: {maxBytes: 16 * MiB},
+});
 const MAX_TRIANGLES = 350_000;
+export const MODEL_MAX_TRIANGLES = MAX_TRIANGLES;
 const MAX_VERTICES = MAX_TRIANGLES * 3;
 const PREVIEW_TRIANGLES = 100_000;
 const decimal = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
@@ -87,12 +94,13 @@ class Mesh {
   pointIds = new Map();
   edges = new Map();
   parents = [];
-  signedVolumes = [];
-  faceAreas = [];
+  ranks = [];
+  signs = [];
   faceVertices = [];
   minimum = [Infinity, Infinity, Infinity];
   maximum = [-Infinity, -Infinity, -Infinity];
-  origin = null;
+  inputTriangles = 0;
+  reviewReason = '';
   area = 0;
 
   vertex(point) {
@@ -109,11 +117,27 @@ class Mesh {
   }
 
   root(face) {
-    while (this.parents[face] !== face) {
-      this.parents[face] = this.parents[this.parents[face]];
-      face = this.parents[face];
+    const parent = this.parents[face];
+    if (parent !== face) {
+      this.parents[face] = this.root(parent);
+      this.signs[face] *= this.signs[parent];
     }
-    return face;
+    return this.parents[face];
+  }
+
+  // Keep the relative winding along every shared edge. Union by rank bounds
+  // recursion depth even for a long strip exported one triangle at a time.
+  connect(first, second, relativeSign) {
+    let a = this.root(first), b = this.root(second);
+    const agreement = relativeSign * this.signs[first] * this.signs[second];
+    if (a === b) {
+      if (agreement < 0) this.reviewReason ||= 'У граней несовместимая ориентация. Объём нужно проверить.';
+      return;
+    }
+    if (this.ranks[a] > this.ranks[b]) [a, b] = [b, a];
+    this.parents[a] = b;
+    this.signs[a] = agreement;
+    if (this.ranks[a] === this.ranks[b]) this.ranks[b]++;
   }
 
   edge(a, b, face) {
@@ -125,27 +149,26 @@ class Mesh {
       this.edges.set(key, direction * (face + 1));
       return;
     }
-    if (Math.sign(previous) !== -direction) {
-      fail('Проверьте ориентацию граней и удалите дублирующиеся поверхности.');
+    if (previous === 0) {
+      this.reviewReason ||= 'Одно ребро принадлежит нескольким поверхностям. Объём нужно проверить.';
+      return;
     }
-    this.parents[this.root(face)] = this.root(Math.abs(previous) - 1);
+    this.connect(face, Math.abs(previous) - 1, -direction * Math.sign(previous));
     this.edges.set(key, 0);
   }
 
   triangle(aId, bId, cId) {
     const face = this.parents.length;
-    if (face >= MAX_TRIANGLES) fail('Слишком много граней. Экспортируйте упрощённую модель.');
+    if (++this.inputTriangles > MAX_TRIANGLES) fail('Слишком много граней. Экспортируйте упрощённую модель.');
     const a = this.points[aId], b = this.points[bId], c = this.points[cId];
     const normal = cross(subtract(b, a), subtract(c, a));
     const doubleArea = Math.hypot(...normal);
-    if (!(doubleArea > 0) || !Number.isFinite(doubleArea)) {
-      fail('В модели есть вырожденная грань. Исправьте сетку перед расчётом.');
-    }
-    this.origin ??= a;
+    if (!Number.isFinite(doubleArea)) fail('Координаты модели превышают диапазон расчёта.');
+    if (doubleArea === 0) return;
     this.area += doubleArea / 2;
-    this.faceAreas.push(doubleArea / 2);
     this.parents.push(face);
-    this.signedVolumes.push(dot(subtract(a, this.origin), normal) / 6);
+    this.ranks.push(0);
+    this.signs.push(1);
     this.faceVertices.push(aId, bId, cId);
     this.edge(aId, bId, face);
     this.edge(bId, cId, face);
@@ -157,92 +180,168 @@ class Mesh {
   }
 
   polygon(ids) {
-    if (ids.length > 3) {
-      // Fan triangulation is valid for convex, coplanar polygons. Ask for
-      // explicit triangulation when only the modelling tool knows the fill.
-      const points = ids.map(id => this.points[id]);
-      const origin = points[0];
-      const vector = points.map(p => subtract(p, origin));
-      const normal = [0, 0, 0];
-      let scale = 0;
-      for (let i = 0; i < vector.length; i++) {
-        const n = cross(vector[i], vector[(i + 1) % vector.length]);
-        for (let axis = 0; axis < 3; axis++) normal[axis] += n[axis];
-        scale = Math.max(scale, Math.hypot(...vector[i]));
-      }
-      const length = Math.hypot(...normal);
-      for (let i = 0; i < points.length; i++) {
-        const p = points[i];
-        const q = points[(i + 1) % points.length];
-        const r = points[(i + 2) % points.length];
-        if (!length || Math.abs(dot(vector[i], normal)) > length * scale * 1e-8 ||
-            dot(cross(subtract(q, p), subtract(r, q)), normal) <= 0) {
-          fail('Для такой грани нужна триангуляция. Экспортируйте OBJ с треугольными гранями или STL.');
+    addPolygon(this, ids);
+  }
+
+  closeSeams(dimensions) {
+    // Exporters sometimes round the two copies of a seam differently. Only
+    // match naked edges, and only if every edge finds exactly one partner.
+    // The cap is 0.1 micrometres when the imported coordinates are mm.
+    const tolerance = Math.min(1e-4, Math.max(...dimensions) * 1e-7);
+    if (!(tolerance > 0)) return false;
+    const boundary = [], vertices = new Set();
+    for (const [key, owner] of this.edges) {
+      if (owner === 0) continue;
+      if (boundary.length >= 60_000) return false;
+      const a = Math.floor(key / MAX_VERTICES), b = key - a * MAX_VERTICES;
+      boundary.push([a, b]);
+      vertices.add(a); vertices.add(b);
+    }
+    const cells = new Map(), replacement = new Map();
+    for (const id of vertices) {
+      const p = this.points[id];
+      const grid = p.map((v, k) => Math.floor((v - this.minimum[k]) / tolerance));
+      if (!grid.every(Number.isSafeInteger)) return false;
+      let candidate;
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+        const bucket = cells.get([grid[0] + dx, grid[1] + dy, grid[2] + dz].join(','));
+        if (!bucket) continue;
+        for (const other of bucket) {
+          if (Math.hypot(...subtract(p, this.points[other])) > tolerance) continue;
+          if (candidate !== undefined) return false;
+          candidate = other;
         }
       }
+      if (candidate !== undefined) replacement.set(id, candidate);
+      else {
+        const key = grid.join(',');
+        if (!cells.has(key)) cells.set(key, []);
+        cells.get(key).push(id);
+      }
     }
-    for (let i = 1; i < ids.length - 1; i++) this.triangle(ids[0], ids[i], ids[i + 1]);
+    if (!replacement.size) return false;
+    const incidence = new Map();
+    for (const [a, b] of boundary) {
+      const u = replacement.get(a) ?? a, v = replacement.get(b) ?? b;
+      const key = Math.min(u, v) * MAX_VERTICES + Math.max(u, v);
+      if (u === v || this.edges.get(key) === 0) return false;
+      incidence.set(key, (incidence.get(key) || 0) + 1);
+    }
+    for (const count of incidence.values()) if (count !== 2) return false;
+    // Rebuild all incidence after welding: this also catches any collisions
+    // between previously internal edges and the repaired seam.
+    this.edges.clear();
+    for (let f = 0; f < this.parents.length; f++) {
+      this.parents[f] = f; this.signs[f] = 1; this.ranks[f] = 0;
+    }
+    for (let i = 0; i < this.faceVertices.length; i += 3) {
+      const a = this.faceVertices[i] = replacement.get(this.faceVertices[i]) ?? this.faceVertices[i];
+      const b = this.faceVertices[i + 1] = replacement.get(this.faceVertices[i + 1]) ?? this.faceVertices[i + 1];
+      const c = this.faceVertices[i + 2] = replacement.get(this.faceVertices[i + 2]) ?? this.faceVertices[i + 2];
+      if (a === b || b === c || a === c) this.reviewReason ||= 'На стыках сетки есть неоднозначные грани.';
+      this.edge(a, b, i / 3); this.edge(b, c, i / 3); this.edge(c, a, i / 3);
+    }
+    for (const owner of this.edges.values()) if (owner !== 0) return false;
+    return true;
   }
 
   finish() {
-    if (!this.parents.length) fail('В файле нет треугольных граней.');
-    for (const edge of this.edges.values()) {
-      if (edge !== 0) fail('Сетка не замкнута. Закройте отверстия в редакторе и загрузите файл снова.');
+    const triangles = this.parents.length;
+    if (!triangles) fail('В файле нет треугольных граней с ненулевой площадью.');
+    this.pointIds.clear();
+    const dimensions = this.maximum.map((v, k) => v - this.minimum[k]);
+    if (dimensions.some(v => !Number.isFinite(Math.fround(v)))) fail('Габариты модели превышают диапазон предпросмотра.');
+    if (!this.reviewReason) {
+      for (const owner of this.edges.values()) {
+        if (!owner) continue;
+        if (!this.closeSeams(dimensions)) this.reviewReason ||= 'Сетка не замкнута. Объём и расход материала нужно проверить.';
+        break;
+      }
     }
     this.edges.clear();
-    this.pointIds.clear();
+    const result = () => ({
+      dimensions, triangles, areaCm2: this.area / 100, reviewReason: this.reviewReason,
+      volumeCm3: null, parts: [],
+      preview: makePreview(this.faceVertices, this.points, this.minimum, dimensions.map(v => v || 1)),
+    });
+    if (this.reviewReason) return result();
     const shells = new Map();
-    for (let i = 0; i < this.parents.length; i++) {
+    for (let i = 0; i < triangles; i++) {
       const component = this.root(i);
+      const ids = this.faceVertices;
+      const a = this.points[ids[i * 3]], b = this.points[ids[i * 3 + 1]], c = this.points[ids[i * 3 + 2]];
       if (!shells.has(component)) {
-        if (shells.size >= 256) fail('Для расчёта этой сборки загрузите детали по отдельности.');
-        shells.set(component, { volume: 0, area: 0, min: [...this.maximum], max: [...this.minimum] });
+        if (shells.size >= 256) {
+          this.reviewReason = 'В модели больше 256 отдельных частей. Мастер проверит расчёт сборки.';
+          return result();
+        }
+        shells.set(component, { volume: 0, area: 0, origin: a, min: [...this.maximum], max: [...this.minimum] });
       }
       const shell = shells.get(component);
-      shell.volume += this.signedVolumes[i];
-      shell.area += this.faceAreas[i];
-      for (let v = 0; v < 3; v++) {
-        const point = this.points[this.faceVertices[i * 3 + v]];
-        for (let axis = 0; axis < 3; axis++) {
-          shell.min[axis] = Math.min(shell.min[axis], point[axis]);
-          shell.max[axis] = Math.max(shell.max[axis], point[axis]);
-        }
+      const normal = cross(subtract(b, a), subtract(c, a));
+      shell.volume += this.signs[i] * dot(subtract(a, shell.origin), normal) / 6;
+      shell.area += Math.hypot(...normal) / 2;
+      for (let k = 0; k < 3; k++) {
+        shell.min[k] = Math.min(shell.min[k], a[k], b[k], c[k]);
+        shell.max[k] = Math.max(shell.max[k], a[k], b[k], c[k]);
       }
     }
     const components = [...shells.values()];
     let volume = 0;
     for (let i = 0; i < components.length; i++) {
       const part = components[i];
-      if (!part.volume || !Number.isFinite(part.volume)) fail('Не удалось определить объём детали.');
+      const boxVolume = part.max.reduce((value, x, k) => value * (x - part.min[k]), 1);
+      if (!Number.isFinite(part.volume) || Math.abs(part.volume) <= boxVolume * Number.EPSILON * 32) {
+        this.reviewReason = 'Не удалось надёжно определить объём детали.';
+        return result();
+      }
       for (let j = 0; j < i; j++) {
         const other = components[j];
         if (!part.min.some((v, k) => v >= other.max[k] || part.max[k] <= other.min[k])) {
-          fail('В модели несколько оболочек с пересекающимися габаритами. Уточните расчёт у мастера.');
+          this.reviewReason = 'В модели несколько оболочек с пересекающимися габаритами. Уточните расчёт у мастера.';
+          return result();
         }
       }
       volume += Math.abs(part.volume);
     }
-    const dimensions = this.maximum.map((value, k) => value - this.minimum[k]);
+    for (let i = 0; i < triangles; i++) {
+      if (this.signs[i] * Math.sign(shells.get(this.parents[i]).volume) < 0) {
+        const at = i * 3 + 1;
+        [this.faceVertices[at], this.faceVertices[at + 1]] = [this.faceVertices[at + 1], this.faceVertices[at]];
+      }
+    }
+    this.area = components.reduce((total, part) => total + part.area, 0);
     return {
-      dimensions,
+      ...result(),
       volumeCm3: volume / 1000,
-      areaCm2: this.area / 100,
       parts: components.map(part => ({volumeCm3: Math.abs(part.volume) / 1000, areaCm2: part.area / 100})),
-      triangles: this.parents.length,
-      preview: makePreview(this.faceVertices, this.points, this.minimum, dimensions),
     };
   }
 }
 
 function parseObj(text, mesh) {
   const indices = [];
-  for (const [line] of text.matchAll(/[^\r\n]+/g)) {
-    const fields = line.split('#', 1)[0].trim().split(/\s+/);
-    if (fields[0] === 'v') {
+  let continued = '';
+  for (const [source] of text.matchAll(/[^\r\n]+/g)) {
+    const comment = source.indexOf('#');
+    const line = (comment === -1 ? source : source.slice(0, comment)).trim();
+    if (!line) continue;
+    if (line.endsWith('\\')) {
+      continued += line.slice(0, -1) + ' ';
+      if (continued.length > 128 * 1024) fail('Слишком длинная грань OBJ. Включите триангуляцию при экспорте.');
+      continue;
+    }
+    const record = continued + line;
+    continued = '';
+    if (!/^(?:v|f|surf|curv2?)(?:\s|$)/i.test(record)) continue;
+    if (record.length > 128 * 1024) fail('Слишком длинная строка геометрии OBJ.');
+    const fields = record.split(/\s+/);
+    const kind = fields[0].toLowerCase();
+    if (kind === 'v') {
       if (fields.length < 4) fail('Вершина OBJ должна содержать три координаты.');
       if (indices.length >= MAX_VERTICES) fail('Слишком много вершин. Экспортируйте упрощённую модель.');
-      indices.push(mesh.vertex(fields.slice(1, 4).map(coordinate)));
-    } else if (fields[0] === 'f') {
+      indices.push(mesh.vertex(fields.slice(1, 4).map(cadCoordinate)));
+    } else if (kind === 'f') {
       if (fields.length < 4 || fields.length > 1025) fail('Экспортируйте OBJ с треугольными гранями.');
       const face = fields.slice(1).map(token => {
         const index = token.split('/', 1)[0];
@@ -252,45 +351,122 @@ function parseObj(text, mesh) {
         if (id === undefined) fail('Грань OBJ ссылается на отсутствующую вершину.');
         return id;
       });
+      // Some exporters explicitly repeat the first vertex to close a polygon.
+      if (face.length > 3 && face[0] === face[face.length - 1]) face.pop();
       mesh.polygon(face);
-    } else if (/^(?:surf|curv|curv2)$/.test(fields[0])) {
-      fail('Экспортируйте поверхности OBJ в виде треугольной сетки.');
+    } else fail('Экспортируйте поверхности OBJ в виде треугольной сетки.');
+  }
+  if (continued) fail('Файл OBJ обрывается посреди строки.');
+}
+
+function cadCoordinate(value) {
+  return coordinate(value.replace(/[dD](?=[+-]?\d+$)/, 'e'));
+}
+
+function parseTextStl(text, mesh) {
+  const malformed = () => fail('Нарушена структура STL. Проверьте файл или экспортируйте его ещё раз.');
+  let state = 'facet';
+  let normalLeft = 0;
+  let xyz = [];
+  let vertices = [];
+  for (const [source] of text.matchAll(/[^\r\n]+/g)) {
+    let line = source.replace(/(?:#|;|\/\/).*$/, '').trim();
+    if (!line) continue;
+    if (state === 'facet' && /^solid\b/i.test(line)) {
+      const firstFacet = line.search(/\bfacet\s+(?:normal|outer)\b/i);
+      if (firstFacet === -1) continue;
+      line = line.slice(firstFacet);
+    }
+    const tokens = line.matchAll(/\S+/g);
+    let afterClosingTag = false;
+    for (const [token] of tokens) {
+      const word = token.toLowerCase();
+      if (afterClosingTag && !/^(?:solid|endsolid|facet|endfacet|vertex|endloop|outer)$/.test(word)) continue;
+      afterClosingTag = false;
+      if (state === 'facet' && (word === 'solid' || word === 'endsolid')) {
+        // Solid names occupy the rest of the line and may contain spaces.
+        break;
+      }
+      if (state === 'facet' && word === 'facet') {
+        vertices = [];
+        state = 'normal-or-outer';
+      } else if (state === 'normal-or-outer' && word === 'normal') {
+        normalLeft = 3;
+        state = 'normal';
+      } else if (state === 'normal') {
+        // Normals are advisory. Some exporters put placeholders here. All
+        // actual vertex coordinates are strictly validated and normals rebuilt.
+        if (/^(?:vertex|facet|endfacet|outer|loop|endloop)$/.test(word)) malformed();
+        if (!--normalLeft) state = 'outer';
+      } else if ((state === 'normal-or-outer' || state === 'outer') && word === 'outer') {
+        state = 'loop';
+      } else if (state === 'loop' && word === 'loop') {
+        state = 'vertex';
+      } else if (state === 'vertex' && word === 'vertex') {
+        xyz = [];
+        state = 'xyz';
+      } else if (state === 'xyz') {
+        xyz.push(cadCoordinate(word));
+        if (xyz.length === 3) {
+          vertices.push(mesh.vertex(xyz));
+          state = vertices.length === 3 ? 'endloop' : 'vertex';
+        }
+      } else if (state === 'endloop' && word === 'endloop') {
+        state = 'endfacet';
+        afterClosingTag = true;
+      }
+      else if (state === 'endfacet' && word === 'endfacet') {
+        mesh.triangle(...vertices);
+        state = 'facet';
+        afterClosingTag = true;
+      } else malformed();
+    }
+  }
+  if (state !== 'facet') fail('Файл STL обрывается до конца модели.');
+}
+
+function decodeMeshText(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let encoding = 'utf-8';
+  if (bytes[0] === 255 && bytes[1] === 254) encoding = 'utf-16le';
+  if (bytes[0] === 254 && bytes[1] === 255) encoding = 'utf-16be';
+  const text = new TextDecoder(encoding).decode(buffer);
+  if (text.includes('\0')) fail('Файл повреждён или имеет неподдерживаемый формат.');
+  return text;
+}
+
+function checkBinaryFooter(buffer, end) {
+  // Accept word alignment, padding and printable exporter metadata. Refuse
+  // extra undeclared geometry instead of quoting the declared prefix.
+  const tail = new Uint8Array(buffer, end);
+  if (tail.length <= 3) return;
+  if (tail.length > 64 * 1024) fail('В конце STL есть необъявленные данные. Экспортируйте файл ещё раз.');
+  let metadata = false;
+  for (const byte of tail) {
+    if (byte === 0 || byte === 9 || byte === 10 || byte === 13 || byte === 32) continue;
+    if (byte < 33 || byte > 126) fail('После объявленных граней STL найдены дополнительные двоичные данные.');
+    metadata = true;
+  }
+  if (metadata) {
+    const text = new TextDecoder().decode(tail).replace(/^\0+|\0+$/g, '');
+    if (text.includes('\0')) fail('После объявленных граней STL найдены дополнительные двоичные данные.');
+    if (/\b(?:facet|vertex|endsolid|solid)\b/i.test(text)) {
+      fail('После объявленных граней STL найдена другая модель. Сохраните модели отдельными файлами.');
     }
   }
 }
 
-function parseTextStl(text, mesh) {
-  let state = 'solid';
-  let vertices = [];
-  for (const [line] of text.matchAll(/[^\r\n]+/g)) {
-    const fields = line.trim().toLowerCase().split(/\s+/);
-    const word = fields[0];
-    if (!word) continue;
-    if (state === 'solid' && word === 'solid') state = 'facet';
-    else if (state === 'facet' && word === 'endsolid') state = 'solid';
-    else if (state === 'facet' && word === 'facet' && fields[1] === 'normal' && fields.length === 5) {
-      fields.slice(2).forEach(coordinate);
-      state = 'outer';
-    } else if (state === 'outer' && word === 'outer' && fields[1] === 'loop') {
-      vertices = [];
-      state = 'vertex';
-    } else if (state === 'vertex' && word === 'vertex' && fields.length === 4) {
-      vertices.push(mesh.vertex(fields.slice(1).map(coordinate)));
-      if (vertices.length === 3) state = 'endloop';
-    } else if (state === 'endloop' && word === 'endloop') state = 'endfacet';
-    else if (state === 'endfacet' && word === 'endfacet') {
-      mesh.triangle(...vertices);
-      state = 'facet';
-    } else fail('Нарушена структура STL. Проверьте файл или экспортируйте его ещё раз.');
-  }
-  if (state !== 'solid') fail('Файл STL обрывается до конца модели.');
-}
-
-export function analyzeBuffer(buffer, extension) {
+function analyzeTriangleMesh(buffer, extension) {
   const mesh = new Mesh();
   const view = new DataView(buffer);
   const count = view.byteLength >= 84 ? view.getUint32(80, true) : 0;
-  if (extension === 'stl' && view.byteLength === 84 + 50 * count) {
+  const end = 84 + 50 * count;
+  if (extension === 'stl' && count && end <= view.byteLength) {
+    checkBinaryFooter(buffer, end);
+    if (count > MAX_TRIANGLES) {
+      return import('./model-dense-stl.mjs?v=9da8c801597291dc').then(({analyzeDenseBinaryStl}) =>
+        analyzeDenseBinaryStl(buffer, end));
+    }
     for (let face = 0; face < count; face++) {
       const ids = [];
       for (let v = 0; v < 3; v++) {
@@ -300,34 +476,92 @@ export function analyzeBuffer(buffer, extension) {
       mesh.triangle(...ids);
     }
   } else {
-    const text = new TextDecoder().decode(buffer);
-    if (text.includes('\0')) fail('Файл повреждён или имеет неподдерживаемый формат.');
+    const text = decodeMeshText(buffer);
     if (extension === 'obj') parseObj(text, mesh);
     else parseTextStl(text, mesh);
   }
   return mesh.finish();
 }
 
-export async function analyzeModel(file, { signal } = {}) {
+export function analyzeBuffer(buffer, extension, {signal} = {}) {
   signal?.throwIfAborted();
-  const extension = /\.(obj|stl)$/i.exec(file?.name)?.[1].toLowerCase();
-  if (!extension) fail('Выберите файл с расширением STL или OBJ.');
-  if (!file.size || file.size > MAX_FILE_BYTES) fail('Выберите непустой файл размером до 16 МБ.');
-  const buffer = await file.arrayBuffer();
+  const format = Object.hasOwn(MODEL_FORMATS, extension) && MODEL_FORMATS[extension];
+  if (!format) fail('Выберите файл STL, OBJ, 3MF или STEP (STP).');
+  if (!buffer.byteLength || buffer.byteLength > format.maxBytes) {
+    fail('Выберите непустой файл ' + extension.toUpperCase() + ' размером до ' + format.maxBytes / MiB + ' МиБ.');
+  }
+  if (extension === 'stl' || extension === 'obj') return analyzeTriangleMesh(buffer, extension);
+  return analyzeContainer(buffer, extension, signal);
+}
+
+async function analyzeContainer(buffer, extension, signal) {
+  const mesh = new Mesh();
+  if (extension === '3mf') {
+    const {parse3mf} = await import('./model-3mf.mjs?v=9da8c801597291dc');
+    await parse3mf(buffer, mesh);
+  } else {
+    const {parseStep} = await import('./model-step.mjs?v=9da8c801597291dc');
+    await parseStep(buffer, mesh, {signal});
+  }
   signal?.throwIfAborted();
-  if (buffer.byteLength < 128 * 1024 || typeof Worker !== 'function') return analyzeBuffer(buffer, extension);
-  const worker = new Worker(new URL('./model-worker.mjs?v=151fba9778bddca8', import.meta.url), { type: 'module' });
+  return mesh.finish();
+}
+
+class WorkerUnavailable extends Error {}
+
+async function runWorker(buffer, extension, signal) {
+  let worker;
   let onAbort;
+  let timer;
   try {
+    try {
+      // Served beside this module, including under /<repository>/ on GitHub Pages.
+      worker = new Worker(new URL('./model-worker.mjs?v=9da8c801597291dc', import.meta.url), {type:'module'});
+    } catch { throw new WorkerUnavailable(); }
     return await new Promise((resolve, reject) => {
       onAbort = () => reject(signal.reason);
-      signal?.addEventListener('abort', onAbort, { once: true });
-      worker.onmessage = ({ data }) => data.error ? reject(new Error(data.error)) : resolve(data.result);
-      worker.onerror = () => reject(new Error('Не удалось запустить обработку модели. Обновите страницу и повторите загрузку.'));
-      worker.postMessage({ buffer, extension }, [buffer]);
+      signal?.addEventListener('abort', onAbort, {once:true});
+      if (signal?.aborted) return onAbort();
+      timer = setTimeout(() => reject(new Error('Обработка заняла слишком много времени. Упростите сетку или передайте файл мастеру.')), 120000);
+      worker.onmessage = ({data}) => data.error ? reject(new Error(data.error)) : resolve(data.result);
+      worker.onerror = event => {
+        event.preventDefault?.();
+        reject(new WorkerUnavailable());
+      };
+      worker.onmessageerror = () => reject(new WorkerUnavailable());
+      try { worker.postMessage({buffer, extension}, [buffer]); }
+      catch { reject(new WorkerUnavailable()); }
     });
   } finally {
+    clearTimeout(timer);
     signal?.removeEventListener('abort', onAbort);
-    worker.terminate();
+    worker?.terminate();
   }
+}
+
+export async function analyzeModel(file, {signal} = {}) {
+  signal?.throwIfAborted();
+  const extension = /\.(obj|stl|3mf|step|stp)$/i.exec(file?.name)?.[1].toLowerCase();
+  if (!extension) fail('Выберите файл STL, OBJ, 3MF или STEP (STP).');
+  const limit = MODEL_FORMATS[extension].maxBytes;
+  if (!file.size || file.size > limit) fail('Выберите непустой файл ' + extension.toUpperCase() + ' размером до ' + limit / MiB + ' МиБ.');
+  let buffer = await file.arrayBuffer();
+  signal?.throwIfAborted();
+  const inNode = typeof window === 'undefined' && typeof process !== 'undefined' && process.versions?.node;
+  const plainMesh = extension === 'stl' || extension === 'obj';
+  if (inNode || (plainMesh && buffer.byteLength < 128 * 1024)) return analyzeBuffer(buffer, extension, {signal});
+  if (typeof Worker === 'function') {
+    try { return await runWorker(buffer, extension, signal); }
+    catch (error) {
+      if (!(error instanceof WorkerUnavailable)) throw error;
+      signal?.throwIfAborted();
+    }
+  }
+  // CAD, compressed 3MF and large text models can monopolize the main thread.
+  if (!plainMesh || file.size > 512 * 1024) {
+    fail('Браузер не смог запустить фоновую обработку. Откройте сайт напрямую в современном браузере или передайте модель мастеру.');
+  }
+  if (!buffer.byteLength) buffer = await file.arrayBuffer();
+  signal?.throwIfAborted();
+  return analyzeBuffer(buffer, extension, {signal});
 }

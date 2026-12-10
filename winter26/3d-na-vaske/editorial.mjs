@@ -1,3 +1,17 @@
+const oldModelQuestion = 'Что загрузить для расчёта?';
+const oldModelAnswers = new Set([
+  'Подойдёт замкнутая 3D-модель в формате STL или OBJ. Экспортируйте её в миллиметрах и проверьте габариты в окне просмотра. Можно сначала открыть встроенный пример и сравнить материалы.',
+  'Для расчёта нужна замкнутая 3D-модель. Можно загрузить STL или OBJ до 64 МиБ либо 3MF до 16 МиБ. Для STL и OBJ укажите миллиметры при экспорте. В 3MF калькулятор учитывает единицы измерения из файла. Проверьте габариты в окне просмотра.',
+]);
+const currentModelAnswer = 'Загрузите замкнутую 3D-модель. Для STL и OBJ предел — 64 МиБ, для 3MF и STEP (.step, .stp) — 16 МиБ. Экспортируйте STL и OBJ в миллиметрах. В 3MF и STEP калькулятор учитывает единицы измерения из файла. После загрузки сверьте габариты детали в калькуляторе.';
+
+// Older saved catalogs may still contain the original standard FAQ.
+export function currentPublicFaq(faq = []) {
+  return faq.map(item => item.question === oldModelQuestion && oldModelAnswers.has(item.answer)
+    ? {...item, answer: currentModelAnswer}
+    : item);
+}
+
 export const editorialLabels = {
   heroEyebrow: 'Надпись над главным заголовком',
   heroPrimary: 'Кнопка расчёта на первом экране',
