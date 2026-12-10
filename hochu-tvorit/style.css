@@ -32,7 +32,7 @@ button.season-control:hover,button.season-control[aria-pressed=true] { backgroun
 .eyebrow { font:700 11px/1.45 var(--sans); display:flex; align-items:center; gap:8px; color:var(--purple); }
 .inkdot { display:inline-block; width:9px; height:9px; border:1px solid var(--purple); border-radius:50%; background:var(--sun); }
 h1,h2,h3 { font-family:var(--round); }
-h1 { width:fit-content; position:relative; font-size:clamp(78px,8.2vw,142px); line-height:.78; font-weight:900; letter-spacing:-.095em; margin:clamp(24px,2.2vw,39px) 0 clamp(20px,2.4vw,36px); }
+h1 { width:fit-content; position:relative; font-size:clamp(78px,8.2vw,142px); line-height:.83; font-weight:900; letter-spacing:-.065em; margin:clamp(24px,2.2vw,39px) 0 clamp(20px,2.4vw,36px); }
 h1 span { color:var(--violet); }
 .hero-bottom>p:not(.demo),.section-head>p,.program p:not(.eyebrow),.contact p:not(.eyebrow) { font-size:clamp(15px,1.1vw,18px); line-height:1.55; }
 .hero-bottom>p:not(.demo) { max-width:42ch; color:#4f485f; }
@@ -57,7 +57,7 @@ h1 span { color:var(--violet); }
 .classes,.contact { padding-block:clamp(51px,6vw,104px); }
 .section-head { display:flex; align-items:end; justify-content:space-between; gap:25px; margin-bottom:clamp(25px,3vw,53px); }
 .section-head>p { max-width:40ch; color:var(--soft); }
-h2 { font-size:clamp(44px,5.35vw,90px); line-height:.94; letter-spacing:-.082em; font-weight:900; }
+h2 { font-size:clamp(44px,5.35vw,90px); line-height:.97; letter-spacing:-.055em; font-weight:900; }
 h2 em { font-style:normal; color:var(--violet); }
 .eyebrow + h2 { margin-top:13px; }
 .choiceboard { display:grid; grid-template-columns:minmax(170px,.36fr) minmax(0,1fr); gap:clamp(18px,2vw,38px); }
