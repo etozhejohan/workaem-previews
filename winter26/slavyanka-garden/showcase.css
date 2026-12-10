@@ -32,6 +32,21 @@
   background-image: repeating-linear-gradient(130deg, transparent 0 17px, #52594930 17px 18px), linear-gradient(155deg,#b7bbaa,#727b6b);
 }
 .showcase-plate img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; }
+.showcase-plate--video {
+  background-color: #3a4036;
+  background-image: repeating-linear-gradient(130deg, transparent 0 18px, #dce1ce1c 18px 19px);
+}
+.showcase-video-note {
+  position: absolute; top: .75rem; left: .75rem; z-index: 1;
+  display: inline-flex; gap: .5rem; align-items: center;
+  padding: .3rem .5rem; color: #fffaf0; background: #222820;
+  font: 520 .8rem/1.3 var(--sans, Arial, sans-serif);
+}
+.showcase-video-note::before {
+  content: ''; width: 1.15rem; height: .85rem;
+  border: 1px solid currentColor; border-block-style: dashed;
+  background: linear-gradient(90deg, transparent 47%, currentColor 47% 54%, transparent 54%);
+}
 .showcase-caption { display: flex; flex-direction: column; min-width: 0; gap: .55rem; }
 .showcase-category {
   font: 600 clamp(.76rem, .9vw, .94rem)/1.25 var(--sans, Arial, sans-serif);
@@ -128,4 +143,20 @@
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .showcase-project .showcase-plate img { transition: transform .66s cubic-bezier(.16,.76,.26,1); }
   .showcase-project:hover .showcase-plate img { transform: scale(1.045); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .showcase-project.motion-enter { animation: none; }
+  .showcase-project.motion-enter:not(:focus-within) .showcase-plate {
+    animation: unfold-photo .65s cubic-bezier(.15,.72,.23,1) both;
+  }
+  .showcase-project.motion-enter:not(:focus-within) .showcase-caption {
+    animation: print-caption-in .42s .08s ease-out backwards;
+  }
+  @keyframes unfold-photo {
+    from { clip-path: inset(0 0 12% 0); }
+    to { clip-path: inset(0); }
+  }
+  @keyframes print-caption-in {
+    from { opacity: .48; transform: translateY(8px); }
+  }
 }

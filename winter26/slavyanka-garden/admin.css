@@ -306,3 +306,257 @@ select { appearance: none; padding-right: 2.4rem; background: var(--input) url("
   @keyframes status-in { from { opacity: .6; transform: translateY(4px); } to { opacity: 1; transform: none; } }
   @keyframes spin { to { transform: rotate(1turn); } }
 }
+
+/* Project albums */
+.project-media-upload {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(13rem, .84fr);
+  align-items: center;
+  gap: .34rem 1.75rem;
+  padding: clamp(1.05rem, 2.2vw, 1.65rem);
+  border: 1px solid var(--rule);
+  border-inline-start: .3rem solid var(--red);
+  border-radius: .75rem;
+  background: var(--tint);
+}
+#editor .editor-section .project-upload-label {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  font: 600 clamp(1.35rem, 2vw, 1.8rem)/1.15 var(--head);
+  letter-spacing: -.02em;
+  cursor: pointer;
+}
+.project-upload-label::before {
+  content: "";
+  width: 1.12em;
+  height: 1.12em;
+  flex: none;
+  background: var(--ink);
+  mask: var(--i-media) center / contain no-repeat;
+}
+.project-upload-hint {
+  grid-column: 1;
+  margin: 0;
+  max-width: 62ch;
+  color: var(--muted);
+  font: 450 .9rem/1.49 var(--body);
+}
+.project-media-upload input.project-media-input {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  margin: 0;
+  min-width: 0;
+  width: 100%;
+  min-height: 48px;
+  background: var(--panel);
+  border-color: var(--line);
+  padding: .18rem .58rem .18rem .18rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font: 520 .86rem/1.3 var(--body);
+  cursor: pointer;
+}
+.project-media-input::file-selector-button {
+  min-height: 42px;
+  padding: .55rem .85rem;
+  margin-right: .55rem;
+  border: 1px solid transparent;
+  border-radius: .36rem;
+  color: #24261e;
+  background: var(--red);
+  font-weight: 680;
+}
+.project-media-input:hover:not(:disabled)::file-selector-button { background: #ff9673; }
+.project-media-input:focus-visible { outline-offset: 3px; }
+.project-upload-result,
+.project-upload-errors {
+  grid-column: 1 / -1;
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.project-upload-result:empty, .project-upload-errors:empty { display: none; }
+.project-upload-result {
+  display: flex;
+  align-items: baseline;
+  gap: .5rem;
+  margin-top: .5rem;
+  padding-top: .65rem;
+  border-top: 1px solid var(--line);
+  font: 600 .89rem/1.45 var(--body);
+}
+.project-upload-result::before {
+  content: "";
+  align-self: flex-start;
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin-top: .13rem;
+  background: currentColor;
+  mask: var(--i-check) center / contain no-repeat;
+}
+.project-media-upload[data-upload-state="working"] .project-upload-result::before {
+  mask: none;
+  border: 2px solid var(--rule);
+  border-top-color: var(--red-ink);
+  border-radius: 50%;
+  background: transparent;
+}
+.project-media-upload[data-upload-state="error"] .project-upload-result::before {
+  color: var(--red-ink);
+  mask-image: var(--i-info);
+}
+.project-upload-errors {
+  display: grid;
+  gap: .45rem;
+  padding: 0;
+  list-style: none;
+}
+.project-file-status[data-status="error"] {
+  padding: .5rem .72rem;
+  border-inline-start: 2px solid var(--red-ink);
+  border-radius: 0 .3rem .3rem 0;
+  background: var(--panel);
+  color: var(--red-ink);
+  font: 500 .86rem/1.45 var(--body);
+}
+.project-card > .card-head,
+.frame-card > .card-head { min-width: 0; }
+.project-card :where(input,textarea,select,button,summary) {
+  scroll-margin-block: 6rem 2rem;
+}
+.frame-card > .card-head {
+  gap: .65rem 1rem;
+  padding-bottom: .85rem;
+  margin-bottom: .95rem;
+}
+.frame-heading {
+  min-width: 0;
+  flex: 1 1 12rem;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .42rem .65rem;
+}
+.frame-heading .card-title { flex: 0 1 auto; overflow-wrap: anywhere; }
+.editor-card .frame-card > .card-head .card-title::before { display: none; }
+.frame-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  padding: .18rem .55rem;
+  border: 1px solid var(--line);
+  border-radius: 2rem;
+  background: var(--panel);
+  color: var(--muted);
+  font: 600 .78rem/1.35 var(--body);
+}
+.frame-badge::before {
+  content: "";
+  width: .87rem;
+  height: .87rem;
+  background: currentColor;
+  mask: var(--i-media) center / contain no-repeat;
+}
+.frame-card[data-media-kind="video"] .frame-badge {
+  border-color: var(--rule);
+  color: var(--red-ink);
+}
+.frame-card[data-media-kind="video"] .frame-badge::before {
+  mask: none;
+  width: .59rem;
+  height: .65rem;
+  clip-path: polygon(8% 0, 100% 50%, 8% 100%);
+}
+.frame-card .field-grid { gap: .8rem 1rem; }
+.frame-card .media-field { gap: .46rem; }
+.frame-card .frame-contents { gap: .72rem; }
+.frame-card .media-preview:empty { display: none; }
+.frame-card .media-preview :is(img,video) {
+  max-width: 100%;
+  max-height: 190px;
+  object-fit: contain;
+  background: var(--input);
+}
+.frame-card .media-preview video { width: min(100%, 340px); background: #161a16; }
+.frame-card .media-field > .remove-button { justify-self: start; }
+#editor .frame-card details {
+  min-width: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: .45rem;
+  background: var(--panel);
+  box-shadow: none;
+}
+#editor .frame-card details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin: 0;
+  padding: .55rem .72rem;
+  gap: .6rem;
+  list-style: none;
+  font: 600 .89rem/1.26 var(--body);
+}
+#editor .frame-card details summary::-webkit-details-marker { display: none; }
+#editor .frame-card details summary::after {
+  content: "";
+  width: .44rem;
+  height: .44rem;
+  flex: none;
+  margin-right: .18rem;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+#editor .frame-card details[open] summary::after { transform: rotate(225deg); }
+#editor .frame-card details > .field-grid { padding: .78rem; border-top: 1px solid var(--line); }
+.featured-field input[type="checkbox"] { margin: 0; }
+#editor .editor-section label.featured-field { display: flex; align-items: center; gap: .55rem; min-height: 44px; }
+@media (min-width: 1080px) {
+  .frame-card .media-field:has(.media-preview :is(img,video)) {
+    display: grid;
+    grid-template-columns: minmax(160px,.65fr) minmax(0,1.35fr);
+    align-items: start;
+    align-content: start;
+    gap: .44rem 1.2rem;
+  }
+  .frame-card .media-field:has(.media-preview :is(img,video)) > .media-preview {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    align-self: center;
+  }
+  .frame-card .media-field:has(.media-preview :is(img,video)) > :not(.media-preview) { grid-column: 2; }
+}
+@media (max-width: 880px) {
+  .project-media-upload { grid-template-columns: minmax(0, 1fr); gap: .62rem; }
+  .project-media-upload .project-upload-label { grid-area: 1 / 1; }
+  .project-media-upload input.project-media-input { grid-area: 2 / 1; }
+  .project-media-upload .project-upload-hint { grid-area: 3 / 1; }
+}
+@media (max-width: 760px) {
+  .project-card :where(input,textarea,select,button,summary) { scroll-margin-block: 1.15rem calc(7rem + env(safe-area-inset-bottom)); }
+  #editor .project-card .btn-small { min-height: 44px; }
+}
+@media (max-width: 460px) {
+  .project-media-upload { padding: .88rem; }
+  .project-media-upload input.project-media-input { padding-inline-end: .3rem; }
+  .project-media-input::file-selector-button { padding-inline: .62rem; }
+  .frame-card .card-actions { width: 100%; }
+  .frame-card .card-actions .remove-button { margin-inline-start: auto; }
+  .frame-card > .card-head { row-gap: .55rem; margin-bottom: .78rem; }
+  #editor .frame-card .btn-small { padding: .42rem .52rem; }
+  .frame-card .media-preview :is(img,video) { max-height: 160px; }
+  .project-card .frame-card { min-width: 0; }
+  .project-card .field-hint { overflow-wrap: anywhere; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .project-media-input::file-selector-button { transition: background-color .18s; }
+  .project-upload-result:not(:empty), .project-upload-errors:not(:empty) { animation: status-in .22s ease-out both; }
+  .project-media-upload[data-upload-state="working"] .project-upload-result::before { animation: spin 1s linear infinite; }
+}

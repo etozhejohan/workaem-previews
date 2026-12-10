@@ -1,7 +1,10 @@
-import { openEditor, login, logout, saveContent, uploadMedia, mediaUrl, isDemo } from './store.mjs?v=atelier4';
-import { closeDraftPreview, openDraftPreview } from './draft-preview.mjs?v=atelier4';
-import { mountAdminOverview } from './admin-overview.mjs?v=atelier4';
-import { selectFeaturedProjects } from './showcase.mjs?v=atelier4';
+import { openEditor, login, logout, saveContent, uploadMedia, mediaUrl, isDemo } from './store.mjs?v=atelier5';
+import { closeDraftPreview, openDraftPreview } from './draft-preview.mjs?v=atelier5';
+import { mountAdminOverview } from './admin-overview.mjs?v=atelier5';
+import { selectFeaturedProjects } from './showcase.mjs?v=atelier5';
+import { isVideoFrame, projectImages } from './project-media.mjs?v=atelier5';
+import { ensureProjectSlugs, newProjectSlug } from './project-link.mjs?v=atelier5';
+import { frameCaption, projectFormats, uploadProjectFrames } from './admin-project-media.mjs?v=atelier5';
 import { telegramProfile } from './contact.mjs';
 
 const byId = id => document.getElementById(id);
@@ -58,7 +61,7 @@ const navDefaults = {
 };
 const selectOptions = {
   category: [['','Без категории'],['architecture','Архитектура'],['interior','Интерьер'],['landscape','Ландшафт'],['other','Другое']],
-  kind: [['auto','Определить автоматически'],['view','Вид проекта'],['plan','План или чертёж']],
+  kind: [['auto','Определить автоматически'],['view','Вид проекта'],['plan','План или чертёж'],['video','Видео']],
   calculatorTariffStatus: [['archive','Архивные тарифы'],['current','Действующие тарифы']],
 };
 const practiceKey = key => /^(about|landscape|architecture|interior)/u.test(key);
@@ -72,7 +75,8 @@ const copySection = key => {
 };
 const numeric = new Set(['rate', 'minimum']);
 const objectIds = new WeakMap();
-const foldedDetails = new WeakSet();
+const detailStates = new WeakMap();
+const uploadResults = new WeakMap();
 let sequence = 0;
 let draft, revision, dirty = false, busy = '', conflict = false;
 let current = Object.hasOwn(sections, location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
@@ -95,12 +99,12 @@ function idFor(object, key) {
   if (!objectIds.has(object)) objectIds.set(object, ++sequence);
   return 'field-' + objectIds.get(object) + '-' + key;
 }
-function status(text, tone = 'success') {
+function status(text, tone = 'success', temporary = tone === 'success') {
   const output = byId('status');
   clearTimeout(statusTimer);
   output.dataset.tone = tone;
   output.textContent = text;
-  if (tone === 'success') statusTimer = setTimeout(() => { output.textContent = ''; }, 6500);
+  if (temporary) statusTimer = setTimeout(() => { output.textContent = ''; }, 6500);
 }
 function controls() {
   const pending = Boolean(busy);
@@ -192,8 +196,12 @@ async function loadResult(result) {
   for (const project of content.projects) {
     project.category ??= '';
     project.frames ??= [];
-    for (const frame of project.frames) frame.kind ??= 'auto';
+    for (const frame of project.frames) {
+      if (isVideoFrame(frame)) frame.kind = 'video';
+      else frame.kind ??= 'auto';
+    }
   }
+  ensureProjectSlugs(content.projects);
   for (const rate of content.rates) rate.minimum ??= 0;
   draft = content;
   revision = result.revision;
@@ -256,25 +264,31 @@ function field(object, key, name = labels[key] || key, onChange = null) {
   else if (/(?:Url|^source$|^telegram$)/u.test(key)) { control.type = 'url'; control.placeholder = 'https://'; }
   control.value = key === 'calculatorDefaultArea' ? String(object[key] ?? '').replace(',', '.') : object[key] ?? '';
   control.addEventListener(choices ? 'change' : 'input', () => {
+    const previous = object[key];
     object[key] = numeric.has(key) && control.value !== '' ? control.valueAsNumber : control.value;
+    if (onChange?.(previous) === false) {
+      object[key] = previous;
+      control.value = previous;
+      return;
+    }
     control.setCustomValidity(validate(key, object[key]));
-    onChange?.();
     markChanged();
   });
   label.append(node('span', 'field-label', name), control);
   return label;
 }
 function fieldGrid() { return node('div', 'field-grid'); }
-function detailsGroup(item, name, ...fields) {
+function detailsGroup(item, name, fields, openByDefault = true) {
   const details = node('details', 'field--wide editor-details');
-  details.open = !foldedDetails.has(item);
+  details.open = detailStates.get(item) ?? openByDefault;
+  let previousState = details.open;
   const grid = fieldGrid();
   grid.append(...fields);
   details.append(node('summary','',name),grid);
   details.addEventListener('toggle', () => {
-    if (!details.isConnected) return;
-    if (details.open) foldedDetails.delete(item);
-    else foldedDetails.add(item);
+    if (!details.isConnected || previousState === details.open) return;
+    previousState = details.open;
+    detailStates.set(item,details.open);
   });
   return details;
 }
@@ -295,7 +309,9 @@ function priceType(item) {
   return label;
 }
 
-function uploadField(object, key, kind, name = labels[key], fallback = '') {
+function uploadField(object, key, kind, name = labels[key], options = {}) {
+  const {fallback = '', videoFallback = false, poster = object.poster, position = 1} = options;
+  const mixed = kind === 'frame';
   const box = node('div', 'media-field field--wide');
   const preview = node('div', 'media-preview');
   const label = node('label', 'field');
@@ -303,7 +319,7 @@ function uploadField(object, key, kind, name = labels[key], fallback = '') {
   input.id = idFor(object, key);
   label.htmlFor = input.id;
   input.type = 'file';
-  input.accept = kind === 'video' ? 'video/mp4,video/webm' : 'image/jpeg,image/png,image/webp';
+  input.accept = mixed ? projectFormats : kind === 'video' ? 'video/mp4,video/webm' : 'image/jpeg,image/png,image/webp';
   const refresh = async () => {
     preview.replaceChildren();
     const raw = object[key] || fallback;
@@ -313,11 +329,13 @@ function uploadField(object, key, kind, name = labels[key], fallback = '') {
       if (!url || raw !== (object[key] || fallback)) return;
       const candidate = new URL(url, location.href);
       if (!['https:','blob:'].includes(candidate.protocol) && candidate.origin !== location.origin) return;
-      const picture = node(kind === 'video' ? 'video' : 'img');
-      if (kind === 'video') {
+      const video = mixed ? isVideoFrame(object) : kind === 'video' || (!object[key] && videoFallback);
+      const picture = node(video ? 'video' : 'img');
+      if (video) {
         picture.controls = true;
         picture.preload = 'metadata';
-        if (object.poster) picture.poster = await mediaUrl(object.poster) || '';
+        picture.playsInline = true;
+        if (poster) picture.poster = await mediaUrl(poster) || '';
       }
       else { picture.alt = 'Предпросмотр изображения'; picture.loading = 'lazy'; }
       picture.addEventListener('error', () => { preview.textContent = 'Предпросмотр файла недоступен.'; }, {once:true});
@@ -327,33 +345,52 @@ function uploadField(object, key, kind, name = labels[key], fallback = '') {
   };
   void refresh();
   label.append(node('span', 'field-label', name), input);
-  const fallbackMessage = fallback && !object[key] ? 'Для обложки выбран первый кадр. ' : '';
-  const hint = node('small', 'field-hint', fallbackMessage + (kind === 'video' ? 'Видео MP4 или WebM, до 64 МиБ.' : 'Изображение JPG, PNG или WebP, до 12 МиБ.'));
-  box.append(preview, label, hint);
-  if (object[key]) box.append(button('Убрать файл', 'btn-small remove-button', () => {
+  const fallbackMessage = fallback && !object[key] ? (videoFallback ? 'У проекта есть видео. Можно добавить фотообложку. ' : 'Для обложки выбран первый фотокадр. ') : '';
+  const allowed = mixed ? 'Можно заменить кадр фотографией или видео.' : kind === 'video' ? 'Видео MP4 или WebM, до 64 МиБ.' : 'Изображение JPG, PNG или WebP, до 12 МиБ.';
+  const hint = node('small', 'field-hint', fallbackMessage + allowed);
+  const fileControls = mixed ? node('div','frame-file-picker') : box;
+  box.append(preview);
+  fileControls.append(label,hint);
+  if (object[key]) fileControls.append(button('Убрать файл', 'btn-small remove-button', () => {
     object[key] = ''; markChanged(); render();
     document.getElementById(idFor(object, key))?.focus();
   }));
+  if (mixed) {
+    box.classList.add('frame-contents');
+    const details = detailsGroup(object,'Файл и описание',[fileControls,options.typeField,options.descriptionField],!object[key]);
+    details.classList.add('frame-details');
+    box.append(options.captionField,details);
+  }
   input.addEventListener('change', async () => {
     const file = input.files[0];
     if (!file || busy) return;
-    if (!file.type.startsWith(kind === 'video' ? 'video/' : 'image/')) {
+    if (!mixed && !file.type.startsWith(kind === 'video' ? 'video/' : 'image/')) {
       input.value = '';
       status(kind === 'video' ? 'Выберите видеофайл.' : 'Выберите файл изображения.', 'error');
       return;
     }
     setBusy('uploading');
     status('Загружаем файл…', 'wait');
+    let updated = false;
     try {
       const src = await uploadMedia(file);
       object[key] = src;
+      if (mixed) {
+        if (file.type.startsWith('video/')) object.kind = 'video';
+        else if (object.kind === 'video') object.kind = 'auto';
+        if (!object.caption) object.caption = frameCaption(file,position);
+      }
       markChanged();
       render();
+      updated = true;
       status('Файл добавлен. Сохраните изменения, чтобы показать его на сайте.');
     } catch (error) {
       input.value = '';
       errorStatus(error);
-    } finally { setBusy(); }
+    } finally {
+      setBusy();
+      if (updated && mixed) byId(idFor(object,'caption'))?.focus({preventScroll:true});
+    }
   });
   return box;
 }
@@ -368,7 +405,7 @@ function renderObject(area, object, keep = () => true) {
 }
 
 const lists = {
-  projects: { heading: 'Проекты портфолио', single: 'Проект', add: 'Добавить проект', empty: 'Пока нет проектов.', create: () => ({title:'',category:'',location:'',description:'',source:'',cover:'',coverAlt:'',frames:[]}) },
+  projects: { heading: 'Проекты портфолио', single: 'Проект', add: 'Добавить проект', empty: 'Пока нет проектов.', create: () => ({slug:newProjectSlug(),title:'',category:'',location:'',description:'',source:'',cover:'',coverAlt:'',frames:[]}) },
   frames: { heading: 'Кадры проекта', single: 'Кадр', add: 'Добавить кадр', empty: 'Добавьте визуализацию или план проекта.', create: () => ({src:'',kind:'auto',caption:'',alt:''}) },
   rates: { heading: 'Пакеты проектирования', single: 'Пакет', add: 'Добавить пакет', empty: 'Пока нет тарифов для расчёта.', create: () => ({name:'',rate:0,minimum:0,description:'',source:'',startingAt:false}) },
   media: { heading: 'Материалы галереи', single: 'Материал', add: 'Добавить материал', empty: 'Загрузите первую фотографию или видео.', create: () => ({kind:'photo',src:'',title:'',description:'',poster:''}) },
@@ -379,7 +416,7 @@ function listName(key, item, i) {
   return typeof text === 'string' && text.trim() ? text.trim() : lists[key].single + ' ' + (i + 1);
 }
 function firstControl(key, item) {
-  return idFor(item, ({projects:'title',frames:'src',rates:'name',media:'kind',reviews:'name'})[key]);
+  return idFor(item, ({projects:'title',frames:item.src ? 'caption' : 'src',rates:'name',media:'kind',reviews:'name'})[key]);
 }
 function setFeaturedState(input, hint, selected, count) {
   input.checked = selected;
@@ -416,18 +453,84 @@ function featuredField(project, featured) {
   });
   return field;
 }
-function buildRow(key, item, titleChanged, featured) {
+function projectFiles(project) {
+  const section = node('section','project-media-upload field--wide');
+  const label = node('label','project-upload-label','Добавить фото и видео');
+  const input = node('input','project-media-input');
+  input.type = 'file';
+  input.accept = projectFormats;
+  input.multiple = true;
+  input.id = idFor(project,'files');
+  label.htmlFor = input.id;
+  const hint = node('p','project-upload-hint','Выберите несколько файлов. Фотографии JPG, PNG, WebP до 12 МиБ и видео MP4, WebM до 64 МиБ каждое.');
+  hint.id = input.id + '-hint';
+  input.setAttribute('aria-describedby',hint.id);
+  const report = node('p','project-upload-result');
+  report.setAttribute('role','status');
+  const errors = node('ul','project-upload-errors');
+  const result = uploadResults.get(project);
+  if (result) {
+    section.dataset.uploadState = result.errors.length ? 'error' : 'success';
+    report.textContent = result.summary;
+    for (const {name,message} of result.errors) {
+      const line = node('li','project-file-status',name + ' — ' + message);
+      line.dataset.status = 'error';
+      errors.append(line);
+    }
+  }
+  input.addEventListener('change',async () => {
+    const files = Array.from(input.files);
+    if (busy || !files.length) return;
+    const progress = text => { report.textContent = text; status(text,'wait'); };
+    setBusy('uploading');
+    section.dataset.uploadState = 'working';
+    errors.replaceChildren();
+    try {
+      const result = await uploadProjectFrames(project.frames,files,{upload:uploadMedia,progress,onAdded:markChanged});
+      const counts = ['Добавлено: ' + result.added];
+      if (result.skipped) counts.push('уже в проекте: ' + result.skipped);
+      if (result.errors.length) counts.push('не удалось загрузить: ' + result.errors.length);
+      result.summary = counts.join(', ') + '.';
+      uploadResults.set(project,result);
+      render();
+      status(result.summary + (result.added ? ' Сохраните изменения.' : ''), result.errors.length ? 'error' : 'success', true);
+      if (result.interrupted) errorStatus(result.interrupted);
+    } catch (error) {
+      errorStatus(error);
+    } finally { setBusy(); }
+  });
+  section.append(label,hint,input,report,errors);
+  return section;
+}
+function buildRow(key, item, titleChanged, featured, index, parent) {
   const grid = fieldGrid();
   switch (key) {
-    case 'projects':
+    case 'projects': {
+      const photo = projectImages(item)[0];
+      const clip = !photo && item.frames?.find(frame => frame.src && isVideoFrame(frame));
       grid.append(field(item, 'title', 'Название проекта', titleChanged), field(item, 'category', labels.category, refreshFeaturedFields),
-        field(item, 'location'), featuredField(item,featured),
-        field(item, 'description'), uploadField(item,'cover','photo',labels.cover,item.frames?.find(frame => frame.src)?.src),
-        detailsGroup(item,'Источник и описание обложки', field(item,'source'),field(item,'coverAlt')));
+        projectFiles(item),field(item, 'location'), featuredField(item,featured),
+        field(item, 'description'), uploadField(item,'cover','photo',labels.cover,{fallback:photo?.src || clip?.src,videoFallback:Boolean(clip)}),
+        detailsGroup(item,'Источник и описание обложки',[field(item,'source'),field(item,'coverAlt')]));
       break;
-    case 'frames':
-      grid.append(uploadField(item, 'src', 'photo', 'Изображение кадра'), field(item,'kind'), field(item, 'caption', labels.caption, titleChanged), field(item, 'alt'));
+    }
+    case 'frames': {
+      const wasVideo = isVideoFrame(item);
+      const select = field(item,'kind',labels.kind, () => {
+        if (item.src && wasVideo !== (item.kind === 'video')) {
+          status('Для смены формата выберите новый файл в этом кадре. Текущий останется до успешной замены.');
+          byId(idFor(item,'src')).focus();
+          return false;
+        }
+        render();
+        byId(idFor(item,'kind'))?.focus();
+      });
+      grid.append(uploadField(item,'src','frame',wasVideo ? 'Видео кадра' : 'Изображение кадра',{
+        position:index + 1,poster:parent.cover,typeField:select,
+        captionField:field(item,'caption',labels.caption,titleChanged),descriptionField:field(item,'alt',wasVideo ? 'Описание видео' : labels.alt),
+      }));
       break;
+    }
     case 'rates':
       grid.append(field(item, 'name', 'Название пакета', titleChanged), field(item, 'description'), field(item, 'rate'),
         field(item, 'minimum'), priceType(item), field(item, 'source', 'Ссылка на публикацию тарифа'));
@@ -461,13 +564,14 @@ function buildRow(key, item, titleChanged, featured) {
       label.append(node('span','field-label','Тип материала'),select);
       grid.append(label, field(item, 'title', 'Название материала', titleChanged), field(item, 'description'),
         uploadField(item, 'src', item.kind, item.kind === 'video' ? 'Видеофайл' : 'Фотография'));
-      if (item.kind === 'video') grid.append(detailsGroup(item,'Обложка видео',uploadField(item,'poster','photo','Обложка видео')));
+      if (item.kind === 'video') grid.append(detailsGroup(item,'Обложка видео',[uploadField(item,'poster','photo','Обложка видео')]));
       break;
     }
   }
   return grid;
 }
 function addItem(key, items, tab = current) {
+  if (key === 'frames' && items.length >= 500) { status('В одном проекте можно разместить до 500 кадров.','error'); return; }
   const item = lists[key].create();
   if (key === 'projects' && items.some(project => typeof project.featured === 'boolean')) item.featured = false;
   items.push(item);
@@ -476,9 +580,10 @@ function addItem(key, items, tab = current) {
   else activate(tab);
   document.getElementById(firstControl(key, item))?.focus();
 }
-function listView(key, items) {
+function listView(key, items, parent = null) {
   const config = lists[key];
   const group = node('section', 'collection');
+  group.dataset.collection = key;
   const top = node('div', 'card-head');
   const add = button(config.add, 'btn-small add-button', () => addItem(key,items));
   add.id = idFor(items,'add');
@@ -489,6 +594,7 @@ function listView(key, items) {
   if (!items.length) list.append(node('p','empty-note',config.empty));
   items.forEach((item, index) => {
     const card = node('article','editor-card');
+    if (key === 'projects') card.classList.add('project-card');
     const header = node('div','card-head');
     const name = node('h3','card-title',listName(key,item,index));
     const actions = node('div','card-actions');
@@ -510,9 +616,16 @@ function listView(key, items) {
       actions.append(move);
     }
     actions.append(remove);
-    header.append(name, actions);
-    card.append(header, buildRow(key, item, () => { name.textContent = listName(key,item,index); }, featured));
-    if (key === 'projects') card.append(listView('frames', item.frames ??= []));
+    if (key === 'frames') {
+      const video = isVideoFrame(item);
+      card.classList.add('frame-card');
+      card.dataset.mediaKind = video ? 'video' : 'photo';
+      const heading = node('div','frame-heading');
+      heading.append(name,node('span','frame-badge',video ? 'Видео' : 'Фото'));
+      header.append(heading,actions);
+    } else header.append(name,actions);
+    card.append(header, buildRow(key, item, () => { name.textContent = listName(key,item,index); }, featured,index,parent));
+    if (key === 'projects') card.append(listView('frames', item.frames ??= [],item));
     list.append(card);
   });
   group.append(list);

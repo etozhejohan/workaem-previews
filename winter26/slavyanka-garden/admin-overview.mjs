@@ -1,3 +1,5 @@
+import { projectImages, projectHasVideo } from './project-media.mjs?v=atelier5';
+
 const iconPaths = {
   projects: 'M3 7h6l2 2h10v10H3z M4 7V5h7l2 2h6v2',
   rates: 'M6 3.5h12v17H6z M8.7 7h6.6 M9 11h1m4 0h1m-6 3h1m4 0h1m-6 3h1m4 0h1',
@@ -5,6 +7,7 @@ const iconPaths = {
   plus: 'M12 5v14 M5 12h14',
   upload: 'M12 16V4 M7.5 8.5 12 4l4.5 4.5 M4 14v5h16v-5',
   edit: 'M5 19l3.6-.7L19 7.9 16.1 5 5.7 15.4 5 19z M14.5 6.6l2.9 2.9',
+  video: 'M3 6h12v12H3z M15 10l6-3v10l-6-3',
 }
 
 function icon(name) {
@@ -38,29 +41,36 @@ function button(className, text, glyph, click) {
   return control
 }
 
-function photo(src, alt, mediaUrl, description) {
+function photo(images, mediaUrl, description, hasVideo = false) {
   const container = element('div', 'overview-photo')
   const message = element('span', 'overview-photo-note', description)
+  if (hasVideo) {
+    message.classList.add('overview-photo-video')
+    message.prepend(icon('video'))
+  }
+  message.hidden = images.length > 0
   container.append(message)
-  if (!src) return container
-  void (async () => {
-    try {
-      const location = await mediaUrl(src)
-      if (!location) return
+  let index = 0
+  async function showNext() {
+    while (index < images.length) {
+      const {src, alt} = images[index++]
+      const location = await Promise.resolve().then(() => mediaUrl(src)).catch(() => '')
+      if (!location) continue
       const img = element('img', 'overview-img')
       img.alt = alt || ''
       img.decoding = 'async'
-      img.addEventListener('load', () => {
-        container.classList.add('overview-photo-ready')
-        message.hidden = true
+      img.addEventListener('load', () => container.classList.add('overview-photo-ready'), {once:true})
+      img.addEventListener('error', () => {
+        img.remove()
+        if (container.isConnected) void showNext()
       }, {once:true})
-      img.addEventListener('error', () => img.remove(), {once:true})
       container.append(img)
       img.src = location
-    } catch {
-      // The label remains visible if a local preview file is unavailable.
+      return
     }
-  })()
+    message.hidden = false
+  }
+  void showNext()
   return container
 }
 
@@ -73,7 +83,8 @@ function hero(profile, actions) {
   if (title) copy.append(element('h2','overview-title',title))
   if (profile.role) copy.append(element('p','overview-role',profile.role))
   copy.append(button('overview-action overview-cover-edit','Редактировать обложку','edit',()=>actions.navigate('profile')))
-  const image = photo(profile.heroImage,profile.heroAlt,actions.mediaUrl,profile.heroImage?'Обложка недоступна':'Обложка не добавлена')
+  const images = profile.heroImage ? [{src:profile.heroImage, alt:profile.heroAlt}] : []
+  const image = photo(images,actions.mediaUrl,profile.heroImage?'Обложка недоступна':'Обложка не добавлена')
   card.append(image,copy)
   return card
 }
@@ -116,10 +127,9 @@ function projectPicker(projects, actions) {
   const body = element('div','overview-selected')
   function show(index) {
     const project = projects[index]
-    const frame = project.frames?.find(frame=>frame?.src)
-    const source = project.cover || frame?.src
-    const alt = project.cover ? project.coverAlt : frame?.alt
-    const preview = photo(source,alt,actions.mediaUrl,source?'Изображение недоступно':'Без изображения')
+    const images = projectImages(project)
+    const hasVideo = projectHasVideo(project)
+    const preview = photo(images,actions.mediaUrl,hasVideo?'Видео проекта':images.length?'Изображение недоступно':'Без изображения',hasVideo)
     const info = element('div','overview-project-info')
     if (project.location) info.append(element('p','overview-location',project.location))
     info.append(element('h3','overview-project-name',project.title || 'Проект без названия'))

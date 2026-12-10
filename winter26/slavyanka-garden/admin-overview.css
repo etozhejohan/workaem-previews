@@ -19,6 +19,8 @@
 }
 #editor .overview-photo-ready .overview-img { opacity: 1; }
 .overview-photo-note { position: relative; z-index: 1; padding: 1rem; text-align: center; font-size: .88rem; }
+.overview-photo-video { display: grid; justify-items: center; gap: .5rem; }
+.overview-photo-video svg { width: 2rem; height: 2rem; }
 .overview-hero > .overview-photo { position: absolute; inset: 0; }
 .overview-hero > .overview-photo::after {
   content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(16,21,17,.92), rgba(16,21,17,.64) 38%, rgba(16,21,17,.08) 80%);

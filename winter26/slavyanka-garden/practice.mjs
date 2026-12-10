@@ -1,3 +1,5 @@
+import { navigateToProject, projectHref } from './project-link.mjs?v=atelier5'
+
 const svgNS = 'http://www.w3.org/2000/svg'
 const colors = { ink: '#292c26', faint: '#939285', red: '#e75836', wall: '#f5f2e9', side: '#d9d9cc', roof: '#ecebe1', glass: '#d6dbd5' }
 
@@ -204,6 +206,8 @@ function poster(area) {
 export function mountPractice(root, data) {
   if (!root) return
   const profile = data?.profile || {}
+  const catalog = Array.isArray(data?.projects) ? data.projects.filter(project => project && typeof project === 'object') : []
+  const sources = catalog.map(project => externalURL(project.source))
   const items = areas.filter(area => profile[area.key+'Title'])
   const inner = node('div', 'wrap practice-wrap')
   const intro = node('div', 'practice-intro')
@@ -259,10 +263,21 @@ export function mountPractice(root, data) {
     details.append(name,copy)
     const href=externalURL(profile[area.key+'Url'])
     if(href) {
-      const link=node('a','practice-link',area.key==='landscape'?'Открыть портфолио':'Смотреть проект')
-      link.href=href
-      link.target='_blank'
-      link.rel='noopener noreferrer'
+      const index = sources.indexOf(href)
+      const uniqueProject = index >= 0 && sources.lastIndexOf(href) === index
+      const label = uniqueProject || area.key !== 'landscape' ? 'Смотреть проект' : 'Открыть портфолио'
+      const link = node('a', 'practice-link', label)
+      if (uniqueProject) {
+        link.href = projectHref(catalog, index) || '#projects'
+        link.addEventListener('click', event => {
+          if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button > 0) return
+          if (navigateToProject(catalog, index)) event.preventDefault()
+        })
+      } else {
+        link.href=href
+        link.target='_blank'
+        link.rel='noopener noreferrer'
+      }
       details.append(link)
     }
     panel.replaceChildren(poster(area),details)

@@ -1,12 +1,13 @@
-import {readContent, mediaUrl, isDemo} from './store.mjs?v=atelier4';
-import {previewMode, readDraftPreview} from './draft-preview.mjs?v=atelier4';
-import {mountShowcase} from './showcase.mjs?v=atelier4';
+import {readContent, mediaUrl, isDemo} from './store.mjs?v=atelier5';
+import {previewMode, readDraftPreview} from './draft-preview.mjs?v=atelier5';
+import {mountShowcase} from './showcase.mjs?v=atelier5';
+import {mountProjectLinks} from './project-link.mjs?v=atelier5';
 import {telegramProfile} from './contact.mjs';
-import {mountPractice} from './practice.mjs?v=atelier2';
-import {mountPortfolio} from './portfolio.mjs?v=atelier4';
-import {mountMedia, mountReviews} from './media.mjs?v=atelier3';
-import {mountCalculator} from './calculator.mjs?v=atelier4';
-import {mountLegal} from './legal.mjs?v=atelier3';
+import {mountPractice} from './practice.mjs?v=atelier5';
+import {mountPortfolio} from './portfolio.mjs?v=atelier5';
+import {mountMedia, mountReviews} from './media.mjs?v=atelier5';
+import {mountCalculator} from './calculator.mjs?v=atelier5';
+import {mountLegal} from './legal.mjs?v=atelier5';
 import {mountSeason} from './season.mjs?v=atelier4';
 import {mountProof} from './proof.mjs';
 
@@ -137,8 +138,9 @@ async function showContent(data) {
   mountMedia(byId('journal'), data);
   mountReviews(byId('reviews'), data);
   mountLegal(byId('legal'), data);
+  mountProjectLinks(data.projects);
   updateNavLocation();
-  document.querySelectorAll('main section h2:not(.motion-enter)').forEach(heading => reveal?.observe(heading));
+  document.querySelectorAll('main section h2:not(.motion-enter), .showcase-project').forEach(element => reveal?.observe(element));
 }
 const editionStatus = byId('edition-status');
 const retry = byId('edition-retry');

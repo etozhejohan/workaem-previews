@@ -1,3 +1,6 @@
+import { projectImages, projectHasVideo } from './project-media.mjs?v=atelier5';
+import { navigateToProject, projectHref } from './project-link.mjs?v=atelier5';
+
 const categories = new Map([
   ['architecture', 'Архитектура'],
   ['interior', 'Интерьеры'],
@@ -28,20 +31,13 @@ function safeUrl(value, image = false) {
   return '';
 }
 
-function imageSources(project) {
-  const frames = Array.isArray(project.frames) ? project.frames.filter(frame => frame?.src) : [];
-  const views = frames.filter(frame => frame.kind !== 'plan');
-  const plans = frames.filter(frame => frame.kind === 'plan');
-  return [project.cover, ...views.map(frame => frame.src), ...plans.map(frame => frame.src)]
-    .filter(src => typeof src === 'string' && src.trim());
-}
-
 export function selectFeaturedProjects(raw) {
   const projects = (Array.isArray(raw) ? raw : []).filter(project => project && typeof project === 'object');
   if (projects.some(project => typeof project.featured === 'boolean')) {
     return projects.filter(project => project.featured === true).slice(0, 3);
   }
-  const available = [...projects].sort((a, b) => Number(Boolean(imageSources(b).length)) - Number(Boolean(imageSources(a).length)));
+  const available = projects.map(project => ({project, hasImage: projectImages(project).length > 0}))
+    .sort((a, b) => Number(b.hasImage) - Number(a.hasImage)).map(entry => entry.project);
   const seen = new Set();
   const selected = [];
   for (const project of available) {
@@ -60,15 +56,12 @@ function node(tag, className, text) {
   return element;
 }
 
-function projectLink(project, index) {
+function projectLink(project, index, catalog) {
   const link = node('a', 'showcase-project');
-  link.href = '#projects';
+  link.href = projectHref(catalog, index) || '#projects';
   link.addEventListener('click', event => {
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button > 0) return;
-    if (document.getElementById('project-detail')) event.preventDefault();
-    document.dispatchEvent(new CustomEvent('studio:project', {
-      detail: { source: safeUrl(project.source), index }
-    }));
+    if (navigateToProject(catalog, index)) event.preventDefault();
   });
 
   const plate = node('span', 'showcase-plate');
@@ -77,13 +70,18 @@ function projectLink(project, index) {
   image.alt = '';
   image.loading = 'lazy';
   image.decoding = 'async';
-  const images = [...new Set(imageSources(project).map(src => safeUrl(src, true)).filter(Boolean))];
+  const images = [...new Set(projectImages(project).map(photo => safeUrl(photo.src, true)).filter(Boolean))];
   let position = 0;
   function showNext() {
     const src = images[position++];
     if (!src) {
       credits.hidden = true;
       image.remove();
+      if (projectHasVideo(project)) {
+        plate.classList.add('showcase-plate--video');
+        const label = node('span', 'showcase-video-note', 'Видео проекта');
+        plate.append(label);
+      }
       return;
     }
     credits.hidden = !isIllustration(src);
@@ -121,7 +119,7 @@ export function mountShowcase(root, data = {}) {
   }
   const spread = node('div', 'showcase-spread');
   spread.dataset.count = String(projects.length);
-  spread.append(...projects.map(project => projectLink(project, catalog.indexOf(project))));
+  spread.append(...projects.map(project => projectLink(project, catalog.indexOf(project), catalog)));
   wrap.append(title, spread);
   root.append(wrap);
 }

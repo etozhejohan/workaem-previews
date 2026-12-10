@@ -1,4 +1,5 @@
 import {API_ORIGIN} from './config.mjs';
+import {isVideoFrame} from './project-media.mjs?v=atelier5';
 
 const site = new URL('./', import.meta.url);
 export const isDemo = new URLSearchParams(location.search).get('demo') === '1';
@@ -314,11 +315,15 @@ export async function resolveContentMedia(content, resolve = mediaUrl) {
   const fields = [[copy.profile, 'heroImage'], [copy.profile, 'brandLogo']];
   for (const project of copy.projects || []) {
     fields.push([project, 'cover']);
-    for (const frame of project.frames || []) fields.push([frame, 'src']);
+    for (const frame of project.frames || []) fields.push([frame, 'src', true]);
   }
   for (const item of copy.media || []) fields.push([item, 'src'], [item, 'poster']);
-  await Promise.all(fields.map(async ([item, key]) => {
-    if (item?.[key]) item[key] = await resolve(item[key]);
+  await Promise.all(fields.map(async ([item, key, projectFrame]) => {
+    if (!item?.[key]) return;
+    // A blob: URL no longer carries the extension of a legacy video frame.
+    const wasVideo = projectFrame && isVideoFrame(item);
+    item[key] = await resolve(item[key]);
+    if (projectFrame && (wasVideo || isVideoFrame(item))) item.kind = 'video';
   }));
   return copy;
 }

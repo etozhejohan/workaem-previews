@@ -1,5 +1,7 @@
 import { telegramProfile } from './contact.mjs';
 import { printEstimate } from './calculator-print.mjs';
+import { animateEstimateTransfer, cancelEstimateTransfer } from './estimate-transition.mjs?v=atelier5';
+import { isVideoFrame, projectImages } from './project-media.mjs?v=atelier5';
 
 const currency = new Intl.NumberFormat('ru-RU', {
   style: 'currency', currency: 'RUB', minimumFractionDigits: 0, maximumFractionDigits: 2,
@@ -27,6 +29,39 @@ function safeUrl(value) {
     return url.href;
   } catch { /* Missing contact stays unpublished. */ }
   return null;
+}
+
+function referenceImageUrl(value) {
+  const raw = value instanceof HTMLImageElement ? value.currentSrc || value.src : value;
+  if (typeof raw !== 'string' || !raw.trim()) return '';
+  try {
+    const url = new URL(raw, document.baseURI);
+    if (url.username || url.password) return '';
+    if (url.protocol === 'https:' || (url.origin === location.origin && ['http:', 'blob:'].includes(url.protocol))) return url.href;
+    if (/^data:image\/(?:png|jpeg|webp|avif);base64,[a-z\d+/=]+$/i.test(raw)) return raw;
+  } catch { /* An incomplete reference can still show its project title. */ }
+  return '';
+}
+
+function projectReferenceFrom(detail, projects) {
+  const title = detail.projectTitle.trim();
+  const list = (Array.isArray(projects) ? projects : []).filter(item => item && typeof item === 'object');
+  const index = Number.isInteger(detail.index) && list[detail.index]?.title === title ? detail.index : list.findIndex(item => item.title === title);
+  const project = list[index];
+  const frameIndex = Number.isInteger(detail.frameIndex) && detail.frameIndex >= 0 ? detail.frameIndex : 0;
+  const frame = project?.frames?.[frameIndex];
+  const fallbackImage = frame?.src && !isVideoFrame(frame) ? frame.src : projectImages(project)[0]?.src;
+  const candidate = referenceImageUrl(detail.image ?? fallbackImage);
+  const clip = isVideoFrame({src:candidate}) || project?.frames?.some(item => isVideoFrame(item) && referenceImageUrl(item.src) === candidate);
+  const image = clip ? '' : candidate;
+  let href = '#project-detail';
+  if (typeof detail.returnHref === 'string') {
+    try {
+      const {hash} = new URL(detail.returnHref, document.baseURI);
+      if (/^#(?:project\/[^?#\s]+|project-detail|projects)$/.test(hash)) href = hash;
+    } catch { /* Older project cards have only a section anchor. */ }
+  }
+  return {projectTitle:title, category:detail.category ?? project?.category, source:safeUrl(detail.source || project?.source), index, frameIndex, image, returnHref:href};
 }
 
 function getRates(value) {
@@ -175,6 +210,7 @@ export function mountCalculator(root, data = {}) {
   const oldMount = mounted.get(root);
   const previous = oldMount?.snapshot();
   oldMount?.listeners.abort();
+  if (oldMount) cancelEstimateTransfer();
   const id = root.id || 'garden-calculator';
   const rates = getRates(data.rates);
   const copy = data.copy || {};
@@ -193,11 +229,24 @@ export function mountCalculator(root, data = {}) {
   const layout = node('div', 'mc-layout');
   const controls = node('div', 'mc-controls');
   const projectReference = node('div', 'mc-project-reference');
-  const referenceTitle = node('span');
+  projectReference.tabIndex = -1;
+  projectReference.setAttribute('role', 'group');
+  const referenceImage = node('img', 'mc-reference-image');
+  referenceImage.alt = '';
+  referenceImage.width = 120;
+  referenceImage.height = 96;
+  const referenceBody = node('div', 'mc-reference-body');
+  const referenceTitle = node('span', 'mc-reference-title');
+  referenceTitle.id = `${id}-reference-title`;
+  projectReference.setAttribute('aria-labelledby', referenceTitle.id);
+  const referenceLinks = node('div', 'mc-reference-links');
+  const backToProject = node('a', 'mc-reference-back', 'К проекту');
   const clearReference = node('button', 'mc-reference-clear', 'Убрать');
   clearReference.type = 'button';
   clearReference.setAttribute('aria-label', 'Убрать проект-ориентир');
-  projectReference.append(referenceTitle, clearReference);
+  referenceLinks.append(backToProject, clearReference);
+  referenceBody.append(referenceTitle, referenceLinks);
+  projectReference.append(referenceImage, referenceBody);
   const modes = node('div', 'mc-modes');
   modes.setAttribute('role', 'group');
   modes.setAttribute('aria-label', 'Тип запроса');
@@ -218,6 +267,17 @@ export function mountCalculator(root, data = {}) {
   areaInput.required = true;
   areaBox.append(areaInput, node('span', 'mc-unit', 'сот.'));
   areaLabel.append(areaTitle, areaBox);
+  const quickAreas = node('div', 'mc-quick-areas');
+  quickAreas.setAttribute('role', 'group');
+  quickAreas.setAttribute('aria-label', 'Готовые значения площади');
+  const areaPresets = [6, 10, 15].map(value => {
+    const preset = node('button', 'mc-area-preset', `${value} сот.`);
+    preset.type = 'button';
+    preset.value = String(value);
+    preset.dataset.mcControl = `area-${value}`;
+    return preset;
+  });
+  quickAreas.append(...areaPresets);
   const scaleLabel = node('label', 'mc-scale');
   scaleLabel.append(node('span', 'mc-sr', 'Быстрый выбор площади в сотках'));
   const range = node('input', 'mc-range');
@@ -231,8 +291,16 @@ export function mountCalculator(root, data = {}) {
   scaleMarks.append(node('span', '', '0,01 сот.'), lastMark);
   scaleLabel.append(range, scaleMarks);
   const comparison = makeComparison(rates, id, index => { selected = index; display(); });
+  const rateLabel = node('label', 'mc-rate-label');
+  const rateSelect = node('select', 'mc-rate-select');
+  rates.forEach((rate, index) => {
+    const option = node('option', '', rate.name);
+    option.value = String(index);
+    rateSelect.append(option);
+  });
+  rateLabel.append(node('span', 'mc-label', 'Пакет проекта'), rateSelect);
   const packageDetail = node('p', 'mc-detail');
-  garden.append(areaLabel, scaleLabel, comparison.section);
+  garden.append(areaLabel, quickAreas, scaleLabel, rateLabel);
 
   const other = node('div', 'mc-other');
   const categories = ['Частный дом', 'Интерьер', 'Иная задача'];
@@ -274,7 +342,7 @@ export function mountCalculator(root, data = {}) {
   const amount = node('p', 'mc-amount');
   const equation = node('p', 'mc-equation');
   const selectedName = node('p', 'mc-estimate-name');
-  live.append(time, selectedName, amount, equation);
+  live.append(time, selectedName, amount);
   const diagram = makeAreaDiagram();
   const note = node('p', 'mc-note');
   const source = node('a', 'mc-source', current ? 'Посмотреть тариф' : 'Посмотреть тариф в архиве');
@@ -288,6 +356,8 @@ export function mountCalculator(root, data = {}) {
   printButton.title = 'Открыть печать или сохранить расчёт в PDF средствами браузера';
   const link = node('a', 'mc-telegram', 'Открыть Telegram');
   const address = telegramProfile(data.contact?.telegram);
+  const query = new URLSearchParams(location.search);
+  const publicEdition = query.get('demo') !== '1' && !query.has('draft-preview');
   if (address) {
     link.href = address;
     link.target = '_blank';
@@ -307,8 +377,8 @@ export function mountCalculator(root, data = {}) {
   const toEstimate = node('a', 'mc-compare-link');
   toEstimate.href = `#${result.id}`;
   comparison.section.append(toEstimate);
-  result.append(live, packageDetail, toCompare, diagram.element, note, source, actions, feedback, manual);
-  layout.append(controls, result);
+  result.append(live, equation, packageDetail, toCompare, diagram.element, note, source, actions, feedback, manual);
+  layout.append(controls, result, comparison.section);
   wrap.append(heading, layout);
   panel.append(wrap);
   root.replaceChildren(panel);
@@ -316,16 +386,16 @@ export function mountCalculator(root, data = {}) {
   let gardenMode = Boolean(rates.length) && (previous?.gardenMode ?? true);
   let selected = Math.max(0, rates.findIndex(rate => previous?.rateId && rate.id ? rate.id === previous.rateId : rate.name === previous?.rateName));
   let category = previous?.category ?? 0;
-  let projectTitle = previous?.projectTitle ?? '';
+  let project = previous?.project ?? null;
   let customArea = previous?.customArea;
-  for (const [element, key] of [[areaInput, 'area'], [range, 'range'], [floor, 'floor'], [task, 'task'], [gardenButton, 'garden'], [otherButton, 'other'], [copyButton, 'copy'], [printButton, 'print'], [toCompare, 'compare'], [toEstimate, 'estimate']]) {
+  for (const [element, key] of [[areaInput, 'area'], [range, 'range'], [rateSelect, 'package-select'], [floor, 'floor'], [task, 'task'], [gardenButton, 'garden'], [otherButton, 'other'], [copyButton, 'copy'], [printButton, 'print'], [toCompare, 'compare'], [toEstimate, 'estimate'], [projectReference, 'project-reference'], [backToProject, 'back-project'], [clearReference, 'clear-project']]) {
     element.dataset.mcControl = key;
   }
   categoryButtons.forEach((element, index) => { element.dataset.mcControl = `category-${index}`; });
   const listeners = new AbortController();
   mounted.set(root, { listeners, snapshot: () => ({
     customArea, floor: floor.value, task: task.value, rateId: rates[selected]?.id, rateName: rates[selected]?.name,
-    category, gardenMode, projectTitle, focus: panel.contains(document.activeElement) ? document.activeElement.dataset.mcControl : null,
+    category, gardenMode, project, focus: panel.contains(document.activeElement) ? document.activeElement.dataset.mcControl : null,
     caret: document.activeElement === task ? [task.selectionStart, task.selectionEnd] : null,
   }) });
   let draft = '';
@@ -336,11 +406,21 @@ export function mountCalculator(root, data = {}) {
     const oldDetail = packageDetail.textContent;
     revision++;
     feedback.textContent = '';
-    const reference = projectTitle ? `Ориентир — ${projectTitle}` : '';
+    const reference = project ? `Ориентир — ${project.projectTitle}` : '';
     projectReference.hidden = !reference;
     referenceTitle.textContent = reference;
+    panel.classList.toggle('mc-referenced', Boolean(project));
+    if (project?.image && referenceImage.getAttribute('src') !== project.image) {
+      referenceImage.hidden = false;
+      referenceImage.src = project.image;
+    } else if (!project?.image) {
+      referenceImage.hidden = true;
+      referenceImage.removeAttribute('src');
+    }
+    backToProject.href = project?.returnHref || '#projects';
     manual.hidden = true;
     garden.hidden = !gardenMode;
+    comparison.section.hidden = !gardenMode;
     other.hidden = gardenMode;
     gardenButton.setAttribute('aria-pressed', String(gardenMode));
     otherButton.setAttribute('aria-pressed', String(!gardenMode));
@@ -369,6 +449,8 @@ export function mountCalculator(root, data = {}) {
       const item = rates[selected];
       const area = areaInput.valueAsNumber;
       const valid = areaInput.validity.valid && Number.isFinite(area);
+      rateSelect.value = String(selected);
+      for (const preset of areaPresets) preset.setAttribute('aria-pressed', String(valid && area === Number(preset.value)));
       diagram.update(valid ? area * 100 : 0);
       areaInput.setAttribute('aria-invalid', String(!valid));
       comparison.update(valid ? area : NaN, selected, tariffLabel);
@@ -397,6 +479,16 @@ export function mountCalculator(root, data = {}) {
       }
     }
     copyButton.disabled = !draft;
+    if (address) {
+      const withEstimate = Boolean(publicEdition && gardenMode && draft);
+      const target = new URL(address);
+      if (withEstimate) target.searchParams.set('text', draft);
+      link.href = target.href;
+      link.textContent = withEstimate ? 'Открыть Telegram с расчётом' : 'Открыть Telegram';
+      link.classList.toggle('mc-telegram-quote', withEstimate);
+      if (withEstimate && link.parentElement !== result) result.insertBefore(link, equation);
+      if (!withEstimate && link.parentElement !== actions) actions.append(link);
+    }
     printButton.hidden = !gardenMode;
     printButton.disabled = !gardenMode || !areaInput.validity.valid;
     if (!gardenMode && !draft) note.textContent = address ? 'Укажите площадь или опишите задачу, чтобы скопировать запрос. Можно также сразу написать в Telegram.' : 'Укажите площадь или опишите задачу, чтобы подготовить текст запроса.';
@@ -410,21 +502,58 @@ export function mountCalculator(root, data = {}) {
 
   gardenButton.addEventListener('click', () => { gardenMode = true; display(); });
   otherButton.addEventListener('click', () => { gardenMode = false; display(); });
+  rateSelect.addEventListener('change', () => { selected = rateSelect.selectedIndex; display(); });
+  for (const preset of areaPresets) preset.addEventListener('click', () => { customArea = areaInput.value = preset.value; display(); });
   categoryButtons.forEach((button, index) => button.addEventListener('click', () => { category = index; display(); }));
   range.addEventListener('input', () => { customArea = areaInput.value = range.value; display(); });
   areaInput.addEventListener('input', () => { customArea = areaInput.value; display(); });
   task.addEventListener('input', display);
   floor.addEventListener('input', display);
+  function showReference() {
+    projectReference.scrollIntoView({block:'start', behavior:'instant'});
+    projectReference.focus({preventScroll:true});
+    // Measure after the new card has painted. Keep the synchronous focus and first scroll intact.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (location.hash !== `#${id}` || document.activeElement !== projectReference) return;
+      const header = document.querySelector('.mast');
+      if (!header || !['sticky', 'fixed'].includes(getComputedStyle(header).position)) return;
+      const top = projectReference.getBoundingClientRect().top;
+      const clearance = header.getBoundingClientRect().bottom + 8;
+      if (top >= 0 && top < clearance) window.scrollBy({top:top - clearance, behavior:'instant'});
+    }));
+  }
   document.addEventListener('studio:estimate', event => {
     const detail = event.detail;
     if (typeof detail?.projectTitle !== 'string' || !detail.projectTitle.trim()) return;
-    projectTitle = detail.projectTitle.trim();
-    gardenMode = detail.category === 'landscape' && Boolean(rates.length);
-    if (!gardenMode) category = detail.category === 'architecture' ? 0 : detail.category === 'interior' ? 1 : 2;
+    if (event.cancelable) event.preventDefault();
+    cancelEstimateTransfer();
+    project = projectReferenceFrom(detail, data.projects);
+    gardenMode = project.category === 'landscape' && Boolean(rates.length);
+    if (!gardenMode) category = project.category === 'architecture' ? 0 : project.category === 'interior' ? 1 : 2;
     display();
+    const state = {...history.state, estimateReference:id};
+    if (location.hash !== `#${id}`) history.pushState(state, '', `#${id}`);
+    else history.replaceState(state, '', `#${id}`);
+    showReference();
+    if (project.image && !referenceImage.hidden) animateEstimateTransfer(detail, referenceImage);
   }, { signal: listeners.signal });
+  window.addEventListener('popstate', event => {
+    cancelEstimateTransfer();
+    if (project && event.state?.estimateReference === id && location.hash === `#${id}`) showReference();
+  }, { signal: listeners.signal });
+  referenceImage.addEventListener('error', () => { referenceImage.hidden = true; });
+  backToProject.addEventListener('click', event => {
+    if (!project || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey || event.button !== 0) return;
+    cancelEstimateTransfer();
+    const handled = !document.dispatchEvent(new CustomEvent('studio:project', { cancelable:true, detail:{...project} }));
+    if (handled) {
+      event.preventDefault();
+      if (location.hash !== project.returnHref) history.pushState(null, '', project.returnHref);
+    }
+  });
   clearReference.addEventListener('click', () => {
-    projectTitle = '';
+    cancelEstimateTransfer();
+    project = null;
     display();
     (gardenMode ? areaInput : task).focus({ preventScroll: true });
   });
@@ -439,7 +568,7 @@ export function mountCalculator(root, data = {}) {
         owner: ownerName, status: tariffLabel, name: item.name,
         area: `${decimal.format(area)} сот. (${decimal.format(area * 100)} м²)`,
         calculation: quote.calculation, minimum, total: quote.displayTotal,
-        description: item.description, source: item.source, note: note.textContent, projectTitle,
+        description: item.description, source: item.source, note: note.textContent, projectTitle:project?.projectTitle,
       });
     } catch {
       feedback.textContent = 'Браузер не открыл окно печати. Можно скопировать расчёт кнопкой рядом.';

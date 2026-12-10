@@ -1,4 +1,4 @@
-import {draftMedia, isDemo, resolveContentMedia} from './store.mjs?v=atelier4';
+import {draftMedia, isDemo, resolveContentMedia} from './store.mjs?v=atelier5';
 
 const page = new URL('./index.html', import.meta.url);
 const editor = new URL('./admin.html', import.meta.url);

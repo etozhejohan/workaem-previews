@@ -1,3 +1,5 @@
+import { isVideoFrame } from './project-media.mjs?v=atelier5';
+
 function element(tag, className, value) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -30,6 +32,7 @@ function journalCovers(projects) {
   const seen = new Set();
   for (const project of Array.isArray(projects) ? projects : []) {
     for (const frame of Array.isArray(project?.frames) ? project.frames : []) {
+      if (isVideoFrame(frame)) continue;
       const src = mediaUrl(frame?.src);
       if (!src) continue;
       const key = src.split('#')[0];
