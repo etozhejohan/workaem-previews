@@ -1,4 +1,4 @@
-import { analyzeBuffer } from './model.mjs?v=9da8c801597291dc';
+import { analyzeBuffer } from './model.mjs?v=81b8dfa321cd2d8c';
 
 self.onmessage = async ({ data }) => {
   try {

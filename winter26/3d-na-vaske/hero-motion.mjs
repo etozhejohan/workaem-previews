@@ -1,124 +1,188 @@
-const cutout = new URL('./assets/venza-cutout.webp', import.meta.url).href
+const outlineUrl = new URL('./assets/venza-scan.svg', import.meta.url).href
+let nextId = 0
 
-function layer(name, parent) {
-  const el=document.createElement('div')
-  el.className='hm-'+name
-  parent?.append(el)
-  return el
+function element(tag, name, parent) {
+  const node=document.createElement(tag)
+  node.className='hm-'+name
+  parent?.append(node)
+  return node
 }
 
 export function mountHeroMotion(hero) {
   const stage=hero?.querySelector('.specimen-stage')
-  if (!stage || typeof stage.animate!=='function') return () => {}
-  const figure=stage.closest('.specimen')
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  const figure=stage?.closest('.specimen')
+  const photo=stage?.querySelector('#hero-photo')
+  if (!photo || figure.dataset.case!=='venza' || figure.hidden) return () => {}
   const events=new AbortController()
-  const pass=layer('pass',stage)
+  const listen=(target,type,fn,opts={})=>target.addEventListener(type,fn,{...opts,signal:events.signal})
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  const pass=element('div','pass',stage)
+  pass.id='venza-comparison-'+ ++nextId
   pass.setAttribute('aria-hidden','true')
   pass.hidden=true
-  const silhouette=layer('silhouette',pass)
-  silhouette.style.setProperty('--hm-shape','url("'+cutout+'")')
-  const trail=layer('trail',silhouette)
-  const carriage=layer('carriage',pass)
-  layer('rail',carriage)
-  const shuttle=layer('shuttle',carriage)
-  const head=layer('head',shuttle)
-  const icon=document.createElementNS('http://www.w3.org/2000/svg','svg')
-  icon.setAttribute('viewBox','0 0 34 30')
-  icon.setAttribute('focusable','false')
-  const drawPath=(d,cls)=>{
-    const path=document.createElementNS(icon.namespaceURI,'path')
-    path.setAttribute('d',d); path.setAttribute('class',cls); icon.append(path)
-  }
-  drawPath('M7 2H27V13L24 16H10L7 13ZM11 17H23V21L18 26H16L11 21Z','hm-machine')
-  drawPath('M11 5H23M11 8H23M11 11H19M15 22H19','hm-fins')
-  head.append(icon)
-  let running=[], textMotion=[], sequence=0, seen=false
-  function stopScan() {
-    sequence++
-    for (const animation of running) animation.cancel()
-    running=[]; pass.hidden=true
-  }
-  function stopAll() {
-    stopScan()
-    for (const animation of textMotion) animation.cancel()
-    textMotion=[]
-  }
-  function inViewport() {
+  element('div','register',pass)
+  const blueprint=element('img','blueprint',pass)
+  blueprint.alt=''
+  blueprint.draggable=false
+  blueprint.decoding='async'
+  const sourceLabel=element('span','source',pass)
+  sourceLabel.textContent='Контур по фотографии'
+  const front=element('div','front',stage)
+  front.hidden=true
+  front.setAttribute('aria-hidden','true')
+  const controls=element('div','controls')
+  controls.setAttribute('role','group')
+  controls.setAttribute('aria-label','Сравнение контура с фотографией')
+  controls.hidden=true
+  stage.after(controls)
+  const scan=element('button','scan',controls)
+  scan.type='button';scan.setAttribute('aria-controls',pass.id)
+  const icon=element('i','scan-icon',scan)
+  icon.setAttribute('aria-hidden','true')
+  const action=element('span','action',scan)
+  const compareGroup=element('div','compare-group',controls)
+  const rangeStart=element('span','endpoint',compareGroup); rangeStart.textContent='Контур'
+  const range=element('input','compare',compareGroup)
+  range.type='range';range.min='0';range.max='100';range.value='100'
+  range.setAttribute('aria-label','Доля фотографии при сравнении с контуром')
+  range.setAttribute('aria-controls',pass.id)
+  const rangeEnd=element('span','endpoint',compareGroup); rangeEnd.textContent='Фото'
+  let frame=0, percent=100, seen=false, hasAsset=false, failed=false, loading=false
+  let drag=null, currentView=null, entering=false
+  const isPhoto=()=>!figure.hidden && figure.dataset.case==='venza' && (!figure.dataset.view || figure.dataset.view==='photo')
+  const isVisible=(minimum=0)=>{
     const r=stage.getBoundingClientRect()
-    return r.width>0 && r.height>0 && r.bottom>0 && r.top<innerHeight && r.right>0 && r.left<innerWidth
+    const w=Math.min(r.right,innerWidth)-Math.max(r.left,0)
+    const h=Math.min(r.bottom,innerHeight)-Math.max(r.top,0)
+    return !document.hidden && w>0 && h>0 && w*h>=minimum*r.width*r.height
   }
-  function run(kind,initial=false) {
-    stopScan()
-    if (reduced.matches || document.hidden || !inViewport()) return
-    pass.hidden=false; pass.dataset.kind=kind
-    silhouette.hidden=kind!=='photo' || figure?.dataset.case!=='venza'
-    const token=sequence, duration=initial?2260:kind==='photo'?1230:980
-    const options={duration,fill:'both',easing:'linear'}
-    const animate=(target,frames)=>{const a=target.animate(frames,options);running.push(a);return a}
-    const reverse=kind==='three'
-    let rows=initial?[12,23,26,43,47,63,70,83]:[16,24,27,42,45,59,64,78]
-    if (reverse) rows=rows.map(y=>100-y)
-    const times=[0,.12,.25,.38,.50,.66,.80,1]
-    const opacity=[0,.93,.95,.95,.95,.92,.75,0]
-    animate(carriage,rows.map((y,i)=>({
-      offset:times[i],transform:'translateY('+y+'%)',opacity:opacity[i],
-    })))
-    const columns=kind==='contour'?[18,27,60,67,53,35,49,81]:[22,33,67,73,53,29,44,77]
-    animate(shuttle,columns.map((x,i)=>({offset:times[i],transform:'translateX('+x+'%)'})))
-    let end
-    if (!silhouette.hidden) {
-      // The coating is clipped to the actual photographed silhouette. Only a
-      // narrow band of etched lines is exposed behind the passing carriage.
-      end=animate(trail,rows.map((y,i)=>{
-        const centre=25+y*.5
-        return {offset:times[i],clipPath:'inset('+Math.max(0,centre-12)+'% 0 '+(100-centre)+'% 0)',opacity:opacity[i]*.72}
-      }))
-    } else end=running[0]
-    end.finished.then(()=>{if(sequence===token)stopScan()},()=>{})
+  function align() {
+    // Match the source image even when a responsive layout changes its framing.
+    const picture=getComputedStyle(photo)
+    blueprint.style.objectFit=picture.objectFit
+    blueprint.style.objectPosition=picture.objectPosition
+    blueprint.style.transform=picture.transform
+    blueprint.style.transformOrigin=picture.transformOrigin
   }
-  const reveal=()=>{
-    if (reduced.matches || document.hidden) return
-    textMotion=[...hero.querySelectorAll('#hero-title > span, #hero-title > em')].map((el,i)=>
-      el.animate([
-        {clipPath:'inset(0 0 55% 0)',translate:'0 .09em',opacity:.68},
-        {clipPath:'inset(-12% -2% -10% -2%)',translate:'0 0',opacity:1},
-      ],{duration:570,delay:i*100,easing:'cubic-bezier(.15,.83,.26,1)'}))
+  function setPercent(value) {
+    percent=Math.max(0,Math.min(100,value))
+    const position=percent.toFixed(3)+'%'
+    pass.hidden=percent>=100
+    pass.style.clipPath='inset(0 0 0 '+position+')'
+    sourceLabel.hidden=percent>20
+    front.hidden=percent<=0 || percent>=100
+    front.style.transform='translateX('+position+')'
+    const rounded=Math.round(percent)
+    if (Number(range.value)!==rounded) range.value=String(rounded)
+    const description=rounded===0?'Контур':rounded===100?'Фотография':rounded+' % фотографии'
+    if (range.getAttribute('aria-valuetext')!==description) range.setAttribute('aria-valuetext',description)
   }
-  let observer=null
-  function firstPass() {
-    if (seen || document.hidden) return
+  function setAction() {
+    action.textContent=frame?'Остановить':reduced.matches?(percent<50?'Показать фото':'Показать контур'):'Сканировать'
+  }
+  function stop() {
+    if (frame) cancelAnimationFrame(frame)
+    frame=0
+    setAction()
+  }
+  function leave() {
+    drag=null
+    if (frame) {stop();setPercent(100)}
+  }
+  function play() {
+    if (!isPhoto() || !hasAsset || !isVisible() || reduced.matches) return
+    stop();align();setPercent(0)
+    // Keep the complete drawing on screen briefly before revealing the aligned photo.
+    const started=performance.now(), hold=340, sweep=1960
+    function step(now) {
+      const t=Math.max(0,Math.min(1,(now-started-hold)/sweep))
+      setPercent(100*(t*t*(3-2*t)))
+      if (t===1) {frame=0;setAction()}
+      else frame=requestAnimationFrame(step)
+    }
+    frame=requestAnimationFrame(step);setAction()
+  }
+  function tryIntro() {
+    if (seen || !hasAsset || !isPhoto() || !isVisible(.18)) return
     seen=true
-    const view=figure?.dataset.view
-    run(view==='3d'?'three':view==='contour'?'contour':'photo',true)
+    if (!reduced.matches) play()
   }
-  function checkViewport() {
-    if (inViewport()) firstPass()
-    else stopAll()
+  async function prepare() {
+    if (loading || hasAsset || failed) return
+    loading=true
+    try {
+      blueprint.src=outlineUrl
+      await Promise.all([blueprint.decode(),photo.decode()])
+      if (events.signal.aborted) return
+      hasAsset=true
+      if (isPhoto()) {controls.hidden=false;align();tryIntro()}
+    } catch { failed=true;controls.hidden=true }
   }
+  function syncView() {
+    const next=isPhoto()
+    if (next===currentView) return
+    currentView=next
+    controls.hidden=!next || !hasAsset
+    stage.classList.toggle('hm-interactive',next)
+    leave();setPercent(100);setAction()
+    if (next) {
+      if (!hasAsset) void prepare()
+      else if (entering && isVisible()) { seen=true;play() }
+      else tryIntro()
+    }
+    entering=true
+  }
+  listen(scan,'click',()=>{
+    seen=true
+    if (frame) {stop();return}
+    if (reduced.matches) {align();setPercent(percent<50?100:0);setAction()}
+    else play()
+  })
+  listen(range,'input',()=>{
+    seen=true;stop();align();setPercent(Number(range.value));setAction()
+  })
+  listen(stage,'dragstart',e=>{if(isPhoto()) e.preventDefault()})
+  listen(stage,'pointerdown',e=>{
+    if (!isPhoto() || !hasAsset || !e.isPrimary || e.button!==0) return
+    const box=stage.getBoundingClientRect()
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:box.left,width:box.width,active:false}
+  })
+  listen(stage,'pointermove',e=>{
+    if (!drag || drag.id!==e.pointerId) return
+    if (!drag.active) {
+      const dx=Math.abs(e.clientX-drag.x),dy=Math.abs(e.clientY-drag.y)
+      if (dy>8 && dy>=dx) {drag=null;return}
+      if (dx<7 || dx<=dy*1.25) return
+      drag.active=true;stage.setPointerCapture(e.pointerId)
+      seen=true;stop();align()
+    }
+    setPercent((e.clientX-drag.left)/drag.width*100);setAction()
+  })
+  for (const type of ['pointerup','pointercancel']) {
+    listen(stage,type,e=>{if(drag?.id===e.pointerId) drag=null})
+  }
+  // Touch gives the image implicit capture. Its bubbling loss when the stage
+  // takes over is part of the transfer, not the end of the drag.
+  listen(stage,'lostpointercapture',e=>{if(e.target===stage && drag?.id===e.pointerId) drag=null})
+  listen(stage,'pointerleave',()=>{if(drag && !drag.active) drag=null})
+  listen(reduced,'change',()=>{stop();setPercent(100);setAction()})
+  listen(document,'visibilitychange',()=>document.hidden?leave():tryIntro())
+  const views=new MutationObserver(syncView)
+  views.observe(figure,{attributes:true,attributeFilter:['data-view','data-case','hidden']})
+  let viewport=null
   if ('IntersectionObserver' in window) {
-    observer=new IntersectionObserver(entries=>{
-      const entry=entries[entries.length-1]
-      if (!entry.isIntersecting || entry.intersectionRatio===0) stopAll()
-      else if (entry.intersectionRatio>=.18) firstPass()
+    viewport=new IntersectionObserver(entries=>{
+      const e=entries[entries.length-1]
+      if (!e.isIntersecting || !e.intersectionRatio) leave()
+      else if(e.intersectionRatio>=.18) tryIntro()
     },{threshold:[0,.18]})
-    observer.observe(stage)
-  } else {
-    window.addEventListener('scroll',checkViewport,{passive:true,signal:events.signal})
-    window.addEventListener('resize',checkViewport,{signal:events.signal})
-    checkViewport()
+    viewport.observe(stage)
+  } else listen(window,'scroll',()=>isVisible()?tryIntro():leave(),{passive:true})
+  const size=new ResizeObserver(()=>{if (hasAsset && isPhoto()) align()})
+  size.observe(stage)
+  syncView()
+  return ()=>{
+    events.abort();views.disconnect();viewport?.disconnect();size.disconnect();stop()
+    stage.classList.remove('hm-interactive');controls.remove();front.remove();pass.remove()
   }
-  reveal()
-  let current=hero.querySelector('.view-control button[aria-pressed="true"]')?.id
-  const modeNames={'photo-mode':'photo','model-mode':'contour','three-mode':'three'}
-  hero.addEventListener('click',event=>{
-    const button=event.target.closest?.('.view-control button')
-    if (!button || button.disabled || !Object.hasOwn(modeNames,button.id) || current===button.id) return
-    current=button.id;seen=true
-    run(modeNames[current])
-  },{signal:events.signal})
-  const onReduced=()=>{if(reduced.matches)stopAll()}
-  reduced.addEventListener('change',onReduced,{signal:events.signal})
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAll();else checkViewport()},{signal:events.signal})
-  return ()=>{events.abort();observer?.disconnect();stopAll();pass.remove()}
 }

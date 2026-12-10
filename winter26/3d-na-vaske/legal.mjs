@@ -126,7 +126,7 @@ export function mountLegal(el, data, section = 'privacy') {
   if (!doc.querySelector('link[data-vk-legal-css]')) {
     const css = doc.createElement('link');
     css.rel = 'stylesheet';
-    css.href = new URL('./legal.css?v=9da8c801597291dc', import.meta.url).href;
+    css.href = new URL('./legal.css?v=81b8dfa321cd2d8c', import.meta.url).href;
     css.dataset.vkLegalCss = '';
     doc.head.append(css);
   }

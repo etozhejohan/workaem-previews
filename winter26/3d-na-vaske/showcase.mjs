@@ -1,3 +1,5 @@
+import { makePhotoMotion, thumbnailFor } from './showcase-transition.mjs?v=81b8dfa321cd2d8c'
+
 function element(tag, className, value) {
   const node = document.createElement(tag)
   if (className) node.className = className
@@ -132,6 +134,7 @@ function makeViewer(contact) {
   const close = button('sc-viewer-close', 'Закрыть просмотр')
   close.textContent = 'Закрыть'
   const visual = element('div', 'sc-viewer-stage')
+  const motion = makePhotoMotion(dialog,visual)
   visual.id = 'sc-viewer-image'
   const views = element('div', 'sc-frame-controls')
   views.hidden = true
@@ -167,33 +170,32 @@ function makeViewer(contact) {
   let locked = false
   let extra = null
 
-  function showFrame(alternateSelected, announce = false) {
+  function showFrame(alternateSelected, direction = 0, thumb = null) {
     const item = items[index]
     const frame = alternateSelected ? extra : null
     const image = frame ? {...item, src:frame.src, title:item.title + ' — ' + frame.label} : item
-    visual.querySelector('video')?.pause()
-    visual.replaceChildren(displayAsset(image, true))
+    motion.replace(displayAsset(image, true),direction,thumb)
     if (frame?.background) visual.dataset.presentation = frame.background
     else delete visual.dataset.presentation
     original.setAttribute('aria-pressed',String(!frame))
     alternate.setAttribute('aria-pressed',String(Boolean(frame)))
-    if (announce) live.textContent = item.title + '. ' + (frame?.label || original.textContent) + '.'
+    if (direction) live.textContent = item.title + '. ' + (frame?.label || original.textContent) + '.'
   }
 
   function selectFrame(option) {
     if (views.hidden || option.getAttribute('aria-pressed') === 'true') return
-    showFrame(option === alternate, true)
+    showFrame(option === alternate, option === alternate ? 1 : -1)
   }
   original.addEventListener('click', () => selectFrame(original))
   alternate.addEventListener('click', () => selectFrame(alternate))
 
-  function show() {
+  function show(direction = 0, thumb = null) {
     const item = items[index]
     extra = item.portfolioWork && item.kind === 'photo' ? additionalViews.get(item.preview?.style) : null
     views.hidden = !extra
     visual.toggleAttribute('data-has-views',Boolean(extra))
     alternate.textContent = extra?.label || ''
-    showFrame(false)
+    showFrame(false,direction,thumb)
     position.textContent = (index + 1) + ' из ' + items.length
     live.textContent = position.textContent + '. ' + item.title
     badge.textContent = item.category || (item.kind === 'video' ? 'Видео' : 'Фотография')
@@ -208,10 +210,18 @@ function makeViewer(contact) {
   function move(delta) {
     if (items.length < 2) return
     index = (index + delta + items.length) % items.length
-    show()
+    show(delta)
   }
 
-  close.addEventListener('click', () => dialog.close())
+  function closeViewer() {
+    if (!dialog.open) return
+    const finish = motion.prepareReturn(trigger)
+    dialog.close()
+    release()
+    finish?.()
+  }
+  close.addEventListener('click',closeViewer)
+  dialog.addEventListener('cancel',event => { event.preventDefault(); closeViewer() })
   previous.addEventListener('click', () => move(-1))
   next.addEventListener('click', () => move(1))
   dialog.addEventListener('keydown', (event) => {
@@ -230,12 +240,13 @@ function makeViewer(contact) {
   dialog.addEventListener('click', (event) => {
     if (event.target !== dialog) return
     const rect = dialog.getBoundingClientRect()
-    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close()
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) closeViewer()
   })
 
   function release() {
     if (dialog.open || !locked) return
     locked = false
+    motion.reset()
     visual.querySelector('video')?.pause()
     visual.replaceChildren()
     document.documentElement.style.overflow = overflow
@@ -248,7 +259,8 @@ function makeViewer(contact) {
       items = collection
       index = items.indexOf(item)
       trigger = opener
-      show()
+      const thumb = thumbnailFor(opener)
+      show(0,thumb)
       if (!dialog.open) {
         if (!locked) overflow = document.documentElement.style.overflow
         dialog.showModal()
@@ -256,11 +268,13 @@ function makeViewer(contact) {
         document.documentElement.style.overflow = 'hidden'
       }
       close.focus()
+      motion.open(thumb)
     },
     destroy() {
       dialog.removeEventListener('close', release)
       if (dialog.open) dialog.close()
       release()
+      motion.destroy()
       dialog.remove()
     },
   }

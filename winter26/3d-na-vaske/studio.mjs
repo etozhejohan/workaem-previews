@@ -1,12 +1,14 @@
-import { initHoliday } from './holiday.mjs?v=9da8c801597291dc';
-import { mountShowcase, openWorkPhoto } from './showcase.mjs?v=9da8c801597291dc';
-import { mountCalculatorWhenNeeded } from './calculator-boot.mjs?v=9da8c801597291dc';
-import { mountRequestGuide } from './request-guide.mjs?v=9da8c801597291dc';
-import { mountMotion } from './motion.mjs?v=9da8c801597291dc';
-import { mountCaseViews } from './case-views.mjs?v=9da8c801597291dc';
-import { mountHeroMotion } from './hero-motion.mjs?v=9da8c801597291dc';
-import { currentPublicFaq, defaultEditorial } from './editorial.mjs?v=9da8c801597291dc';
-import { loadPublicContent } from './source.mjs?v=9da8c801597291dc';
+import { initHoliday } from './holiday.mjs?v=81b8dfa321cd2d8c';
+import { mountShowcase, openWorkPhoto } from './showcase.mjs?v=81b8dfa321cd2d8c';
+import { mountCalculatorWhenNeeded } from './calculator-boot.mjs?v=81b8dfa321cd2d8c';
+import { mountRequestGuide } from './request-guide.mjs?v=81b8dfa321cd2d8c';
+import { mountMotion } from './motion.mjs?v=81b8dfa321cd2d8c';
+import { mountCaseViews } from './case-views.mjs?v=81b8dfa321cd2d8c';
+import { mountHeroMotion } from './hero-motion.mjs?v=81b8dfa321cd2d8c';
+import { mountTitleMotion } from './title-motion.mjs?v=81b8dfa321cd2d8c';
+import { mountGearStudyWhenVisible } from './gear-study-boot.mjs?v=81b8dfa321cd2d8c';
+import { currentPublicFaq, defaultEditorial } from './editorial.mjs?v=81b8dfa321cd2d8c';
+import { loadPublicContent } from './source.mjs?v=81b8dfa321cd2d8c';
 
 const byId = id => document.getElementById(id);
 const make = (tag, className, value) => {
@@ -158,15 +160,20 @@ async function start() {
     catalogNotice.append(' ',link);
   });
   const demo = new URLSearchParams(location.search).get('demo') === '1';
-  const content = demo ? await (await import('./demo-admin.mjs?v=9da8c801597291dc')).loadDemoContent() : await loadPublicContent();
+  const content = demo ? await (await import('./demo-admin.mjs?v=81b8dfa321cd2d8c')).loadDemoContent() : await loadPublicContent();
   const copy = {...defaultEditorial,...content.editorial};
   for (const field of document.querySelectorAll('[data-copy]')) field.textContent = copy[field.dataset.copy] || '';
   for (const brand of document.querySelectorAll('[data-brand]')) brand.textContent = content.brand;
   document.title = content.brand + ' — мастерская 3D-печати';
   renderHero(content.hero,content.works);
-  const releaseHeroMotion = mountHeroMotion(document.querySelector('.hero'));
-  window.addEventListener('pagehide',event => { if (!event.persisted) releaseHeroMotion(); });
+  const hero = document.querySelector('.hero');
+  const releaseHeroMotion = mountHeroMotion(hero);
+  const releaseTitleMotion = mountTitleMotion(hero);
   renderServices(content.services);
+  const releaseGearStudy = mountGearStudyWhenVisible(document.querySelector('.gear-study'));
+  window.addEventListener('pagehide',event => {
+    if (!event.persisted) { releaseHeroMotion(); releaseTitleMotion(); releaseGearStudy(); }
+  });
   renderContact(content.contact,content.legal);
   mountShowcase({...content, faq: currentPublicFaq(content.faq)});
   mountCalculatorWhenNeeded(byId('calculator-body'),content);
@@ -175,7 +182,7 @@ async function start() {
   for (const button of document.querySelectorAll('[data-legal]')) {
     button.addEventListener('click',async () => {
       try {
-        const {mountLegal} = await import('./legal.mjs?v=9da8c801597291dc');
+        const {mountLegal} = await import('./legal.mjs?v=81b8dfa321cd2d8c');
         if (!byId('legal-root').querySelector('dialog[open]')) mountLegal(byId('legal-root'),content,button.dataset.legal);
       } catch {
         const error = byId('startup-error');

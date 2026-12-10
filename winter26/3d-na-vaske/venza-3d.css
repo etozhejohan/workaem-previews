@@ -21,3 +21,17 @@
 .v3d-print:focus-visible { outline:3px solid #12667b; outline-offset:2px; }
 @media (max-width:36rem) { .v3d-toolbar {align-items:start} .v3d-help {width:100%;font-size:.75rem} .v3d-controls button{min-height:1.9rem} }
 @media (max-width:24rem) { .v3d-toolbar {justify-content:start;column-gap:.25rem} .v3d-controls {gap:.15rem} .v3d-controls button,.v3d-print {padding-inline:.39rem;font-size:.78rem} }
+.v3d-topline { display:flex; align-items:center; justify-content:space-between; gap:.5rem }
+.v3d-section-toggle { display:inline-flex; align-items:center; gap:.38rem; flex:none; border:1px solid #6c9389; border-radius:.4rem; color:#21534a; background:#e9f4e9; padding:.32rem .55rem; min-height:2rem; font:600 .82rem/1.18 var(--sans,Arial,sans-serif); cursor:pointer }
+.v3d-section-toggle::before { content:""; width:.7rem; height:.66rem; border:1.5px solid currentColor; transform:skewY(-16deg); background:repeating-linear-gradient(128deg,transparent 0 2px,currentColor 2px 3px) }
+.v3d-section-toggle[aria-pressed=true] { color:#e4ffeb; background:#245d52; border-color:#245d52 }
+.v3d-section-toggle:focus-visible,.v3d-section-control input:focus-visible { outline:3px solid #12667b; outline-offset:2px; }
+.v3d-plane { pointer-events:none; }
+.v3d-section-control { flex:1 1 11.5rem; min-width:0; display:flex; align-items:center; gap:.45rem; color:#23493e; font:600 .78rem/1.2 var(--sans,Arial,sans-serif); }
+.v3d-section-control[hidden],.v3d-help[hidden] {display:none}
+.v3d-section-control input { min-width:3rem; max-width:9rem; flex:1; height:1.8rem; margin:0; accent-color:#287c69; cursor:pointer }
+.v3d-reading { white-space:nowrap; min-width:2.5rem; font-variant-numeric:tabular-nums }
+@media(max-width:40rem) {
+  .specimen-stage:has(.v3d-view[data-sectioning]) {min-height:min(89vw,22rem)}
+  .v3d-section-control {flex-basis:100%} .v3d-section-control input {max-width:none}
+}

@@ -1,45 +1,94 @@
+.hm-pass,.hm-front {
+  position: absolute; inset: 0; z-index: 3; pointer-events: none; user-select: none;
+}
 .hm-pass {
-  --hm-stroke: #7d411d;
-  --hm-light: #ffe8ac;
-  --hm-hot: #ff9a42;
-  position: absolute; z-index: 3; inset: 0;
-  overflow: hidden; contain: paint; pointer-events: none; user-select: none;
+  overflow: hidden;
+  color: #b7e5d7;
+  background-color: #12363e;
+  background-image: linear-gradient(90deg, #a4ead614 1px, transparent 1px),
+    linear-gradient(#a4ead614 1px, transparent 1px),
+    linear-gradient(90deg, #a4ead60b 1px, transparent 1px),
+    linear-gradient(#a4ead60b 1px, transparent 1px),
+    radial-gradient(ellipse at 42% 43%, #24575a, #10353d 60%, #0c202a);
+  background-size: 4.5rem 4.5rem,4.5rem 4.5rem, .9rem .9rem,.9rem .9rem,100% 100%;
+  background-position: center;
 }
-.hm-pass[hidden],.hm-silhouette[hidden] { display: none }
-.hm-pass[data-kind="contour"],.hm-pass[data-kind="three"] {
-  --hm-stroke: #224751; --hm-light: #ddfffa; --hm-hot: #71ded7;
-  inset: 1.75rem 0 3.65rem;
+.hm-pass[hidden],.hm-front[hidden],.hm-controls[hidden] {display:none!important}
+.hm-blueprint {
+  display:block;position:absolute;inset:0;width:100%;height:100%;
+  max-width:none;object-fit:contain;transform:rotate(27deg) scale(1.08);
 }
-body[data-holiday="on"] .hm-pass { --hm-stroke: #264961; --hm-light: #e8ffff; --hm-hot: #82e5fc }
-.hm-silhouette,.hm-carriage,.hm-shuttle { position: absolute; inset: 0 }
-.hm-silhouette {
-  mask: var(--hm-shape) center / contain no-repeat;
-  transform: rotate(27deg) scale(1.08);
+.hm-register {
+  position:absolute;inset:6%;opacity:.64;
+  background: linear-gradient(#a2d8ca,#a2d8ca) left top/1.1rem 1px,
+    linear-gradient(#a2d8ca,#a2d8ca) left top/1px 1.1rem,
+    linear-gradient(#a2d8ca,#a2d8ca) right top/1.1rem 1px,
+    linear-gradient(#a2d8ca,#a2d8ca) right top/1px 1.1rem,
+    linear-gradient(#a2d8ca,#a2d8ca) left bottom/1.1rem 1px,
+    linear-gradient(#a2d8ca,#a2d8ca) left bottom/1px 1.1rem,
+    linear-gradient(#a2d8ca,#a2d8ca) right bottom/1.1rem 1px,
+    linear-gradient(#a2d8ca,#a2d8ca) right bottom/1px 1.1rem;
+  background-repeat:no-repeat;
 }
-.hm-trail {
-  position: absolute; inset: -50%; opacity: 0; transform: rotate(-27deg) scale(.926);
-  background: repeating-linear-gradient(0deg, transparent 0 3px, var(--hm-light) 3px 4px, transparent 4px 5px);
+.hm-register::before {
+  content:'';position:absolute;bottom:0;left:1.55rem;right:1.55rem;height:3px;
+  background:repeating-linear-gradient(90deg,#9cd8c8 0 1px,transparent 1px .66rem);opacity:.63
 }
-.hm-carriage { opacity: 0 }
-.hm-rail {
-  position: absolute; top: 0; left: 5%; right: 5%; height: 1px;
-  background: linear-gradient(90deg, transparent, var(--hm-stroke) 6%, var(--hm-light) 26% 74%, var(--hm-stroke) 94%, transparent);
-  box-shadow: 0 1px 2px #46301d50;
+.hm-source {
+  position:absolute;right:8%;top:7.8%;padding:.28rem .4rem;
+  color:#cce5d8;background:#14343ce8;font:500 .78rem/1.12 system-ui,sans-serif;
 }
-.hm-rail::before,.hm-rail::after {
-  content: ''; position: absolute; top: -3px; width: 7px; height: 7px;
-  border: 1px solid var(--hm-stroke); border-radius: 50%; background: var(--hm-light);
+.hm-front { --hm-glow:#ffc68b; z-index:4 }
+body[data-holiday='on'] .hm-front { --hm-glow:#94edf8 }
+.hm-front::before {
+  position:absolute;inset:0 auto 0 -2.05rem;width:4.1rem;content:'';
+  background:linear-gradient(90deg, transparent, color-mix(in srgb,var(--hm-glow) 8%,transparent) 20%,
+    color-mix(in srgb,var(--hm-glow) 45%,transparent) 46%, #fff8df 49.5% 50.5%,
+    color-mix(in srgb,var(--hm-glow) 65%,transparent) 52%,transparent 100%);
 }
-.hm-rail::before { left: 0 }.hm-rail::after { right: 0 }
-.hm-head {
-  position: absolute; top: 1px; width: clamp(24px, 2.3vw, 35px); aspect-ratio: 34/30;
-  transform: translate(-50%,-88%); filter: drop-shadow(0 2px 2px #31241d60);
+.hm-front::after {
+  content:'';position:absolute;top:0;bottom:0;left:0;width:2px;background:#fff9da;
+  box-shadow:0 0 6px 2px var(--hm-glow),0 0 24px 6px var(--hm-glow);
 }
-.hm-head svg { display: block; width: 100%; height: 100% }
-.hm-machine { fill: var(--hm-light); stroke: var(--hm-stroke); stroke-width: 1.6; stroke-linejoin: round }
-.hm-fins { fill: none; stroke: var(--hm-stroke); stroke-width: 1.7; stroke-linecap: round }
-.hm-head::after {
-  content: ''; position: absolute; bottom: 1%; left: calc(50% - 2px); width: 4px; height: 4px;
-  border-radius: 50%; background: var(--hm-light); box-shadow: 0 0 4px 2px var(--hm-hot);
+.hm-interactive {touch-action:pan-y pinch-zoom}
+.hm-controls {
+  display:flex;align-items:center;justify-content:space-between;gap:.7rem;min-height:3.05rem;
+  padding:0 clamp(.55rem,1.3vw,1.15rem);border-top:1px solid #485b59;
+  background:#132c30;color:#e1eee5;font:560 .86rem/1.15 system-ui,sans-serif;
 }
-@media (prefers-reduced-motion: reduce), print { .hm-pass { display: none !important } }
+.hm-scan {
+  display:inline-flex;align-items:center;gap:.5rem;min-width:0;min-height:2.75rem;
+  padding:.2rem .2rem .2rem 0;border:0;background:transparent;color:#ffe1b4;
+  font:inherit;font-size:.85rem;line-height:1.1;font-weight:650;cursor:pointer;
+}
+.hm-scan:hover {color:white}
+.hm-scan-icon {
+  display:inline-block;position:relative;width:1.1rem;height:1.1rem;flex:none;
+  background:linear-gradient(currentColor,currentColor) center/2px 100% no-repeat;
+}
+.hm-scan-icon::before,.hm-scan-icon::after {
+  position:absolute;content:'';inset:.16rem auto .16rem 0;width:.26rem;
+  border:solid currentColor;border-width:1.4px 0 1.4px 1.4px
+}
+.hm-scan-icon::after {left:auto;right:0;transform:rotate(180deg)}
+.hm-compare-group {display:flex;align-items:center;gap:.45rem;min-width:0}
+.hm-endpoint {font-size:.77rem;line-height:1;color:#c4d6cf}
+.hm-compare {
+  appearance:none;-webkit-appearance:none;display:block;width:clamp(3.2rem,7vw,6.8rem);
+  min-width:2.2rem;max-width:100%;min-height:2.75rem;padding:0;margin:0;
+  border:0;background:transparent;accent-color:#ffc78d;cursor:ew-resize;
+}
+.hm-compare::-webkit-slider-runnable-track {height:3px;border-radius:4px;background:linear-gradient(90deg,#81c5b9,#f2c397)}
+.hm-compare::-moz-range-track {height:3px;border-radius:4px;background:linear-gradient(90deg,#81c5b9,#f2c397)}
+.hm-compare::-webkit-slider-thumb {appearance:none;-webkit-appearance:none;width:15px;height:15px;margin-top:-6px;background:#ffe4c1;border:2px solid #203836;border-radius:50%;box-shadow:0 0 0 1px #e6ceac}
+.hm-compare::-moz-range-thumb {width:12px;height:12px;background:#ffe4c1;border:2px solid #203836;border-radius:50%;box-shadow:0 0 0 1px #e6ceac}
+.hm-controls :is(button,input):focus-visible {outline:2px solid #a7f2e7;outline-offset:1px;border-radius:3px}
+body[data-holiday='on'] .hm-controls {background:#132935;border-color:#41606e}
+body[data-holiday='on'] .hm-scan {color:#b4f1f8}
+@media (max-width:25rem) {
+  .hm-controls{gap:.4rem;padding-inline:.55rem}
+  .hm-compare-group{gap:.3rem}
+  .hm-scan{gap:.33rem;font-size:.81rem}
+}
+@media (prefers-reduced-motion:reduce) { .hm-front::before{display:none} }
+@media print { .hm-pass,.hm-front,.hm-controls {display:none!important} }

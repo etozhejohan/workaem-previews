@@ -61,6 +61,17 @@ button.sc-image { cursor:zoom-in }
 .sc-viewer-stage { position:relative; isolation:isolate; overflow:hidden; width:100%; height:clamp(8rem,54dvh,32rem); background:#101a20 }
 .sc-viewer-stage > :is(.sc-asset,.sc-placeholder) { position:absolute; inset:0; width:100%; height:100%; min-width:0; min-height:0; max-width:100%; max-height:100% }
 .sc-viewer-stage .sc-asset { object-fit:contain }
+.sc-photo-flight:popover-open {
+  position:fixed; inset:0; margin:0; padding:0; border:0; width:100%; height:100%; max-width:none; max-height:none;
+  pointer-events:none; user-select:none; background:transparent;
+}
+.sc-photo-flight > span { position:absolute; pointer-events:none; transform-origin:0 0; background-size:100% 100%; background-repeat:no-repeat }
+.sc-photo-flight::backdrop { pointer-events:none; background:none }
+.sc-outgoing-frame,.sc-preview-pending { position:absolute; pointer-events:none; background-repeat:no-repeat; background-position:center }
+.sc-outgoing-frame { background-size:100% 100% }
+.sc-preview-pending { inset:0; background-size:contain }
+.sc-image-loading::after { content:'Загрузка фотографии…'; position:absolute; bottom:.6rem; left:.6rem; padding:.24rem .46rem; border-radius:.23rem; background:#192626df; color:#fff; font:500 .78rem/1.3 var(--sans,Arial,sans-serif); pointer-events:none }
+[data-studio-motion] .sc-dialog[open] .sc-viewer-stage[data-showcase-motion] > img { animation:none }
 .sc-viewer-stage[data-presentation="sand"] { background:radial-gradient(ellipse at 42% 26%,#ecdfca,#d9c8aa) }
 .sc-viewer-stage[data-presentation="sand"] .sc-asset { width:min(85%,31.5rem); height:72%; margin:auto; filter:drop-shadow(0 3px 4px #50433124) }
 .sc-frame-controls:not([hidden]) { display:flex; flex-wrap:wrap; gap:.3rem; padding:.55rem 1.15rem; border-bottom:1px solid #d6d9ce; background:#f3f3ec }

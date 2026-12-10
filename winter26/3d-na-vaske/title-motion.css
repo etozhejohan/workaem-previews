@@ -1,0 +1,82 @@
+/* Each visible glyph is painted by the original text node. The line pattern and extrusion
+   use text clipping and shadows, so the owner's own line breaks and wording stay intact. */
+@keyframes studio-title-lead {
+  from { opacity: .73; transform: translate(-.045em,.115em); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes studio-title-settle {
+  0% { opacity: .83; transform: translate(.045em,.14em); }
+  57% { opacity: 1; transform: translate(0,-.013em); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes studio-title-layers {
+  from {
+    background-size: 100% 6%, 100% 100%;
+    text-shadow: -.012em .015em 0 var(--print-edge), -.032em .046em 0 var(--print-middle), -.055em .083em 0 var(--print-last);
+  }
+  53% { background-size: 100% 52%, 100% 100%; }
+  to { background-size: 100% 100%, 100% 100%; text-shadow: 0 0 transparent; }
+}
+@keyframes studio-button-stack {
+  0% { translate: 0 .06rem; }
+  45% { translate: 0 -.19rem; }
+  100% { translate: 0 0; }
+}
+@keyframes studio-button-edge {
+  0% { transform: scaleX(0); opacity: .85; }
+  75% { opacity: .85; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+@keyframes studio-link-trace {
+  0% { transform: scaleX(.24); }
+  100% { transform: scaleX(1); }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .hero[data-title-enter] #hero-title-main {
+    animation: studio-title-lead .54s cubic-bezier(.15,.83,.26,1) both;
+  }
+  .hero[data-title-enter] #hero-accent {
+    animation: studio-title-settle 1.01s .08s cubic-bezier(.13,.75,.22,1) both;
+  }
+  @supports ((background-clip: text) or (-webkit-background-clip: text)) {
+    .hero[data-title-enter] #hero-accent {
+      --print-edge: #d7783f99;
+      --print-middle: #d079434d;
+      --print-last: #b968392b;
+      --print-line: #f58349;
+      background-image: linear-gradient(var(--accent),var(--accent)),
+        repeating-linear-gradient(0deg,var(--accent) 0 1.4px,var(--print-line) 1.4px 2.7px,transparent 2.7px 4.2px);
+      background-repeat: no-repeat;
+      background-position: left bottom;
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: studio-title-settle 1.01s .08s cubic-bezier(.13,.75,.22,1) both,
+        studio-title-layers .82s .12s steps(11,end) both;
+    }
+    body[data-holiday='on'] .hero[data-title-enter] #hero-accent {
+      --print-edge: #edac7299; --print-middle: #fcce884a; --print-last: #c88d6133; --print-line: #ffe2af;
+    }
+  }
+  .hero[data-title-motion] .hero-actions .button-dark {
+    position: relative; isolation: isolate; overflow: hidden;
+  }
+  .hero[data-title-motion] .hero-actions .button-dark:hover,
+  .hero[data-title-motion] .hero-actions .button-dark:active { transform: none; }
+  .hero[data-title-motion] .hero-actions .button-dark::before {
+    content: ''; pointer-events: none; position: absolute; inset: auto .8rem 2px;
+    height: 2px; opacity: 0; transform-origin: left center;
+    background: linear-gradient(90deg, transparent, var(--signal,#ef6023) 18%, currentColor 77%, transparent);
+  }
+  .hero[data-title-motion] .hero-actions .button-dark:is(:focus-visible,:active)::before { animation: studio-button-edge .46s ease-out; }
+  .hero[data-title-motion] .hero-actions .button-dark:is(:focus-visible,:active) .layer-icon::before { animation: studio-button-stack .43s ease-out; }
+  .hero[data-title-motion] .works-link:focus-visible::after { animation: studio-link-trace .31s ease-out; }
+}
+@media screen and (hover:hover) and (pointer:fine) and (prefers-reduced-motion: no-preference) {
+  .hero[data-title-motion] .hero-actions .button-dark:hover::before { animation: studio-button-edge .46s ease-out; }
+  .hero[data-title-motion] .hero-actions .button-dark:hover .layer-icon::before { animation: studio-button-stack .43s ease-out; }
+  .hero[data-title-motion] .works-link:hover::after { animation: studio-link-trace .31s ease-out; }
+}
+@media (forced-colors:active) {
+  .hero[data-title-enter] #hero-accent { background: none; -webkit-text-fill-color: currentColor; text-shadow: none; }
+}

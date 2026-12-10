@@ -83,6 +83,49 @@
   height: 100%;
 }
 .vcalc-screen canvas:focus-visible { outline-offset: -4px; }
+.vcalc-measure {
+  position: absolute;
+  z-index: 1;
+  inset: auto .8rem .65rem;
+  display: flex;
+  align-items: flex-end;
+  gap: .55rem;
+  color: #a7e7ff;
+  pointer-events: none;
+  animation: vcalc-measure-fade 1.6s ease both;
+}
+.vcalc-measure-rule {
+  position: relative;
+  flex: 1;
+  height: .45rem;
+  margin-bottom: .3rem;
+  border: solid currentColor;
+  border-width: 0 1px 1px;
+  background: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 9px) left bottom / 100% 3px no-repeat;
+  transform-origin: left center;
+  animation: vcalc-rule-grow .55s cubic-bezier(.15,.7,.25,1) both;
+}
+.vcalc-measure-readout {
+  display: grid;
+  max-width: 85%;
+  padding: .3rem .55rem;
+  border: 1px solid currentColor;
+  border-radius: .3rem;
+  background: #101f30ef;
+  font: .81rem/1.26 ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.vcalc-measure-readout small { font-size: .73rem; }
+.vcalc-measure-readout b { color: #f3fbff; }
+.vcalc-measure:not([hidden]) ~ .vcalc-gesture { opacity: 0; }
+body[data-holiday='on'] .vcalc-measure { color: #ffcc93; }
+@keyframes vcalc-measure-fade {
+  0%, 100% { opacity: 0; }
+  14%, 77% { opacity: 1; }
+}
+@keyframes vcalc-rule-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .vcalc-measure { display: none; } }
 .vcalc-chip, .vcalc-gesture {
   position: absolute;
   z-index: 1;

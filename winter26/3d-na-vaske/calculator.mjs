@@ -1,7 +1,7 @@
-import { analyzeModel, MODEL_FORMATS } from './model.mjs?v=9da8c801597291dc';
-import { defaultPricing, estimate } from './pricing.mjs?v=9da8c801597291dc';
-import { createViewer } from './viewer.mjs?v=9da8c801597291dc';
-import { defaultEditorial } from './editorial.mjs?v=9da8c801597291dc';
+import { analyzeModel, MODEL_FORMATS } from './model.mjs?v=81b8dfa321cd2d8c';
+import { defaultPricing, estimate } from './pricing.mjs?v=81b8dfa321cd2d8c';
+import { createViewer } from './viewer.mjs?v=81b8dfa321cd2d8c';
+import { defaultEditorial } from './editorial.mjs?v=81b8dfa321cd2d8c';
 
 const activeCalculators = new WeakMap();
 const numbers = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
@@ -113,6 +113,9 @@ export function mountCalculator(el, data = {}) {
   let reportUrl = '';
   let isExample = false;
   let fileError = false;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let measureTimer = 0;
+  let measureObserver;
   const host = document.createElement('div');
   host.className = 'vcalc';
   host.innerHTML = `
@@ -121,6 +124,9 @@ export function mountCalculator(el, data = {}) {
       <div class="vcalc-screen" data-c="drop">
         <span class="vcalc-chip" data-c="chip">Образец</span>
         <canvas data-c="canvas" aria-label="Трёхмерная модель детали"></canvas>
+        <div class="vcalc-measure" data-c="measure" aria-hidden="true" hidden>
+          <i class="vcalc-measure-rule"></i><span class="vcalc-measure-readout"><small>Ш × Г × В</small><b data-c="measurement"></b></span>
+        </div>
         <span class="vcalc-gesture" data-c="gesture">Поверните мышью, пальцем или стрелками</span>
         <span class="vcalc-drag-label" aria-hidden="true">Отпустите файл модели</span>
       </div>
@@ -310,8 +316,35 @@ export function mountCalculator(el, data = {}) {
     }
   }
 
+  function hideMeasurement() {
+    clearTimeout(measureTimer);
+    measureObserver?.disconnect();
+    measureObserver = undefined;
+    ui.measure.hidden = true;
+  }
+
+  function showMeasurement() {
+    if (reducedMotion.matches || document.hidden) return;
+    const rect = ui.drop.getBoundingClientRect();
+    if (rect.bottom <= 0 || rect.top >= window.innerHeight || !rect.width) return;
+    ui.measurement.textContent = ui.size.textContent;
+    ui.measure.hidden = false;
+    if ('IntersectionObserver' in window) {
+      measureObserver = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) hideMeasurement();
+      });
+      measureObserver.observe(ui.drop);
+    }
+    measureTimer = setTimeout(hideMeasurement, 1600);
+  }
+
+  listen(reducedMotion, 'change', () => { if (reducedMotion.matches) hideMeasurement(); });
+  listen(document, 'visibilitychange', () => { if (document.hidden) hideMeasurement(); });
+  listen(window, 'pagehide', hideMeasurement);
+
   function resetFile(name, example = false) {
     const version = ++generation;
+    hideMeasurement();
     reading?.abort();
     reading = null;
     viewerCleanup?.();
@@ -379,6 +412,7 @@ export function mountCalculator(el, data = {}) {
         ui.canvas.hidden = true;
       }
       ui.status.textContent = ui.canvas.hidden ? 'Предпросмотр недоступен в этом браузере. Размеры модели вычислены.' : '';
+      if (!example && !ui.canvas.hidden) showMeasurement();
       updatePrice();
     } catch (error) {
       if (version !== generation) return;
@@ -448,6 +482,7 @@ export function mountCalculator(el, data = {}) {
   });
   const cleanup = () => {
     generation++;
+    hideMeasurement();
     reading?.abort();
     aborter.abort();
     clearTimeout(copyFeedback);

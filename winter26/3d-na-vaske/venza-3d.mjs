@@ -2,24 +2,26 @@ const vertex = `
 attribute vec3 p,n,c;
 uniform vec4 turn;
 uniform vec2 size;
+uniform float pivot;
 varying vec3 N,C,P;
-varying float layerZ;
+varying vec2 clipAxes;
 vec3 camera(vec3 a) {
   vec3 b = vec3(turn.x*a.x + turn.y*a.z, a.y, -turn.y*a.x + turn.x*a.z);
   return vec3(b.x,turn.z*b.y-turn.w*b.z,turn.w*b.y+turn.z*b.z);
 }
 void main() {
-  vec3 v=camera(p);
+  vec3 v=camera(p-vec3(pivot,0.,0.));
   gl_Position=vec4(v.xy*size,-v.z*.45,1.);
-  N=camera(n); C=c; P=v; layerZ=p.z;
+  N=camera(n); C=c; P=v; clipAxes=p.xz;
 }`;
 const fragment = `
 precision mediump float;
 varying vec3 N,C,P;
-varying float layerZ;
-uniform vec2 cut;
+varying vec2 clipAxes;
+uniform vec3 cut;
 void main(){
-  if(cut.y>0. && layerZ>cut.x) discard;
+  float coord=cut.z>0. ? clipAxes.x : clipAxes.y;
+  if(cut.y>0. && coord>cut.x) discard;
   vec3 n=normalize(N);
   if(n.z<0.) n=-n;
   float key=max(dot(n,vec3(-.44,.63,.64)),0.);
@@ -34,8 +36,9 @@ void main(){
   vec3 lit=base*(.69+.52*key+.35*bounce)+vec3(.022,.031,.038)+key*.057+bounce*.026;
   vec3 paint=lit+vec3(.76,.81,.82)*(.29*soft+.25*strip+.11*rim+.14*panel);
   if(cut.y>0.) {
-    float edge=1.-smoothstep(0.,cut.y,cut.x-layerZ);
-    paint=mix(paint,mix(vec3(.94,.28,.035),vec3(1.,.87,.42),edge),edge);
+    float edge=1.-smoothstep(0.,cut.y,cut.x-coord);
+    vec3 highlight=cut.z>0. ? mix(vec3(.02,.58,.55),vec3(.62,1.,.86),edge) : mix(vec3(.94,.28,.035),vec3(1.,.87,.42),edge);
+    paint=mix(paint,highlight,edge);
   }
   gl_FragColor=vec4(paint,1.);
 }`;
@@ -66,8 +69,9 @@ function makeGPU(gl, mesh) {
   const camera = gl.getUniformLocation(program, 'turn'),
     zoom = gl.getUniformLocation(program, 'size');
   const cut = gl.getUniformLocation(program, 'cut');
+  const pivot = gl.getUniformLocation(program, 'pivot');
   return {
-    draw(w, h, k, angles, ceiling, band) {
+    draw(w, h, k, angles, ceiling, band, crossSection, centerX) {
       gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
       gl.useProgram(program);
       for (const {
@@ -80,7 +84,8 @@ function makeGPU(gl, mesh) {
       }
       gl.uniform4fv(camera, angles);
       gl.uniform2f(zoom, 2 * k / w, 2 * k / h);
-      gl.uniform2f(cut, ceiling ?? 0, ceiling === null ? 0 : band);
+      gl.uniform1f(pivot,centerX);
+      gl.uniform3f(cut, ceiling ?? 0, ceiling === null ? 0 : band, crossSection ? 1 : 0);
       gl.enable(gl.DEPTH_TEST);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -135,9 +140,10 @@ function make2D(ctx, mesh) {
     ctx.stroke();
   }
   return {
-    draw(w, h, k, [cy, sy, cp, sp], ceiling, band) {
+    draw(w, h, k, [cy, sy, cp, sp], ceiling, band, crossSection, centerX) {
       ctx.setTransform(ctx.canvas.width / w, 0, 0, ctx.canvas.height / h, 0, 0);
       ctx.clearRect(0, 0, w, h);
+      ctx.translate(-centerX*cy*k,centerX*sp*sy*k);
       for (let i = 0; i < pts.length; i += 3) rotate(mesh.positions, cy, sy, cp, sp, pts, i);
       for (let t = 0; t < n; t++) {
         const i = t * 9;
@@ -148,9 +154,8 @@ function make2D(ctx, mesh) {
       ctx.lineWidth = .45;
       for (const t of order) {
         const i = t * 9;
-        const z0 = mesh.positions[i + 2],
-          z1 = mesh.positions[i + 5],
-          z2 = mesh.positions[i + 8];
+        const axis = crossSection ? i : i + 2;
+        const z0 = mesh.positions[axis], z1 = mesh.positions[axis+3], z2 = mesh.positions[axis+6];
         if (ceiling !== null && Math.min(z0, z1, z2) > ceiling) continue;
         const nx = mesh.normals[i] + mesh.normals[i + 3] + mesh.normals[i + 6],
           ny = mesh.normals[i + 1] + mesh.normals[i + 4] + mesh.normals[i + 7],
@@ -166,8 +171,8 @@ function make2D(ctx, mesh) {
         const soft = Math.pow(Math.max(0, -.38 * 2 * front * x + .55 * 2 * front * y + .72 * (2 * front * front - 1)), 12.);
         const rx = 2 * front * x,
           ry = 2 * front * y,
-          band = (ry + .28 * rx + .49 - .18 * pts[i]) / .21;
-        const panel = Math.exp(-band * band) * Math.min(1, Math.max(0, (rx + .98) / .45)) * Math.min(1, Math.max(0, (.86 - rx) / .6));
+          reflectionBand = (ry + .28 * rx + .49 - .18 * pts[i]) / .21;
+        const panel = Math.exp(-reflectionBand * reflectionBand) * Math.min(1, Math.max(0, (rx + .98) / .45)) * Math.min(1, Math.max(0, (.86 - rx) / .6));
         const base = .68 * (.69 + .52 * key + .35 * fill),
           light = .031 + .057 * key + .026 * fill + .24 * soft + .10 * (1 - front) ** 2 + .12 * panel;
         const channel = j => Math.min(255, Math.round(255 * (light + base * Math.max(.075, mesh.colors[i + j]))));
@@ -178,8 +183,8 @@ function make2D(ctx, mesh) {
           paintPoly(visible, w, h, k, color);
           if (visible.length) {
             const warm = clipped(visible, ceiling - band, false);
-            paintPoly(warm, w, h, k, '#ef842e');
-            if (warm.length) paintPoly(clipped(warm, ceiling - band * .38, false), w, h, k, '#ffcb71');
+            paintPoly(warm, w, h, k, crossSection ? '#26a79a' : '#ef842e');
+            if (warm.length) paintPoly(clipped(warm, ceiling - band * .38, false), w, h, k, crossSection ? '#a5f8dd' : '#ffcb71');
           }
           continue;
         }
@@ -197,10 +202,88 @@ function make2D(ctx, mesh) {
     destroy() {}
   };
 }
+// A plane intersects a triangle in a line segment. Link those segments in
+// model-space YZ so the cut face keeps its shape when the viewer rotates it.
+function contoursAtX(points, plane) {
+  const nodes = new Map();
+  const edges = [];
+  function node(y,z) {
+    const key = Math.round(y * 1e5) + ',' + Math.round(z * 1e5);
+    if (!nodes.has(key)) nodes.set(key,{y,z,edges:[]});
+    return nodes.get(key);
+  }
+  for (let i=0; i<points.length; i+=9) {
+    const intersections = [];
+    for (let j=0; j<3; j++) {
+      const a=i+3*j, b=i+3*((j+1)%3);
+      if ((points[a] < plane) === (points[b] < plane)) continue;
+      const t=(plane-points[a])/(points[b]-points[a]);
+      intersections.push(node(
+        points[a+1]+t*(points[b+1]-points[a+1]),
+        points[a+2]+t*(points[b+2]-points[a+2])
+      ));
+    }
+    const [a,b]=intersections;
+    if (!a || !b || a===b) continue;
+    const edge={a,b,used:false};
+    a.edges.push(edge); b.edges.push(edge); edges.push(edge);
+  }
+  const contours=[];
+  for (const first of edges) {
+    if (first.used) continue;
+    const path=[first.a];
+    let edge=first, current=first.a;
+    while (edge) {
+      edge.used=true;
+      current=edge.a===current ? edge.b : edge.a;
+      path.push(current);
+      if (current===path[0]) break;
+      edge=current.edges.find(item=>!item.used);
+    }
+    contours.push(path);
+  }
+  return contours;
+}
+
+function drawSectionPlane(ctx,w,h,scale,[cy,sy,cp,sp],cut,extents,contours) {
+  const project=(y,z)=>[w/2+scale*(cy*cut+sy*z),h/2-scale*(cp*y-sp*(-sy*cut+cy*z))];
+  const y=extents[1]+.065, z=extents[2]+.09;
+  ctx.setTransform(ctx.canvas.width/w,0,0,ctx.canvas.height/h,0,0);
+  ctx.clearRect(0,0,w,h);
+  ctx.beginPath();
+  ctx.moveTo(...project(-y,-z)); ctx.lineTo(...project(y,-z));
+  ctx.lineTo(...project(y,z)); ctx.lineTo(...project(-y,z)); ctx.closePath();
+  ctx.fillStyle='rgba(35,151,143,.10)'; ctx.fill();
+  ctx.strokeStyle='rgba(13,102,100,.72)';ctx.lineWidth=1;ctx.stroke();
+  ctx.beginPath();
+  for(let i=1;i<5;i++){
+    const f=i/5, row=y*(2*f-1), column=z*(2*f-1);
+    ctx.moveTo(...project(row,-z));ctx.lineTo(...project(row,z));
+    ctx.moveTo(...project(-y,column));ctx.lineTo(...project(y,column));
+  }
+  ctx.strokeStyle='rgba(18,122,120,.21)';ctx.lineWidth=.7;ctx.stroke();
+  if (-sy*cp<=.01) return; // The retained half obscures the cut face from this side.
+  const cap=new Path2D(), outline=new Path2D();
+  for(const path of contours){
+    const closed=path.length>3 && path[0]===path[path.length-1];
+    const sub=new Path2D();
+    sub.moveTo(...project(path[0].y,path[0].z));
+    for(let i=1;i<path.length;i++)sub.lineTo(...project(path[i].y,path[i].z));
+    if(closed){sub.closePath();cap.addPath(sub);}
+    outline.addPath(sub);
+  }
+  ctx.fillStyle='#21958a';ctx.fill(cap,'evenodd');
+  ctx.save();ctx.clip(cap,'evenodd');ctx.beginPath();
+  for(let x=-h;x<w;x+=6){ctx.moveTo(x,0);ctx.lineTo(x+h,h);}
+  ctx.strokeStyle='#9ce1c3';ctx.lineWidth=1.1;ctx.stroke();ctx.restore();
+  ctx.strokeStyle='#baf5dc';ctx.lineWidth=1.1;ctx.stroke(outline);
+}
+
 const views = {
   front: [-.24, .28],
   back: [Math.PI - .24, -.33],
-  home: [-.48, .45]
+  home: [-.48, .45],
+  section: [-2.28,-.34]
 };
 export function mountVenza3D(host, mesh) {
   if (!mesh?.positions?.length || mesh.positions.length % 9 || mesh.colors?.length !== mesh.positions.length || mesh.normals?.length !== mesh.positions.length) throw new Error('Нет геометрии реконструкции.');
@@ -222,15 +305,44 @@ export function mountVenza3D(host, mesh) {
   printButton.setAttribute('aria-pressed', 'false');
   const toolbar = wrap.querySelector('.v3d-toolbar');
   toolbar.querySelector('.v3d-controls').after(printButton);
+  const top = document.createElement('div');
+  top.className='v3d-topline';
+  const title=wrap.querySelector('.v3d-title');
+  title.before(top);
+  const sectionButton=document.createElement('button');
+  sectionButton.type='button';
+  sectionButton.className='v3d-section-toggle';
+  sectionButton.textContent='Разрез';
+  sectionButton.setAttribute('aria-pressed','false');
+  top.append(title,sectionButton);
+
+  const sectionControl=document.createElement('label');
+  sectionControl.className='v3d-section-control';
+  const slider=document.createElement('input');
+  slider.type='range'; slider.min='2'; slider.max='98'; slider.step='1'; slider.value='59';
+  slider.setAttribute('aria-label','Положение поперечного разреза вдоль детали');
+  const reading=document.createElement('span');
+  reading.className='v3d-reading';
+  reading.setAttribute('aria-hidden','true');
+  sectionControl.append('Сечение',slider,reading);
+  sectionControl.hidden=true;
+  toolbar.prepend(sectionControl);
+  const planeCanvas=document.createElement('canvas');
+  planeCanvas.className='v3d-plane';planeCanvas.hidden=true;
+  planeCanvas.setAttribute('aria-hidden','true');
+  surface.append(planeCanvas);
+  const planeContext=planeCanvas.getContext('2d');
   const hint = wrap.querySelector('.v3d-help');
   hint.setAttribute('role', 'status');
   const defaultHint = hint.textContent;
   const axisExtents = [0, 0, 0];
+  let minX=Infinity,maxX=-Infinity;
   let minBuildHeight = Infinity,
     maxBuildHeight = -Infinity;
   for (let i = 0; i < mesh.positions.length; i++) {
     const value = mesh.positions[i];
     axisExtents[i % 3] = Math.max(axisExtents[i % 3], Math.abs(value));
+    if(i%3===0){minX=Math.min(minX,value);maxX=Math.max(maxX,value);}
     if (i % 3 === 2) {
       minBuildHeight = Math.min(minBuildHeight, value);
       maxBuildHeight = Math.max(maxBuildHeight, value);
@@ -253,6 +365,34 @@ export function mountVenza3D(host, mesh) {
   let cameraMove = null;
   let introPending = !reduced.matches;
   let printing = null;
+  let sectionOn=false,planePosition=null,contours=[];
+  function updateSectionControl(){
+    const position=Number(slider.value);
+    reading.textContent=position+' %';
+    slider.setAttribute('aria-valuetext',position+' процентов длины детали');
+    requestDraw();
+  }
+  function setSection(on) {
+    if(sectionOn===on)return;
+    sectionOn=on;
+    sectionButton.setAttribute('aria-pressed',String(on));
+    wrap.toggleAttribute('data-sectioning',on);
+    sectionControl.hidden=!on;
+    planeCanvas.hidden=!on;
+    hint.hidden=on;
+    if(on) {
+      stopPrint();
+      selectView('section');
+      updateSectionControl();
+    } else {
+      planePosition=null;
+      contours=[];
+      hint.textContent=defaultHint;
+      requestDraw();
+    }
+  }
+  sectionButton.addEventListener('click',()=>setSection(!sectionOn),options);
+  slider.addEventListener('input',updateSectionControl,options);
   function stopPrint() {
     if (!printing) return;
     printing = null;
@@ -264,6 +404,7 @@ export function mountVenza3D(host, mesh) {
     if (printing) {
       stopPrint();
     } else {
+      setSection(false);
       introPending = false;
       cameraMove = null;
       printing = {
@@ -337,23 +478,44 @@ export function mountVenza3D(host, mesh) {
       sy = Math.sin(yaw),
       cp = Math.cos(pitch),
       sp = Math.sin(pitch);
-    const [x, y, z] = axisExtents;
-    const extX = Math.abs(cy) * x + Math.abs(sy) * z;
-    const extY = Math.abs(cp) * y + Math.abs(sp) * (Math.abs(sy) * x + Math.abs(cy) * z);
-    const k = Math.min(w * .415, h * .85, w * .455 / (extX || 1), h * .46 / (extY || 1));
     let ceiling = null;
+    let rimWidth=Math.max((maxBuildHeight-minBuildHeight)*.042,.002);
     if (printing) {
       const progress = printing.still ? .60 : Math.min(1, (now - printing.start) / 2400);
       if (progress >= 1) stopPrint();
       else ceiling = minBuildHeight + (maxBuildHeight - minBuildHeight) * progress;
     }
-    renderer.draw(w, h, k, [cy, sy, cp, sp], ceiling, Math.max((maxBuildHeight - minBuildHeight) * .042, .002));
+    if(sectionOn){
+      ceiling=minX+(maxX-minX)*Number(slider.value)/100;
+      rimWidth=(maxX-minX)*.009;
+    }
+    // Frame the visible half and the translucent section plane together.
+    const centerX=sectionOn ? (minX+ceiling)/2 : 0;
+    const x=sectionOn ? (ceiling-minX)/2 : axisExtents[0];
+    const y=axisExtents[1]+(sectionOn ? .065 : 0);
+    const z=axisExtents[2]+(sectionOn ? .09 : 0);
+    const extX = Math.abs(cy)*x + Math.abs(sy)*z;
+    const extY = Math.abs(cp)*y + Math.abs(sp)*(Math.abs(sy)*x+Math.abs(cy)*z);
+    const k = Math.min(w*(sectionOn ? .61 : .415), h*(sectionOn ? 1.15 : .85),
+      w*.455/(extX || 1), h*.46/(extY || 1));
+    const angles=[cy,sy,cp,sp];
+    renderer.draw(w,h,k,angles,ceiling,rimWidth,sectionOn,centerX);
+    if(sectionOn && planeContext){
+      if(planeCanvas.width!==pw)planeCanvas.width=pw;
+      if(planeCanvas.height!==ph)planeCanvas.height=ph;
+      if(planePosition!==ceiling){
+        contours=contoursAtX(mesh.positions,ceiling);
+        planePosition=ceiling;
+      }
+      drawSectionPlane(planeContext,w,h,k,angles,ceiling-centerX,axisExtents,contours);
+    }
     if (cameraMove || printing && !printing.still) requestDraw();
   }
   function selectView(name) {
     introPending = false;
     cameraMove = null;
     if (name) stopPrint();
+    if (name==='home') setSection(false);
     if (views[name]) {
       const [toYaw, toPitch] = views[name];
       const delta = Math.atan2(Math.sin(toYaw - yaw), Math.cos(toYaw - yaw));
@@ -469,6 +631,7 @@ export function mountVenza3D(host, mesh) {
   return {
     setActive(value) {
       active = !!value;
+      if(!active)setSection(false);
       updateVisibility();
     },
     destroy() {

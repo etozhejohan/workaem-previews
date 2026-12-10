@@ -1,4 +1,4 @@
-import { addPolygon } from './model-polygon.mjs?v=9da8c801597291dc';
+import { addPolygon } from './model-polygon.mjs?v=81b8dfa321cd2d8c';
 
 const MiB = 1024 ** 2;
 export const MODEL_FORMATS = Object.freeze({
@@ -464,7 +464,7 @@ function analyzeTriangleMesh(buffer, extension) {
   if (extension === 'stl' && count && end <= view.byteLength) {
     checkBinaryFooter(buffer, end);
     if (count > MAX_TRIANGLES) {
-      return import('./model-dense-stl.mjs?v=9da8c801597291dc').then(({analyzeDenseBinaryStl}) =>
+      return import('./model-dense-stl.mjs?v=81b8dfa321cd2d8c').then(({analyzeDenseBinaryStl}) =>
         analyzeDenseBinaryStl(buffer, end));
     }
     for (let face = 0; face < count; face++) {
@@ -497,10 +497,10 @@ export function analyzeBuffer(buffer, extension, {signal} = {}) {
 async function analyzeContainer(buffer, extension, signal) {
   const mesh = new Mesh();
   if (extension === '3mf') {
-    const {parse3mf} = await import('./model-3mf.mjs?v=9da8c801597291dc');
+    const {parse3mf} = await import('./model-3mf.mjs?v=81b8dfa321cd2d8c');
     await parse3mf(buffer, mesh);
   } else {
-    const {parseStep} = await import('./model-step.mjs?v=9da8c801597291dc');
+    const {parseStep} = await import('./model-step.mjs?v=81b8dfa321cd2d8c');
     await parseStep(buffer, mesh, {signal});
   }
   signal?.throwIfAborted();
@@ -516,7 +516,7 @@ async function runWorker(buffer, extension, signal) {
   try {
     try {
       // Served beside this module, including under /<repository>/ on GitHub Pages.
-      worker = new Worker(new URL('./model-worker.mjs?v=9da8c801597291dc', import.meta.url), {type:'module'});
+      worker = new Worker(new URL('./model-worker.mjs?v=81b8dfa321cd2d8c', import.meta.url), {type:'module'});
     } catch { throw new WorkerUnavailable(); }
     return await new Promise((resolve, reject) => {
       onAbort = () => reject(signal.reason);
