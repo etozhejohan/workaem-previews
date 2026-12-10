@@ -180,3 +180,15 @@ footer{border-top:1px solid var(--line);padding-block:28px 36px}
   html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}
   #snow i{top:var(--y);opacity:.7}.pill:hover,.work-pic:hover img{transform:none}
 }
+
+@media (max-width: 760px) {
+  .hero .visual {
+    width: min(100%, 480px);
+    margin-inline: auto;
+  }
+
+  .hero .hero-frame {
+    height: auto;
+    aspect-ratio: 1 / 1.12;
+  }
+}
