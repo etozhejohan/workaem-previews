@@ -3,8 +3,8 @@
   isolation: isolate;
   overflow: hidden;
   background:
-    radial-gradient(ellipse at 68% 47%, #56291d 0%, #33231f 25%, transparent 58%),
-    linear-gradient(118deg, #171819 15%, #242222 68%, #171819);
+    radial-gradient(ellipse at 52% 43%, #503026 0%, #322421 31%, transparent 67%),
+    linear-gradient(176deg, #171819 16%, #232124 74%, #191a1c 100%);
 }
 .ak-flight canvas {
   position: absolute;
@@ -15,5 +15,5 @@
   pointer-events: none;
 }
 :root[data-season="winter"] .ak-flight {
-  background: radial-gradient(ellipse at 68% 47%, #214248, #1d292d 40%, #14191d 82%);
+  background: radial-gradient(ellipse at 52% 43%, #29494b, #1d2c30 40%, #14191d 84%);
 }

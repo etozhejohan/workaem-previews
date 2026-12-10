@@ -1,4 +1,4 @@
-import { initFlightStage } from './flight-stage.js';
+import { initFlightStage } from './flight-stage.js?v=flip3';
 import { heroVideoUrl } from '../store.js?v=flight2';
 
 const motionKey = 'akrokindery:motion';
@@ -124,6 +124,10 @@ export function initHeroMotion(stage) {
   reduced.addEventListener('change',syncMotion);
   syncMotion();
   controls.hidden = false;
+  if (new URLSearchParams(location.search).get('scene') === 'flight') {
+    userSelected = true;
+    showScene('flight');
+  }
   return function setHeroMedia(hero) {
     const nextURL = heroVideoUrl(hero.video);
     if (nextURL !== filmURL) {
