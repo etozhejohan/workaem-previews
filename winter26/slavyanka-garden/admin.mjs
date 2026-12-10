@@ -19,6 +19,7 @@ const sections = {
 const labels = {
   name: 'Имя', role: 'Подпись над заголовком', headline: 'Заголовок', accent: 'Выделенная строка заголовка',
   lead: 'Вступительный текст', heroImage: 'Обложка', heroAlt: 'Описание обложки для экранного диктора',
+  heroCaption: 'Подпись на обложке',
   aboutTitle: 'Заголовок раздела', aboutText: 'Об авторе', architectureTitle: 'Название архитектурного направления',
   architectureText: 'Описание архитектурного направления', architectureUrl: 'Ссылка на архитектурный проект',
   interiorTitle: 'Название направления интерьеров', interiorText: 'Описание направления интерьеров',

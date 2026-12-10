@@ -24,7 +24,7 @@ document.addEventListener('keydown', event => {
 });
 mountSeason(byId('season'));
 
-async function showContent(data) {
+async function showContent(data, previous) {
   const {profile, copy, contact} = data;
   for (const [id, value] of Object.entries({
     headline:profile.headline, accent:profile.accent, lead:profile.lead,
@@ -50,15 +50,17 @@ async function showContent(data) {
     byId('contact-action').hidden = true;
     byId('contact-action').removeAttribute('href');
   }
-  mountPractice(byId('practice'), data);
-  mountPortfolio(byId('projects'), data);
-  mountCalculator(byId('calculator'), data);
-  mountMedia(byId('journal'), data);
-  mountReviews(byId('reviews'), data);
-  mountLegal(byId('legal'), data);
+  const changed = (...keys) => !previous || keys.some(key =>
+    JSON.stringify(previous[key]) !== JSON.stringify(data[key]));
+  if (changed('profile')) mountPractice(byId('practice'), data);
+  if (changed('projects', 'copy')) mountPortfolio(byId('projects'), data);
+  if (changed('rates', 'contact', 'copy')) mountCalculator(byId('calculator'), data);
+  if (changed('media', 'copy')) mountMedia(byId('journal'), data);
+  if (changed('reviews', 'copy')) mountReviews(byId('reviews'), data);
+  if (changed('legal', 'contact')) mountLegal(byId('legal'), data);
 }
 // Render the local edition immediately while checking for a published revision.
 const seed = await fetch(new URL('./content.json', import.meta.url)).then(response => response.json());
 await showContent(seed);
 const latest = await readContent();
-if (JSON.stringify(latest) !== JSON.stringify(seed)) await showContent(latest);
+if (JSON.stringify(latest) !== JSON.stringify(seed)) await showContent(latest, seed);
