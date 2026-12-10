@@ -1,0 +1,76 @@
+.journal-wrap, .journal-reviews { padding-block: clamp(3.75rem, 8vw, 7.5rem); }
+.journal-head { display: flex; justify-content: space-between; align-items: end; gap: 1.5rem 4rem; margin-bottom: clamp(1.75rem, 4vw, 3.25rem); }
+.journal-head h2, .journal-caption h3, .journal-dialog-copy h3 { margin: 0; font-family: var(--serif, Georgia, serif); font-weight: 400; line-height: 1.11; text-wrap: balance; }
+.journal-head h2 { font-size: clamp(2.5rem, 5.2vw, 5.1rem); letter-spacing: -.055em; }
+.journal-head > p, .journal-caption p { margin: 0; font-family: var(--sans, sans-serif); font-size: 1rem; line-height: 1.65; }
+.journal-head > p { max-width: 29rem; }
+.journal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(1.8rem, 4vw, 4rem) clamp(1rem, 2.4vw, 2rem); }
+.journal-card { min-width: 0; margin: 0; }
+.journal-preview, .journal-placeholder > .journal-art { display: block; position: relative; width: 100%; aspect-ratio: 1.95; overflow: hidden; }
+.journal-preview { border: 0; margin: 0; padding: 0; background: #e4e6d9; cursor: pointer; }
+.journal-preview > img, .journal-preview > .journal-art { display: block; height: 100%; width: 100%; object-fit: cover; }
+.journal-preview > img { transition: transform .6s cubic-bezier(.2,.7,.2,1); }
+@media (hover:hover) { .journal-preview:hover > img { transform: scale(1.035); } }
+.journal-preview:focus-visible { outline: 3px solid #995739; outline-offset: 4px; }
+.journal-open-hint { position: absolute; bottom: .9rem; right: .9rem; border-radius: 2rem; background: #f7f5eb; padding: .5rem .85rem; color: #233b30; font: 500 .875rem/1.3 var(--sans, sans-serif); }
+.journal-caption { margin-top: 1rem; padding: .9rem 0 0; border-top: 1px solid currentColor; }
+.journal-type { display: block; margin-bottom: .45rem; font: 500 .78rem/1.4 var(--sans, sans-serif); text-transform: uppercase; letter-spacing: .12em; }
+.journal-caption h3 { font-size: clamp(1.6rem, 3vw, 2.65rem); letter-spacing: -.04em; }
+.journal-caption p { margin-top: .5rem; opacity: .8; }
+.journal-art { position: relative; overflow: hidden; isolation: isolate; }
+.journal-art--photo {
+  background-color: #bec4ae;
+  background-image: linear-gradient(90deg, #56675015 1px, transparent 1px), linear-gradient(#56675015 1px, transparent 1px), radial-gradient(ellipse at 30% 20%, #e1e2d4, transparent 75%);
+  background-size: 16px 16px, 16px 16px, 100% 100%;
+}
+.journal-plan { display: block; position: absolute; width: 74%; height: 132%; left: 18%; top: -17%; transform: rotate(-22deg); border: 1px solid #68736199; outline: 1px solid #77816b66; outline-offset: 6px; }
+.journal-plan::before, .journal-plan::after { content: ''; position: absolute; }
+.journal-plan::before { width: 65%; height: 45%; bottom: -7%; left: -9%; border: 1px solid #687361; border-radius: 0 85% 22% 0; box-shadow: 0 0 0 5px #cbd0bc, 0 0 0 6px #89957e; }
+.journal-plan::after { inset: -10% -30%; transform: rotate(-24deg); border-top: 1px dashed #737e6977; border-bottom: 1px dashed #737e6977; }
+.journal-plan-terrace { position: absolute; left: 10%; top: 10%; width: 24%; height: 39%; border: 4px double #546450; background: repeating-linear-gradient(90deg, #a4af96 0 1px, transparent 1px 5px); }
+.journal-plan-path { position: absolute; width: 20%; height: 140%; top: -15%; left: 58%; border-inline: 1px solid #66745eaa; transform: skew(-13deg); background: repeating-linear-gradient(0deg,#bac5af 0 1px,#e2e4d4 1px 13px); }
+.journal-tree { position: absolute; width: 23%; aspect-ratio: 1; border-radius: 48% 52% 43% 57%; background: repeating-radial-gradient(ellipse, transparent 0 7%, #73816a77 8% 8.6%, transparent 9% 12%), #adb99f; border: 1px solid #66745eaa; }
+.journal-tree::after { content: ''; position: absolute; width: 10%; height: 10%; top: 45%; left: 45%; border: 1px solid #6a775f; border-radius: 50%; }
+.journal-tree--0 { left: 33%; top: 22%; transform: rotate(17deg); }
+.journal-tree--1 { left: 1%; top: 56%; width: 18%; transform: rotate(40deg); }
+.journal-tree--2 { right: -14%; top: 42%; width: 31%; transform: rotate(65deg); }
+.journal-tree--3 { left: 36%; bottom: -13%; width: 32%; }
+.journal-art--video { background: linear-gradient(125deg,#142e29,#365245 64%,#56604a); }
+.journal-art--video::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(-51deg,transparent 0 3.5%,#0d251f36 4% 5%,transparent 5.8% 10%); }
+.journal-art--video::after { content: ''; position: absolute; inset: 0; background: linear-gradient(145deg,#172e2333,transparent 45%,#10291e8f); }
+.journal-sun { position: absolute; top: -15%; left: 40%; width: 47%; aspect-ratio: 1; border-radius: 50%; background: repeating-linear-gradient(0deg,#cebc84 0 1px,#d8ca97 1px 3px); opacity: .88; }
+.journal-fern { position: absolute; z-index: 1; width: 65%; height: 96%; bottom: -22%; left: 14%; transform: rotate(25deg); }
+.journal-fern::before { content: ''; position: absolute; left: 50%; height: 100%; width: 2px; background: #132d25; transform: rotate(3deg); }
+.journal-fern > i { position: absolute; left: calc(51% - var(--size)); width: calc(2 * var(--size)); height: 28%; bottom: var(--pos); }
+.journal-fern > i::before, .journal-fern > i::after { content: ''; position: absolute; top: 42%; width: 54%; height: 28%; background: #17362c; border-radius: 2% 100% 5% 95%; }
+.journal-fern > i::before { left: 0; transform: rotate(29deg); }
+.journal-fern > i::after { right: 0; transform: rotate(-35deg) scaleY(-1); }
+.journal-corners { position: absolute; inset: 10% 6%; z-index: 2; background: linear-gradient(#e0ddc4,#e0ddc4) left top/20px 1px,linear-gradient(#e0ddc4,#e0ddc4) left top/1px 20px,linear-gradient(#e0ddc4,#e0ddc4) right bottom/20px 1px,linear-gradient(#e0ddc4,#e0ddc4) right bottom/1px 20px; background-repeat: no-repeat; }
+.journal-dialog { position: fixed; inset: 0; margin: auto; width: min(94vw, 67rem); max-width: 94vw; max-height: 90dvh; padding: 0; overflow-y: auto; border: 1px solid #667269; background: #182b26; color: #f6f3eb; box-shadow: 0 2rem 7rem #101c1899; }
+.journal-dialog::backdrop { background: #101914e3; }
+.journal-dialog-bar, .journal-dialog-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem; font: 400 .9rem/1.5 var(--sans, sans-serif); }
+.journal-dialog button { min-height: 2.75rem; border: 1px solid #9fa99a; border-radius: 2rem; background: transparent; padding: .45rem .95rem; color: inherit; font: inherit; cursor: pointer; }
+.journal-dialog button:disabled { opacity: .4; cursor: default; }
+.journal-dialog button:focus-visible { outline: 3px solid #d5bd85; outline-offset: 2px; }
+.journal-stage { display: grid; place-items: center; background: #101b17; min-height: min(25vh, 12rem); }
+.journal-stage img, .journal-stage video { width: 100%; max-height: min(63dvh, 46rem); display: block; object-fit: contain; }
+.journal-stage .journal-error { padding: 1.5rem; }
+.journal-dialog-copy { min-width: 0; }
+.journal-dialog-copy h3 { font-size: clamp(1.4rem,3vw,2rem); }
+.journal-dialog-copy p { margin: .35rem 0 0; }
+.journal-navigation { display: flex; flex: 0 0 auto; gap: .4rem; }
+.journal-quotes { columns: 2; column-gap: clamp(1.3rem, 4vw, 4rem); }
+.journal-quote { break-inside: avoid; margin: 0 0 2rem; padding-top: 1.25rem; border-top: 1px solid currentColor; }
+.journal-quote blockquote { margin: 0; font: 400 clamp(1.35rem, 2.6vw, 2.2rem)/1.44 var(--serif, Georgia, serif); }
+.journal-quote figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1rem; margin-top: 1.1rem; font: 400 .9rem/1.5 var(--sans, sans-serif); }
+.journal-quote figcaption span { opacity: .8; }
+.journal-quote, .journal-caption, .journal-dialog-copy { overflow-wrap: anywhere; }
+@media(max-width: 640px) {
+  .journal-grid { grid-template-columns: 1fr; }
+  .journal-head { display: block; }
+  .journal-head > p { margin-top: 1rem; }
+  .journal-head h2 { letter-spacing: -.045em; }
+  .journal-dialog-foot { align-items: flex-start; flex-direction: column; }
+  .journal-quotes { columns: 1; }
+}
+@media(prefers-reduced-motion: reduce) { .journal-preview > img { transition: none; } }

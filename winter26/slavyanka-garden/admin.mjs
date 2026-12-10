@@ -1,0 +1,481 @@
+import { openEditor, login, logout, saveContent, uploadMedia, mediaUrl, isDemo } from './store.mjs';
+
+const byId = id => document.getElementById(id);
+const nav = byId('admin-nav');
+const editor = byId('editor');
+const loginPanel = byId('login-panel');
+const workspace = byId('workspace');
+const save = byId('save');
+const sections = {
+  profile: ['Главная', 'Имя, заголовок и фотография на первом экране.'],
+  practice: ['О практике', 'Представление автора и направления проектирования.'],
+  projects: ['Проекты', 'Добавьте описание, виды проекта и ссылку на его публикацию. Первый кадр станет обложкой.'],
+  rates: ['Калькулятор', 'Задайте состав пакетов, цену за сотку и минимальную стоимость. Укажите период действия цен.'],
+  media: ['Фото и видео', 'Подберите материалы для галереи и подпишите, что происходит в кадре.'],
+  reviews: ['Отзывы', 'Публикуйте отзывы, для размещения которых получили разрешение автора.'],
+  contact: ['Контакты', 'Укажите, куда посетителю написать по поводу проекта.'],
+  legal: ['Реквизиты и политика', 'Заполните сведения действительного владельца сайта и исполнителя услуг.'],
+};
+const labels = {
+  name: 'Имя', role: 'Подпись над заголовком', headline: 'Заголовок', accent: 'Выделенная строка заголовка',
+  lead: 'Вступительный текст', heroImage: 'Обложка', heroAlt: 'Описание обложки для экранного диктора',
+  aboutTitle: 'Заголовок раздела', aboutText: 'Об авторе', architectureTitle: 'Название архитектурного направления',
+  architectureText: 'Описание архитектурного направления', architectureUrl: 'Ссылка на архитектурный проект',
+  interiorTitle: 'Название направления интерьеров', interiorText: 'Описание направления интерьеров',
+  interiorUrl: 'Ссылка на проект интерьера', landscapeTitle: 'Название ландшафтного направления',
+  landscapeText: 'Описание ландшафтного направления', landscapeUrl: 'Ссылка на ландшафтный проект',
+  projectsTitle: 'Заголовок портфолио', projectsIntro: 'Вступление',
+  calculatorTitle: 'Заголовок калькулятора', calculatorIntro: 'Описание калькулятора', calculatorPeriod: 'Период действия цен',
+  mediaTitle: 'Заголовок галереи', mediaIntro: 'Описание галереи', reviewsTitle: 'Заголовок отзывов',
+  contactTitle: 'Заголовок раздела', contactIntro: 'Приглашение к общению', telegram: 'Ссылка на Telegram',
+  operator: 'ФИО или наименование исполнителя', status: 'Статус исполнителя', inn: 'ИНН',
+  registration: 'ОГРН или ОГРНИП', authority: 'Регистрирующий орган', address: 'Адрес исполнителя',
+  email: 'Электронная почта', hours: 'Часы работы', policy: 'Политика обработки персональных данных',
+  siteOwner: 'Владелец сайта', siteAddress: 'Адрес владельца сайта', siteEmail: 'Почта владельца сайта',
+  title: 'Название', location: 'Место', description: 'Описание', source: 'Ссылка на исходную публикацию',
+  caption: 'Подпись', alt: 'Описание изображения', rate: 'Цена за сотку, ₽', minimum: 'Минимальная стоимость, ₽',
+  src: 'Файл', poster: 'Обложка видео', text: 'Текст отзыва', project: 'Название проекта',
+};
+const practiceKey = key => /^(about|landscape|architecture|interior)/u.test(key);
+const copySection = key => {
+  for (const [prefix, tab] of [['projects','projects'], ['calculator','rates'], ['media','media'], ['reviews','reviews'], ['contact','contact']]) {
+    if (key.startsWith(prefix)) return tab;
+  }
+  return 'profile';
+};
+const numeric = new Set(['rate', 'minimum']);
+const objectIds = new WeakMap();
+let sequence = 0;
+let draft, revision, dirty = false, busy = false, conflict = false;
+let current = Object.hasOwn(sections, location.hash.slice(1)) ? location.hash.slice(1) : 'profile';
+let statusTimer;
+
+function node(tag, className = '', value = '') {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (value) element.textContent = value;
+  return element;
+}
+function button(text, cls, action) {
+  const control = node('button', cls, text);
+  control.type = 'button';
+  control.addEventListener('click', action);
+  return control;
+}
+function idFor(object, key) {
+  if (!objectIds.has(object)) objectIds.set(object, ++sequence);
+  return 'field-' + objectIds.get(object) + '-' + key;
+}
+function status(text, tone = 'success') {
+  const output = byId('status');
+  clearTimeout(statusTimer);
+  output.dataset.tone = tone;
+  output.textContent = text;
+  if (tone === 'success') statusTimer = setTimeout(() => { output.textContent = ''; }, 6500);
+}
+function controls() {
+  const showingLogin = !loginPanel.hidden;
+  save.disabled = busy || !dirty || conflict;
+  editor.inert = busy;
+  nav.inert = busy;
+  byId('logout').disabled = busy;
+  byId('login-form').querySelector('button').disabled = busy && showingLogin;
+  byId('unsaved').hidden = !dirty;
+  editor.setAttribute('aria-busy', String(busy));
+}
+function markChanged() {
+  dirty = true;
+  controls();
+}
+function activate(tab, focus = false) {
+  current = tab;
+  history.replaceState(null, '', '#' + tab);
+  for (const item of nav.children) {
+    if (item.dataset.section === tab) item.setAttribute('aria-current', 'page');
+    else item.removeAttribute('aria-current');
+  }
+  byId('page-title').textContent = sections[tab][0];
+  render();
+  if (focus) byId('page-title').focus({preventScroll: true});
+}
+function enterWorkspace() {
+  loginPanel.hidden = true;
+  workspace.hidden = false;
+  byId('demo-note').hidden = !isDemo;
+  byId('mode-label').textContent = isDemo ? 'Демонстрационная панель' : 'Панель владельца';
+  byId('view-site').href = isDemo ? './index.html?demo=1' : './index.html';
+  byId('logout').hidden = isDemo;
+  save.textContent = isDemo ? 'Сохранить в демо' : 'Опубликовать';
+  activate(current);
+  controls();
+}
+function showLogin(message = '') {
+  workspace.hidden = true;
+  loginPanel.hidden = false;
+  byId('login-error').textContent = message;
+  controls();
+}
+function loadResult(result) {
+  draft = structuredClone(result.content);
+  revision = result.revision;
+  dirty = false;
+  conflict = false;
+}
+function isLong(key) {
+  return /(?:Intro|Text|Description)$/u.test(key) || ['lead','text','policy','description'].includes(key);
+}
+function validate(key, value) {
+  if (numeric.has(key)) {
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return 'Введите неотрицательное число.';
+    return key === 'rate' && value === 0 ? 'Цена за сотку должна быть больше нуля.' : '';
+  }
+  if (typeof value !== 'string' || value.trim() === '') return '';
+  const s = value.trim();
+  if (key === 'inn' && !/^(?:\d{10}|\d{12})$/u.test(s)) return 'В ИНН должно быть 10 или 12 цифр.';
+  if (key === 'registration' && !/^(?:\d{13}|\d{15})$/u.test(s)) return 'Укажите 13 цифр ОГРН или 15 цифр ОГРНИП.';
+  if (/email$/iu.test(key) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(s)) return 'Проверьте электронный адрес.';
+  if (/(?:Url|^source$|^telegram$)/u.test(key)) {
+    try {
+      const url = new URL(s);
+      if (url.protocol !== 'https:' || url.username || url.password) throw new Error();
+      if (key === 'telegram' && url.hostname !== 't.me') return 'Укажите ссылку на профиль вида https://t.me/имя.';
+    }
+    catch { return 'Укажите полную ссылку, начинающуюся с https://.'; }
+  }
+  return '';
+}
+function field(object, key, name = labels[key] || key, onChange = null) {
+  const long = isLong(key);
+  const label = node('label', 'field' + (long ? ' field--wide' : ''));
+  const control = node(long ? 'textarea' : 'input');
+  control.id = idFor(object, key);
+  label.htmlFor = control.id;
+  if (long) control.rows = key === 'policy' ? 8 : 3;
+  else if (numeric.has(key)) { control.type = 'number'; control.min = '0'; control.step = 'any'; }
+  else if (key === 'inn' || key === 'registration') control.inputMode = 'numeric';
+  else if (/email$/iu.test(key)) control.type = 'email';
+  else if (/(?:Url|^source$|^telegram$)/u.test(key)) { control.type = 'url'; control.placeholder = 'https://'; }
+  control.value = object[key] ?? '';
+  control.addEventListener('input', () => {
+    object[key] = numeric.has(key) && control.value !== '' ? control.valueAsNumber : control.value;
+    control.setCustomValidity(validate(key, object[key]));
+    onChange?.();
+    markChanged();
+  });
+  label.append(node('span', 'field-label', name), control);
+  return label;
+}
+function fieldGrid() { return node('div', 'field-grid'); }
+
+function priceType(item) {
+  const label = node('label','field');
+  const control = node('select');
+  control.id = idFor(item,'startingAt');
+  label.htmlFor = control.id;
+  for (const [value,name] of [['fixed','Расчётное значение'],['from','Стоимость от']]) {
+    const option = node('option','',name);
+    option.value = value;
+    control.append(option);
+  }
+  control.value = item.startingAt ? 'from' : 'fixed';
+  control.addEventListener('change',() => { item.startingAt = control.value === 'from'; markChanged(); });
+  label.append(node('span','field-label','Отображение цены'),control);
+  return label;
+}
+
+function uploadField(object, key, kind, name = labels[key]) {
+  const box = node('div', 'media-field field--wide');
+  const preview = node('div', 'media-preview');
+  const label = node('label', 'field');
+  const input = node('input');
+  input.id = idFor(object, key);
+  label.htmlFor = input.id;
+  input.type = 'file';
+  input.accept = kind === 'video' ? 'video/mp4,video/webm' : 'image/jpeg,image/png,image/webp';
+  const refresh = async () => {
+    preview.replaceChildren();
+    const raw = object[key];
+    if (!raw) return;
+    try {
+      const url = await mediaUrl(raw);
+      if (!url || raw !== object[key]) return;
+      const candidate = new URL(url, location.href);
+      if (!['https:','blob:'].includes(candidate.protocol) && candidate.origin !== location.origin) return;
+      const picture = node(kind === 'video' ? 'video' : 'img');
+      if (kind === 'video') { picture.controls = true; picture.preload = 'metadata'; }
+      else { picture.alt = 'Предпросмотр изображения'; picture.loading = 'lazy'; }
+      picture.src = candidate.href;
+      preview.replaceChildren(picture);
+    } catch { preview.textContent = 'Предпросмотр файла недоступен.'; }
+  };
+  void refresh();
+  label.append(node('span', 'field-label', name), input);
+  const hint = node('small', 'field-hint', kind === 'video' ? 'Видео MP4 или WebM, до 64 МиБ.' : 'Изображение JPG, PNG или WebP, до 12 МиБ.');
+  box.append(preview, label, hint);
+  if (object[key]) box.append(button('Убрать файл', 'btn-small remove-button', () => {
+    object[key] = ''; markChanged(); render();
+    document.getElementById(idFor(object, key))?.focus();
+  }));
+  input.addEventListener('change', async () => {
+    const file = input.files[0];
+    if (!file || busy) return;
+    if (!file.type.startsWith(kind === 'video' ? 'video/' : 'image/')) {
+      input.value = '';
+      status(kind === 'video' ? 'Выберите видеофайл.' : 'Выберите файл изображения.', 'error');
+      return;
+    }
+    busy = true;
+    controls();
+    status('Загружаем файл…', 'wait');
+    try {
+      const src = await uploadMedia(file);
+      object[key] = src;
+      markChanged();
+      render();
+      status('Файл добавлен. Сохраните изменения, чтобы показать его на сайте.');
+    } catch (error) {
+      input.value = '';
+      errorStatus(error);
+    } finally { busy = false; controls(); }
+  });
+  return box;
+}
+function renderObject(area, object, keep = () => true) {
+  const grid = fieldGrid();
+  for (const [key, val] of Object.entries(object || {})) {
+    if (!keep(key) || typeof val === 'object' && val !== null) continue;
+    if (key === 'heroImage') grid.append(uploadField(object, key, 'photo'));
+    else grid.append(field(object, key));
+  }
+  if (grid.children.length) area.append(grid);
+}
+
+const lists = {
+  projects: { heading: 'Проекты портфолио', single: 'Проект', add: 'Добавить проект', empty: 'Пока нет проектов.', create: () => ({title:'',location:'',description:'',source:'',frames:[]}) },
+  frames: { heading: 'Кадры проекта', single: 'Кадр', add: 'Добавить кадр', empty: 'Добавьте визуализацию или план проекта.', create: () => ({src:'',caption:'',alt:''}) },
+  rates: { heading: 'Пакеты проектирования', single: 'Пакет', add: 'Добавить пакет', empty: 'Пока нет тарифов для расчёта.', create: () => ({name:'',rate:0,minimum:0,description:'',source:'',startingAt:false}) },
+  media: { heading: 'Материалы галереи', single: 'Материал', add: 'Добавить материал', empty: 'Загрузите первую фотографию или видео.', create: () => ({kind:'photo',src:'',title:'',description:'',poster:''}) },
+  reviews: { heading: 'Опубликованные отзывы', single: 'Отзыв', add: 'Добавить отзыв', empty: 'Отзывы появятся на сайте после добавления.', create: () => ({name:'',text:'',project:''}) },
+};
+function listName(key, item, i) {
+  const text = item.title || item.name || item.caption;
+  return typeof text === 'string' && text.trim() ? text.trim() : lists[key].single + ' ' + (i + 1);
+}
+function firstControl(key, item) {
+  return idFor(item, ({projects:'title',frames:'src',rates:'name',media:'kind',reviews:'name'})[key]);
+}
+function buildRow(key, item, titleChanged) {
+  const grid = fieldGrid();
+  switch (key) {
+    case 'projects':
+      grid.append(field(item, 'title', 'Название проекта', titleChanged), field(item, 'location'), field(item, 'description'), field(item, 'source'));
+      break;
+    case 'frames':
+      grid.append(uploadField(item, 'src', 'photo', 'Изображение кадра'), field(item, 'caption', labels.caption, titleChanged), field(item, 'alt'));
+      break;
+    case 'rates':
+      grid.append(field(item, 'name', 'Название пакета', titleChanged), field(item, 'description'), field(item, 'rate'),
+        field(item, 'minimum'), priceType(item), field(item, 'source', 'Ссылка на публикацию тарифа'));
+      break;
+    case 'reviews':
+      grid.append(field(item, 'name', 'Имя автора', titleChanged), field(item, 'project'), field(item, 'text'));
+      break;
+    case 'media': {
+      const label = node('label','field');
+      const select = node('select');
+      select.id = idFor(item,'kind');
+      label.htmlFor = select.id;
+      for (const [value, text] of [['photo','Фотография'], ['video','Видео']]) {
+        const opt = node('option','',text);
+        opt.value = value;
+        select.append(opt);
+      }
+      select.value = item.kind;
+      select.addEventListener('change', () => {
+        if ((item.src || item.poster) && !confirm('Сменить тип материала и очистить прикреплённые файлы этой карточки?')) {
+          select.value = item.kind;
+          return;
+        }
+        item.kind = select.value;
+        item.src = '';
+        item.poster = '';
+        markChanged();
+        render();
+        document.getElementById(select.id)?.focus();
+      });
+      label.append(node('span','field-label','Тип материала'),select);
+      grid.append(label, field(item, 'title', 'Название материала', titleChanged), field(item, 'description'),
+        uploadField(item, 'src', item.kind, item.kind === 'video' ? 'Видеофайл' : 'Фотография'));
+      if (item.kind === 'video') grid.append(uploadField(item, 'poster', 'photo', 'Обложка видео'));
+      break;
+    }
+  }
+  return grid;
+}
+function listView(key, items) {
+  const config = lists[key];
+  const group = node('section', 'collection');
+  const top = node('div', 'card-head');
+  const add = button(config.add, 'btn-small add-button', () => {
+    const item = config.create();
+    items.push(item); markChanged(); render();
+    document.getElementById(firstControl(key, item))?.focus();
+  });
+  add.id = idFor(items,'add');
+  top.append(node('h2','card-title',config.heading), add);
+  group.append(top);
+  const list = node('div','collection-list');
+  if (!items.length) list.append(node('p','empty-note',config.empty));
+  items.forEach((item, index) => {
+    const card = node('article','editor-card');
+    const header = node('div','card-head');
+    const name = node('h3','card-title',listName(key,item,index));
+    const actions = node('div','card-actions');
+    const remove = button('Удалить', 'btn-small remove-button', () => {
+      if (!confirm('Удалить «' + listName(key,item,index) + '»? Изменение вступит в силу после сохранения.')) return;
+      items.splice(index, 1);
+      markChanged(); render();
+      const other = items[index] || items[index-1];
+      document.getElementById(other ? firstControl(key,other) : add.id)?.focus();
+    });
+    for (const delta of [-1, 1]) {
+      if (items.length < 2) break;
+      const move = button(delta < 0 ? 'Выше' : 'Ниже','btn-small',() => {
+        [items[index],items[index+delta]] = [items[index+delta],items[index]];
+        markChanged(); render();
+        document.getElementById(firstControl(key,item))?.focus();
+      });
+      move.disabled = !items[index+delta];
+      actions.append(move);
+    }
+    actions.append(remove);
+    header.append(name, actions);
+    card.append(header, buildRow(key, item, () => { name.textContent = listName(key,item,index); }));
+    if (key === 'projects') card.append(listView('frames', item.frames ??= []));
+    list.append(card);
+  });
+  group.append(list);
+  return group;
+}
+function render() {
+  const content = node('section','editor-section');
+  content.append(node('p','editor-intro',sections[current][1]));
+  if (current === 'profile' || current === 'practice') renderObject(content, draft.profile, key => practiceKey(key) === (current === 'practice'));
+  renderObject(content, draft.copy, key => copySection(key) === current);
+  if (current === 'contact' || current === 'legal') renderObject(content, draft[current]);
+  if (Object.hasOwn(lists,current)) content.append(listView(current,draft[current] ??= []));
+  if (conflict) conflictTools(content);
+  editor.replaceChildren(content);
+}
+function conflictTools(area) {
+  const actions = node('div','editor-actions inline-confirm');
+  const download = button('Скачать свой черновик', 'btn-small', () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(draft,null,2)], {type:'application/json'}));
+    const link = node('a');
+    link.href = url; link.download = 'marina-draft.json'; link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  const reload = button('Открыть свежую версию','btn-small',async () => {
+    if (!confirm('Заменить текущий черновик опубликованной версией?')) return;
+    busy = true; controls();
+    try { loadResult(await openEditor()); enterWorkspace(); status('Открыта последняя сохранённая версия.'); }
+    catch (error) { errorStatus(error); }
+    finally { busy = false; controls(); }
+  });
+  actions.append(node('p','field-hint','Кто-то уже обновил сайт. Сохраните копию своих изменений перед открытием свежей версии.'), download, reload);
+  area.prepend(actions);
+}
+function errorStatus(error) {
+  if (error?.status === 401 && !isDemo) {
+    status('');
+    showLogin('Войдите снова. Ваши правки остались в этой вкладке.');
+    return;
+  }
+  if (error?.status === 409) {
+    conflict = true;
+    render();
+    status('Опубликованная версия изменилась. Выберите действие в редакторе.', 'error');
+    return;
+  }
+  status(error?.message || 'Не удалось выполнить действие. Повторите попытку.', 'error');
+}
+function validateDraft() {
+  const check = (section, object, key) => {
+    const message = validate(key,object[key]);
+    if (!message) return true;
+    activate(section);
+    const input = document.getElementById(idFor(object,key));
+    input?.setCustomValidity(message); input?.focus(); input?.reportValidity();
+    status(message,'error');
+    return false;
+  };
+  for (const [group, obj] of Object.entries(draft)) {
+    if (!obj || typeof obj !== 'object') continue;
+    if (Array.isArray(obj)) {
+      for (const item of obj) {
+        for (const key of Object.keys(item)) if (typeof item[key] !== 'object' && !check(group,item,key)) return false;
+      }
+    } else {
+      for (const key of Object.keys(obj)) {
+        const section = group === 'profile' ? practiceKey(key) ? 'practice' : 'profile' : group === 'copy' ? copySection(key) : group;
+        if (!check(section,obj,key)) return false;
+      }
+    }
+  }
+  return true;
+}
+for (const [key,[title]] of Object.entries(sections)) {
+  const item = button(title,'admin-nav-item',() => activate(key,true));
+  item.dataset.section = key;
+  nav.append(item);
+}
+save.addEventListener('click', async () => {
+  if (busy || !dirty || conflict || !validateDraft()) return;
+  busy = true; controls();
+  status('Сохраняем изменения…','wait');
+  try {
+    loadResult(await saveContent(draft, revision));
+    render();
+    status(isDemo ? 'Изменения сохранены в этом браузере. Откройте сайт для просмотра.' : 'Изменения опубликованы.');
+  } catch (error) { errorStatus(error); }
+  finally { busy = false; controls(); }
+});
+byId('login-form').addEventListener('submit',async event => {
+  event.preventDefault();
+  if (busy) return;
+  const password = byId('password');
+  byId('login-error').textContent = '';
+  busy = true; controls();
+  try {
+    await login(password.value);
+    password.value = '';
+    if (!draft) loadResult(await openEditor());
+    enterWorkspace();
+    if (dirty) status('Вход выполнен. Можно снова сохранить изменения.');
+  } catch (error) { showLogin(error?.message || 'Не удалось войти.'); }
+  finally { busy = false; controls(); }
+});
+byId('logout').addEventListener('click',async () => {
+  if (busy || dirty && !confirm('Выйти из редактора и отказаться от несохранённых изменений?')) return;
+  busy = true; controls();
+  try {
+    await logout();
+    draft = undefined; dirty = false; conflict = false;
+    editor.replaceChildren();
+    status('');
+    showLogin();
+  } catch (error) { errorStatus(error); }
+  finally { busy = false; controls(); }
+});
+window.addEventListener('beforeunload',event => {
+  if (!dirty && !busy) return;
+  event.preventDefault(); event.returnValue = '';
+});
+if (isDemo) loginPanel.hidden = true;
+busy = true; controls();
+try {
+  loadResult(await openEditor());
+  enterWorkspace();
+} catch (error) {
+  showLogin(error?.status === 401 ? '' : error?.message || 'Не удалось открыть редактор.');
+} finally { busy = false; controls(); }

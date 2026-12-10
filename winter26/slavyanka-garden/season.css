@@ -1,0 +1,54 @@
+.season-snow,
+.season-lights {
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+
+.season-snow {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 20;
+}
+
+html.winter #home { position: relative; }
+
+.season-lights {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: min(52%, 48rem);
+  height: 4.7rem;
+  z-index: 2;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000);
+}
+
+html.winter .mast #season[aria-pressed="true"] {
+  color: #fff0c9;
+  border-color: #9c9161;
+  background-color: #273f39;
+}
+
+html.winter .mast #season[aria-pressed="true"]:hover {
+  color: #fff5df;
+  background-color: #334d45;
+}
+
+@media (max-width: 650px) {
+  .season-lights {
+    width: 59%;
+    height: 2.8rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .season-lights, .season-snow { animation: season-arrival .7s ease-out both; }
+  @keyframes season-arrival { from { opacity: 0; } to { opacity: 1; } }
+}
+
+@media print {
+  .season-snow, .season-lights { display: none; }
+}

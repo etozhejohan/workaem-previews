@@ -1,0 +1,92 @@
+.practice-section {
+  color: #263527;
+  background: #f6f3eb;
+  padding-block: clamp(4rem, 8vw, 8.5rem);
+}
+.practice-section .practice-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, .84fr) minmax(0, 1.5fr);
+  gap: clamp(2.5rem, 7vw, 7rem);
+  align-items: start;
+}
+.practice-intro { padding-top: .2rem; }
+.practice-section .practice-heading {
+  max-width: 13ch;
+  font-family: var(--serif, Georgia, serif);
+  font-size: clamp(2.8rem, 5.3vw, 5.65rem);
+  line-height: 1.04;
+  font-weight: normal;
+  margin: 0;
+  letter-spacing: -.055em;
+  text-wrap: balance;
+}
+.practice-section .practice-lead, .practice-section .practice-description {
+  font-family: var(--sans, sans-serif);
+  font-size: 1rem;
+  line-height: 1.55;
+  color: #535b4f;
+  margin: 0;
+}
+.practice-section .practice-lead { max-width: 34ch; margin-top: 1.4rem; }
+.practice-list { min-width: 0; border-top: 1px solid #b2b5a3; }
+.practice-row {
+  display: grid;
+  grid-template-columns: minmax(7.5rem, .56fr) minmax(0, 1.25fr);
+  gap: clamp(1.25rem, 2.4vw, 2.75rem);
+  border-bottom: 1px solid #c6c7b7;
+  align-items: center;
+  padding-block: clamp(1.4rem, 2.5vw, 2.5rem);
+}
+.practice-sheet {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1.5;
+  overflow: hidden;
+  color: #686e56;
+  background-color: #e8e8d9;
+  background-image: linear-gradient(90deg, #73775b0c 1px, transparent 1px), linear-gradient(#73775b0c 1px, transparent 1px);
+  background-size: 12px 12px;
+}
+.practice-interior .practice-sheet { background-color: #ece5d9; }
+.practice-landscape .practice-sheet { background-color: #e7eadb; }
+.practice-drawing { display: block; width: 100%; height: auto; }
+.practice-section .practice-name {
+  margin: 0 0 .45rem;
+  font-family: var(--serif, Georgia, serif);
+  font-weight: 400;
+  font-size: clamp(1.65rem, 2.65vw, 2.75rem);
+  line-height: 1.12;
+  letter-spacing: -.036em;
+}
+.practice-link {
+  display: inline-block;
+  margin: .45rem 0 -.3rem;
+  padding: .36rem 0;
+  color: #33492c;
+  font-family: var(--sans, sans-serif);
+  font-size: .89rem;
+  line-height: 1.4;
+  text-decoration: underline;
+  text-decoration-color: #849078;
+  text-underline-offset: .26em;
+}
+.practice-link:hover { color: #722e19; text-decoration-color: currentColor; }
+.practice-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .practice-drawing { transition: transform .6s cubic-bezier(.22,.75,.22,1); }
+  .practice-row:hover .practice-drawing, .practice-row:focus-within .practice-drawing { transform: scale(1.055); }
+}
+@media (max-width: 850px) {
+  .practice-section .practice-wrap { grid-template-columns: 1fr; gap: 2rem; }
+  .practice-intro { display: grid; grid-template-columns: 1fr 1fr; align-items: end; gap: 1.7rem; }
+  .practice-section .practice-lead { margin: 0; }
+  .practice-row { grid-template-columns: minmax(8rem, .48fr) minmax(0, 1fr); }
+}
+@media (max-width: 550px) {
+  .practice-intro { display: block; }
+  .practice-section .practice-lead { margin-top: 1rem; }
+  .practice-row { grid-template-columns: 1fr; gap: .9rem; }
+  .practice-sheet { max-width: 100%; aspect-ratio: 3.05; }
+  .practice-drawing { height: 100%; width: auto; max-width: 96%; }
+}
