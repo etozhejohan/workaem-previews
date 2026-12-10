@@ -183,5 +183,7 @@ dialog::backdrop { background: #0c0b0aeb; }
 @media (max-width:360px) {
   .actions { flex-direction: column; align-items: start; }
   .menu-list div { flex-direction: column; gap: 0; }
+  .school-intro { grid-template-columns: minmax(0,1fr); }
+  .school-intro h2 { font-size: clamp(36px,12.5vw,45px); }
 }
 @media (prefers-reduced-motion:reduce) { html { scroll-behavior: auto; } }

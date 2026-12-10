@@ -70,6 +70,7 @@
     });
   });
   stage.addEventListener('click', () => openViewer(selected));
+  document.querySelector('#look-enlarge').addEventListener('click', () => openViewer(selected));
   document.querySelectorAll('[data-open-work]').forEach(button => {
     button.addEventListener('click', () => openViewer(Number(button.dataset.openWork)));
   });
