@@ -1,5 +1,5 @@
-import sax from './model-xml.mjs?v=81b8dfa321cd2d8c'
-import { modelArchive } from './model-zip.mjs?v=81b8dfa321cd2d8c'
+import sax from './model-xml.mjs?v=fc21fce8149a3b03'
+import { modelArchive } from './model-zip.mjs?v=fc21fce8149a3b03'
 
 const core = 'http://schemas.microsoft.com/3dmanufacturing/core/2015/02'
 const production = 'http://schemas.microsoft.com/3dmanufacturing/production/2015/06'

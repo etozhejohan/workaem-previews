@@ -150,6 +150,12 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [tabindex]:focus-v
 .service-row p { max-width: 62ch; color: var(--muted); margin: -.1rem 1.8rem 1.25rem 0; overflow-wrap: anywhere }
 .gallery-section { background: #edece5; border-block: 1px solid var(--line) }
 .contact-wrap { color: #fcfcf8; background: #20241f }
+.winter-quay { display: block; overflow: hidden; pointer-events: none; user-select: none }
+.winter-quay img { display: block; width: 100%; height: clamp(11rem,28vw,34rem); object-fit: cover; object-position: center 16%; mask-image: linear-gradient(to bottom,transparent,#000 12%) }
+@media (max-width: 46rem) {
+  .winter-quay img { height: clamp(8.5rem,38vw,16rem); object-position: 55% 52% }
+}
+@media print { .winter-quay { display: none } }
 .contact-section { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,.85fr); align-items: center; gap: clamp(2.5rem,9vw,10rem); padding-block: clamp(3rem,5.5vw,6.2rem) }
 .contact-section .kicker { color: #c5c5b9 }
 .contact-section h2 { max-width: 14ch }
@@ -224,7 +230,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [tabindex]:focus-v
   .section-intro { width: auto; max-width: 34rem; margin-top: 1rem }
   .section { padding-block: 2.9rem }
   .section h2, .contact-section h2 { font-size: clamp(2.75rem,9vw,3.8rem) }
-  .services-layout, .contact-section { grid-template-columns: 1fr; gap: 1.55rem }
+  .services-layout, .contact-section { grid-template-columns: minmax(0,1fr); gap: 1.55rem }
   .foot-inner { align-items: flex-start; flex-direction: column; gap: .65rem }
 }
 @media (max-width: 29rem) {
@@ -248,6 +254,30 @@ button:focus-visible, a:focus-visible, summary:focus-visible, [tabindex]:focus-v
   .hero h1 { font-size: clamp(3.8rem,17vw,4.2rem) }
   .hero-actions { gap: .55rem .85rem }
   .view-label { font-size: .68rem; letter-spacing: 0 }
+}
+@media (max-width: 25rem) {
+  .mast { container-type: inline-size }
+  .mast-inner { flex-wrap: wrap }
+  .mast .brand { min-width: min-content; max-width: 100% }
+  .mast .season { white-space: normal }
+  .mast .season > span { max-width: 9ch; line-height: 1.08; text-align: left }
+  .mast .season .switch { display: none }
+  .case-viewbar, .case-viewbar .view-control, .specimen-caption,
+  .specimen .hm-controls, .gear-study figcaption { flex-wrap: wrap }
+  .case-viewbar .view-control, .specimen .hm-compare-group, .gear-study button { max-width: 100% }
+  .specimen .hm-compare-group { flex: 0 1 auto }
+  .specimen .hm-compare { min-width: 1.4rem; flex-shrink: 1 }
+  .gear-study figcaption { gap: .35rem; overflow-wrap: anywhere }
+}
+@container (max-width: 16rem) {
+  .mast-inner { justify-content: flex-start; padding-block: .35rem }
+  .mast .brand { flex-basis: 100% }
+  .mast .brand strong { overflow-wrap: anywhere }
+  .mast .season { margin-inline-end: auto }
+  .mast .season > span {
+    position:absolute; width:1px; height:1px; margin:-1px; padding:0;
+    overflow:hidden; clip-path:inset(50%); white-space:nowrap;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   :root { scroll-behavior: auto }

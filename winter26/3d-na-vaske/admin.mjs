@@ -1,10 +1,10 @@
-import { defaultEditorial, editorialLabels } from './editorial.mjs?v=81b8dfa321cd2d8c';
-import { isValidInn, innErrorMessage } from './inn.mjs?v=81b8dfa321cd2d8c';
+import { defaultEditorial, editorialLabels } from './editorial.mjs?v=fc21fce8149a3b03';
+import { isValidInn, innErrorMessage } from './inn.mjs?v=fc21fce8149a3b03';
 
 const $ = (id) => document.getElementById(id);
 const demo = new URLSearchParams(location.search).has('demo');
 const viewURL = demo ? './?demo=1' : './';
-const demoAPI = demo ? import('./demo-admin.mjs?v=81b8dfa321cd2d8c') : null;
+const demoAPI = demo ? import('./demo-admin.mjs?v=fc21fce8149a3b03') : null;
 const configuredOrigin = demo ? '' : document.querySelector('meta[name="content-origin"]')?.content.trim();
 let remoteOrigin = '';
 let ownerToken = '';

@@ -1,3 +1,6 @@
+import {mountWinterSnow} from './winter-snow.mjs?v=fc21fce8149a3b03';
+import {cancelWinterReveal, winterReveal} from './winter-reveal.mjs?v=fc21fce8149a3b03';
+
 const preferenceKey = 'vaske-holiday';
 let detachCurrent;
 
@@ -143,13 +146,14 @@ function mountChime(copy) {
   return {stop, destroy};
 }
 
-function winterScene(hero, plate, reduced) {
+function winterScene(hero, plate) {
   if (!hero) return () => {};
   const sky = layer('vaske-winter-sky', nightSky);
-  const snow = layer('vaske-winter-snow');
-  sky.append(snow);
   hero.prepend(sky);
   const skyline = sky.querySelector('.vaske-embankment');
+  const quayTemplate = document.getElementById('winter-quay-template');
+  const quay = quayTemplate?.content?.querySelector('picture.winter-quay')?.cloneNode(true);
+  if (quay) quayTemplate.before(quay);
   const copy = hero.querySelector('.hero-copy');
   const chime = mountChime(copy);
   const narrow = window.matchMedia('(max-width: 42rem)');
@@ -162,47 +166,20 @@ function winterScene(hero, plate, reduced) {
   const engraving = layer('vaske-winter-etch', etching);
   plate?.append(engraving);
 
-  // The repeated snow tile has a seamless vertical period. A single compositor
-  // animation pauses outside the hero or in a background tab.
-  let animation;
-  let inView = false;
-  function updateMotion() {
-    if (!inView) chime.stop();
-    if (reduced.matches || document.hidden || !inView) {
-      animation?.pause();
-      return;
-    }
-    if (!snow.animate) return;
-    if (!animation) {
-      animation = snow.animate(
-        [{transform:'translateY(-144px)'}, {transform:'translateY(0)'}],
-        {duration:10500, iterations:Infinity, easing:'linear'}
-      );
-    } else {
-      animation.play();
-    }
-  }
   function measure() {
     const rect = hero.getBoundingClientRect();
-    inView = rect.bottom > 0 && rect.top < window.innerHeight;
-    updateMotion();
+    if (rect.bottom <= 0 || rect.top >= window.innerHeight) chime.stop();
   }
   const observer = 'IntersectionObserver' in window ? new IntersectionObserver(([entry]) => {
-    inView = entry.isIntersecting;
-    updateMotion();
+    if (!entry.isIntersecting) chime.stop();
   }) : null;
   if (observer) observer.observe(hero);
   else window.addEventListener('scroll', measure, {passive:true});
-  document.addEventListener('visibilitychange', updateMotion);
-  reduced.addEventListener('change', updateMotion);
-  measure();
   return () => {
     chime.destroy();
-    animation?.cancel();
+    quay?.remove();
     observer?.disconnect();
     window.removeEventListener('scroll', measure);
-    document.removeEventListener('visibilitychange', updateMotion);
-    reduced.removeEventListener('change', updateMotion);
     narrow.removeEventListener('change', positionSkyline);
     skyline.remove();
     sky.remove();
@@ -214,15 +191,15 @@ function winterScene(hero, plate, reduced) {
 export function initHoliday(button) {
   detachCurrent?.();
   if (!button) return () => {};
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const themeColor = document.querySelector('meta[name="theme-color"]');
   const originalColor = themeColor?.content;
   let active;
-  let removeScene;
+  let removeScene, removeSnow;
 
   function apply(value) {
     if (active === value) return;
     active = value;
+    removeSnow?.(); removeSnow = undefined;
     removeScene?.();
     removeScene = undefined;
     document.body.dataset.holiday = active ? 'on' : 'off';
@@ -233,17 +210,24 @@ export function initHoliday(button) {
     if (active) {
       const stage = document.querySelector('[data-holiday-stage]');
       const plate = stage?.querySelector('.specimen-stage') || stage;
-      removeScene = winterScene(document.querySelector('.hero'), plate, reduced);
+      removeScene = winterScene(document.querySelector('.hero'), plate);
+      removeSnow = mountWinterSnow(document);
     }
   }
 
   function toggle() {
-    apply(!active);
-    try { localStorage.setItem(preferenceKey, active ? 'on' : 'off'); }
-    catch { /* The preference remains active for the current page. */ }
+    winterReveal(button, () => {
+      apply(!active);
+      try { localStorage.setItem(preferenceKey, active ? 'on' : 'off'); }
+      catch { /* The preference remains active for the current page. */ }
+    });
   }
   function onStorage(event) {
-    if (event.key === preferenceKey || event.key === null) apply(readPreference());
+    if (event.key !== preferenceKey && event.key !== null) return;
+    const preference = readPreference();
+    if (preference === active) return;
+    cancelWinterReveal(document);
+    apply(preference);
   }
 
   button.addEventListener('click', toggle);
@@ -251,13 +235,14 @@ export function initHoliday(button) {
   apply(readPreference());
   const detach = () => {
     if (detachCurrent !== detach) return;
-    removeScene?.();
+    cancelWinterReveal(document);
+    apply(false);
     button.removeEventListener('click', toggle);
     window.removeEventListener('storage', onStorage);
     delete document.body.dataset.holiday;
-    if (themeColor) themeColor.content = originalColor;
     detachCurrent = undefined;
   };
   detachCurrent = detach;
   return detach;
 }
+

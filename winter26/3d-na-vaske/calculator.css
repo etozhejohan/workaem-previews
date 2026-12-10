@@ -375,6 +375,11 @@ body[data-holiday='on'] .vcalc-measure { color: #ffcc93; }
   .vcalc-file { align-items: flex-start; flex-direction: column; gap: .3rem; }
   .vcalc-upload, .vcalc-actions { gap: .5rem; }
   .vcalc-upload > button, .vcalc-actions > :is(a, button) { flex: 1 1 8rem; }
+  .vcalc { overflow-wrap: anywhere; }
+  .vcalc-fields, .vcalc-field:not(.vcalc-quantity) { grid-template-columns: minmax(0,1fr); }
+  .vcalc-range-label { grid-template-columns: minmax(0,1fr) auto; }
+  .vcalc-stepper, .vcalc-upload > button { max-width: 100%; min-width: 0; }
+  .vcalc-stepper > :is(button,input) { min-width: 0; flex: 1 1 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .vcalc *, .vcalc *::before, .vcalc *::after { animation: none !important; transition: none !important; }

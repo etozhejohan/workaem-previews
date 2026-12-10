@@ -270,7 +270,8 @@ export function createViewer(canvas, preview) {
   function onMove(event) {
     if (drag?.id !== event.pointerId) return;
     yaw += (event.clientX - drag.x) * 0.012;
-    if (event.pointerType !== 'touch') pitch = clampPitch(pitch - (event.clientY - drag.y) * 0.012);
+    // The browser cancels vertical touch pans; a retained diagonal drag can rotate both axes.
+    pitch = clampPitch(pitch - (event.clientY - drag.y) * 0.012);
     drag.x = event.clientX;
     drag.y = event.clientY;
     requestDraw();

@@ -1,11 +1,11 @@
-import { MODEL_MAX_TRIANGLES } from './model.mjs?v=81b8dfa321cd2d8c';
+import { MODEL_MAX_TRIANGLES } from './model.mjs?v=fc21fce8149a3b03';
 
 async function readCadParts(buffer, signal) {
   const node = typeof process !== 'undefined' && !!process.versions?.node;
   if (!node && typeof Worker !== 'function') throw new Error('Для импорта STEP нужен браузер с поддержкой Web Workers.');
   const WorkerClass = node ? (await import('node:worker_threads')).Worker : Worker;
   signal?.throwIfAborted();
-  const url = new URL('./cad/step-worker.js?v=81b8dfa321cd2d8c', import.meta.url);
+  const url = new URL('./cad/step-worker.js?v=fc21fce8149a3b03', import.meta.url);
   const worker = new WorkerClass(url);
   let onAbort;
   let timer;

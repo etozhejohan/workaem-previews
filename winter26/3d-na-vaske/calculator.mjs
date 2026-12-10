@@ -1,7 +1,7 @@
-import { analyzeModel, MODEL_FORMATS } from './model.mjs?v=81b8dfa321cd2d8c';
-import { defaultPricing, estimate } from './pricing.mjs?v=81b8dfa321cd2d8c';
-import { createViewer } from './viewer.mjs?v=81b8dfa321cd2d8c';
-import { defaultEditorial } from './editorial.mjs?v=81b8dfa321cd2d8c';
+import { analyzeModel, MODEL_FORMATS } from './model.mjs?v=fc21fce8149a3b03';
+import { defaultPricing, estimate } from './pricing.mjs?v=fc21fce8149a3b03';
+import { createViewer } from './viewer.mjs?v=fc21fce8149a3b03';
+import { defaultEditorial } from './editorial.mjs?v=fc21fce8149a3b03';
 
 const activeCalculators = new WeakMap();
 const numbers = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });

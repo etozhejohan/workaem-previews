@@ -1,14 +1,14 @@
-import { initHoliday } from './holiday.mjs?v=81b8dfa321cd2d8c';
-import { mountShowcase, openWorkPhoto } from './showcase.mjs?v=81b8dfa321cd2d8c';
-import { mountCalculatorWhenNeeded } from './calculator-boot.mjs?v=81b8dfa321cd2d8c';
-import { mountRequestGuide } from './request-guide.mjs?v=81b8dfa321cd2d8c';
-import { mountMotion } from './motion.mjs?v=81b8dfa321cd2d8c';
-import { mountCaseViews } from './case-views.mjs?v=81b8dfa321cd2d8c';
-import { mountHeroMotion } from './hero-motion.mjs?v=81b8dfa321cd2d8c';
-import { mountTitleMotion } from './title-motion.mjs?v=81b8dfa321cd2d8c';
-import { mountGearStudyWhenVisible } from './gear-study-boot.mjs?v=81b8dfa321cd2d8c';
-import { currentPublicFaq, defaultEditorial } from './editorial.mjs?v=81b8dfa321cd2d8c';
-import { loadPublicContent } from './source.mjs?v=81b8dfa321cd2d8c';
+import { initHoliday } from './holiday.mjs?v=fc21fce8149a3b03';
+import { mountShowcase, openWorkPhoto } from './showcase.mjs?v=fc21fce8149a3b03';
+import { mountCalculatorWhenNeeded } from './calculator-boot.mjs?v=fc21fce8149a3b03';
+import { mountRequestGuide } from './request-guide.mjs?v=fc21fce8149a3b03';
+import { mountMotion } from './motion.mjs?v=fc21fce8149a3b03';
+import { mountCaseViews } from './case-views.mjs?v=fc21fce8149a3b03';
+import { mountHeroMotion } from './hero-motion.mjs?v=fc21fce8149a3b03';
+import { mountTitleMotion } from './title-motion.mjs?v=fc21fce8149a3b03';
+import { mountGearStudyWhenVisible } from './gear-study-boot.mjs?v=fc21fce8149a3b03';
+import { currentPublicFaq, defaultEditorial } from './editorial.mjs?v=fc21fce8149a3b03';
+import { loadPublicContent } from './source.mjs?v=fc21fce8149a3b03';
 
 const byId = id => document.getElementById(id);
 const make = (tag, className, value) => {
@@ -160,7 +160,7 @@ async function start() {
     catalogNotice.append(' ',link);
   });
   const demo = new URLSearchParams(location.search).get('demo') === '1';
-  const content = demo ? await (await import('./demo-admin.mjs?v=81b8dfa321cd2d8c')).loadDemoContent() : await loadPublicContent();
+  const content = demo ? await (await import('./demo-admin.mjs?v=fc21fce8149a3b03')).loadDemoContent() : await loadPublicContent();
   const copy = {...defaultEditorial,...content.editorial};
   for (const field of document.querySelectorAll('[data-copy]')) field.textContent = copy[field.dataset.copy] || '';
   for (const brand of document.querySelectorAll('[data-brand]')) brand.textContent = content.brand;
@@ -182,7 +182,7 @@ async function start() {
   for (const button of document.querySelectorAll('[data-legal]')) {
     button.addEventListener('click',async () => {
       try {
-        const {mountLegal} = await import('./legal.mjs?v=81b8dfa321cd2d8c');
+        const {mountLegal} = await import('./legal.mjs?v=fc21fce8149a3b03');
         if (!byId('legal-root').querySelector('dialog[open]')) mountLegal(byId('legal-root'),content,button.dataset.legal);
       } catch {
         const error = byId('startup-error');

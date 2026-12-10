@@ -33,7 +33,6 @@ body[data-holiday='on'] .hero { isolation: isolate; }
 
 .vaske-winter-sky,
 .vaske-winter-etch,
-.vaske-winter-snow,
 .vaske-winter-sky svg {
   display: block;
   position: absolute;
@@ -64,18 +63,6 @@ body[data-holiday='on'] .hero { isolation: isolate; }
 .vaske-chime-button:hover, .vaske-chime-button[aria-pressed='true'] { color: #17283b; background: #ffd59b; border-color: #f0bf80; }
 .vaske-chime-button svg { width: .95rem; height: .95rem; flex: none; }
 .vaske-chime-status:not(:empty) { flex-basis: 100%; color: #ffdfb4; font-size: .88rem; }
-.vaske-winter-snow {
-  inset: 0 0 -144px;
-  opacity: .58;
-  background-image:
-    radial-gradient(circle at 23px 34px, #f8ffff 1.2px, transparent 2px),
-    radial-gradient(circle at 84px 104px, #d2edf6 .9px, transparent 1.6px),
-    radial-gradient(circle at 149px 13px, #c0e0ec .65px, transparent 1.4px),
-    radial-gradient(circle at 177px 78px, #e0f6ff 1px, transparent 1.8px),
-    radial-gradient(circle at 206px 49px, #c7ddea .5px, transparent 1.2px);
-  background-repeat: repeat;
-  background-size: 246px 144px, 381px 144px, 289px 144px, 499px 144px, 397px 144px;
-}
 .vaske-winter-etch {
   inset: 0;
   z-index: 1;
@@ -158,16 +145,13 @@ body[data-holiday='on'] .legal-links button { text-decoration-color: #819ba9; }
 
 @media (max-width: 42rem) {
   .vaske-winter-location { margin-top: 1rem; gap: .5rem .85rem; }
-  .vaske-winter-snow { opacity: .46; }
   body[data-holiday='on'] .hero-copy { position: relative; padding-bottom: 2.15rem; }
   .vaske-embankment { bottom: -.7rem; left: calc(0px - var(--gutter)); width: max(100%, 29rem); height: 3.35rem; }
   .vaske-quay-line { opacity: .32; }
   .vaske-aurora { inset-block-start: -8%; height: 77%; }
   .vaske-plate-corner { width: 5.2rem; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .vaske-winter-snow { opacity: .38; }
-}
 @media print {
   .vaske-winter-sky, .vaske-winter-etch { display: none; }
 }
+

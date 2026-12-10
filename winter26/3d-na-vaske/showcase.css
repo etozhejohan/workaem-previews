@@ -105,8 +105,9 @@ body[data-holiday="on"] .sc-dialog .sc-source { color:#624421; text-decoration-c
 @media (max-width:570px) {
   .sc-frame-controls:not([hidden]) { padding:.48rem .7rem }
   .sc-viewer-stage[data-has-views] { height:auto; aspect-ratio:1.28; min-height:9rem; max-height:40dvh }
-  .sc-category-select { width:100% }
-  .sc-category-select select { flex:1 }
+  .sc-category-select { width:100%; flex-wrap:wrap }
+  .sc-category-select select { flex:1 1 7ch }
+  .sc-faq summary { overflow-wrap:anywhere }
   .sc-grid:not([data-size="1"]),.sc-grid[data-size="1"] { grid-template-columns:minmax(0,1fr); gap:1.7rem }
   .sc-card-copy { padding-top:.82rem }
   .sc-image { aspect-ratio:1.55 }

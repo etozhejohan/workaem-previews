@@ -1,4 +1,4 @@
-import { makePhotoMotion, thumbnailFor } from './showcase-transition.mjs?v=81b8dfa321cd2d8c'
+import { makePhotoMotion, thumbnailFor } from './showcase-transition.mjs?v=fc21fce8149a3b03'
 
 function element(tag, className, value) {
   const node = document.createElement(tag)

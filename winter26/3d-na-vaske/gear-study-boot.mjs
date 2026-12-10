@@ -5,7 +5,7 @@ export function mountGearStudyWhenVisible(figure) {
   async function load() {
     watcher?.disconnect();
     try {
-      const { mountGearStudy } = await import('./gear-study.mjs?v=81b8dfa321cd2d8c');
+      const { mountGearStudy } = await import('./gear-study.mjs?v=fc21fce8149a3b03');
       if (!disposed) release = mountGearStudy(figure);
     } catch { figure.hidden = true; }
   }
