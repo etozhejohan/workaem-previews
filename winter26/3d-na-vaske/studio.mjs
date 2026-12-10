@@ -1,10 +1,10 @@
-import { initHoliday } from './holiday.mjs?v=74c6a371d980869e';
-import { mountShowcase, openWorkPhoto } from './showcase.mjs?v=74c6a371d980869e';
-import { mountCalculatorWhenNeeded } from './calculator-boot.mjs?v=74c6a371d980869e';
-import { mountRequestGuide } from './request-guide.mjs?v=74c6a371d980869e';
-import { mountMotion } from './motion.mjs?v=74c6a371d980869e';
-import { defaultEditorial } from './editorial.mjs?v=74c6a371d980869e';
-import { loadPublicContent } from './source.mjs?v=74c6a371d980869e';
+import { initHoliday } from './holiday.mjs?v=582a63da2d3a0deb';
+import { mountShowcase, openWorkPhoto } from './showcase.mjs?v=582a63da2d3a0deb';
+import { mountCalculatorWhenNeeded } from './calculator-boot.mjs?v=582a63da2d3a0deb';
+import { mountRequestGuide } from './request-guide.mjs?v=582a63da2d3a0deb';
+import { mountMotion } from './motion.mjs?v=582a63da2d3a0deb';
+import { defaultEditorial } from './editorial.mjs?v=582a63da2d3a0deb';
+import { loadPublicContent } from './source.mjs?v=582a63da2d3a0deb';
 
 const byId = id => document.getElementById(id);
 const make = (tag, className, value) => {
@@ -124,7 +124,7 @@ function renderHero(hero, works) {
     if (mounted) return;
     object.setAttribute('aria-busy','true');
     try {
-      load ??= import('./venza-study.mjs?v=74c6a371d980869e');
+      load ??= import('./venza-study.mjs?v=582a63da2d3a0deb');
       const {mountVenzaStudy} = await load;
       if (!mounted) { mountVenzaStudy(object); mounted = true; }
     } catch {
@@ -144,6 +144,7 @@ function renderContact(contact, legal) {
     ['Телефон',contact.phone,contact.phone && 'tel:' + contact.phone.replace(/[^+\d]/g,'')],
     ['Почта',legal.email,legal.email && 'mailto:' + legal.email],
     ['Канал мастерской',contact.channel && '3D на Ваське в Telegram',contact.channel],
+    ['Отзывы',contact.reviewsUrl && 'Прочитать отзывы о мастерской',contact.reviewsUrl],
     ['Посещение',contact.hours]
   ];
   for (const [label,value,href] of entries) {
@@ -179,7 +180,7 @@ async function start() {
     catalogNotice.append(' ',link);
   });
   const demo = new URLSearchParams(location.search).get('demo') === '1';
-  const content = demo ? await (await import('./demo-admin.mjs?v=74c6a371d980869e')).loadDemoContent() : await loadPublicContent();
+  const content = demo ? await (await import('./demo-admin.mjs?v=582a63da2d3a0deb')).loadDemoContent() : await loadPublicContent();
   const copy = {...defaultEditorial,...content.editorial};
   for (const field of document.querySelectorAll('[data-copy]')) field.textContent = copy[field.dataset.copy] || '';
   for (const brand of document.querySelectorAll('[data-brand]')) brand.textContent = content.brand;
@@ -194,7 +195,7 @@ async function start() {
   for (const button of document.querySelectorAll('[data-legal]')) {
     button.addEventListener('click',async () => {
       try {
-        const {mountLegal} = await import('./legal.mjs?v=74c6a371d980869e');
+        const {mountLegal} = await import('./legal.mjs?v=582a63da2d3a0deb');
         if (!byId('legal-root').querySelector('dialog[open]')) mountLegal(byId('legal-root'),content,button.dataset.legal);
       } catch {
         const error = byId('startup-error');

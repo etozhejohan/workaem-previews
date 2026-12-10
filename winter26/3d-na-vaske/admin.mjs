@@ -1,10 +1,10 @@
-import { defaultEditorial, editorialLabels } from './editorial.mjs?v=74c6a371d980869e';
-import { isValidInn, innErrorMessage } from './inn.mjs?v=74c6a371d980869e';
+import { defaultEditorial, editorialLabels } from './editorial.mjs?v=582a63da2d3a0deb';
+import { isValidInn, innErrorMessage } from './inn.mjs?v=582a63da2d3a0deb';
 
 const $ = (id) => document.getElementById(id);
 const demo = new URLSearchParams(location.search).has('demo');
 const viewURL = demo ? './?demo=1' : './';
-const demoAPI = demo ? import('./demo-admin.mjs?v=74c6a371d980869e') : null;
+const demoAPI = demo ? import('./demo-admin.mjs?v=582a63da2d3a0deb') : null;
 const configuredOrigin = demo ? '' : document.querySelector('meta[name="content-origin"]')?.content.trim();
 let remoteOrigin = '';
 let ownerToken = '';
@@ -43,7 +43,8 @@ const sections = {
   contact: { title: 'Контакты', intro: 'Укажите, как связаться с мастерской и где получить заказ.', fields: [
     telegram('contact.telegram', 'Telegram для заказов'), telegram('contact.channel', 'Канал мастерской'),
     text('contact.phone', 'Телефон', 40, { type: 'tel', check: 'phone' }), text('contact.hours', 'Время работы', 180),
-    text('contact.address', 'Адрес мастерской', 350, { wide: true })
+    text('contact.address', 'Адрес мастерской', 350, { wide: true }),
+    text('contact.reviewsUrl', 'Страница с отзывами', 1500, { type: 'url', wide: true, placeholder: 'https://…' })
   ] },
   legal: { title: 'Реквизиты', heading: 'Реквизиты и документы', intro: 'Заполните сведения действующего исполнителя и тексты для своего порядка работы с заказами.', fields: [
     text('legal.name', 'Полное имя или наименование', 350), text('legal.status', 'Правовой статус', 180, { placeholder: 'Например, ИП' }),

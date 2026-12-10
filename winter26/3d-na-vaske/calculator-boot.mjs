@@ -42,7 +42,7 @@ export function mountCalculatorWhenNeeded(host, content) {
     message.textContent = 'Загружаем калькулятор…';
     button.setAttribute('aria-disabled', 'true');
     try {
-      const { mountCalculator } = await import('./calculator.mjs?v=74c6a371d980869e');
+      const { mountCalculator } = await import('./calculator.mjs?v=582a63da2d3a0deb');
       if (signal.aborted) return;
       const restoreFocus = document.activeElement === button;
       unmount = mountCalculator(host, content);
