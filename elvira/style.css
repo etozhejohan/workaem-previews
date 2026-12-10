@@ -74,7 +74,7 @@ em { font-weight: inherit }
 .hero-work { position: relative; width: min(100% - 33px, 405px); justify-self: center }
 .portrait-wrap { position: relative; isolation: isolate }
 .portrait { position: relative; overflow: hidden; aspect-ratio: .94; background: #cba7a0; border-radius: 52% 48% 6% 6% / 43% 43% 5% 5%; border: 4px solid #faf5ee; box-shadow: 0 15px 32px #76566026 }
-.portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 65% }
+.portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100% }
 .orbit { position: absolute; z-index: -1; inset: -10px -18px 5px -5px; pointer-events: none; }
 .orbit i { position: absolute; inset: 0; border: 1px solid #ab828d; border-radius: 50% 50% 13% 13% / 46% 43% 9% 9%; transform: rotate(7deg); }
 .orbit i:nth-child(2) { border-color: #a9798466; transform: rotate(11deg) translate(3px,-2px) }
@@ -91,7 +91,7 @@ h2 { color: var(--ink); font-size: clamp(3rem, 5.2vw, 5.45rem); letter-spacing: 
 .sample-photo img { width: 100%; height: 100%; display: block; object-fit: cover; transition: transform .6s ease }
 .sample-photo.powder img { object-position: 50% 68% }
 .sample-photo.hair img { object-position: 50% 65% }
-.sample-photo.lip img { object-position: 50% 51% }
+.sample-photo.lip img { object-position: 50% 33% }
 .sample-link:hover img { transform: scale(1.035) }
 .zoom { position: absolute; bottom: 10px; right: 10px; display: grid; place-items: center; width: 34px; height: 34px; background: #fcf8f0f3; color: var(--wine); border-radius: 50%; font: 1.2rem/1 Arial,sans-serif }
 .sample h3 { margin-top: 14px; font-size: clamp(1.65rem, 2.45vw, 2.45rem); letter-spacing: -.035em; line-height: 1.04 }
@@ -163,11 +163,11 @@ body:has(.lightbox[open]) { overflow: hidden }
   .hero h1 { font-size: clamp(4.5rem, 16.3vw, 6.05rem); margin-block: 23px }
   .summary { margin-top: 6px; font-size: .92rem }
   .hero-actions { margin-top: 16px; gap: 12px }.primary { padding: 10px 16px; min-height: 44px }
-  .hero-work { width: min(83%, 340px) }.portrait { aspect-ratio: 1.32 }
+  .hero-work { width: min(83%, 340px) }.portrait { aspect-ratio: 1.32 }.portrait img { object-position: 50% 76% }
   .hero-work figcaption { margin-top: 11px }
   .section-head { flex-direction: column; align-items: start; gap: 12px }
   .folio { gap: 26px; grid-template-columns: 1fr }
-  .sample-photo { aspect-ratio: 1.4 }.sample h3 { margin-top: 8px }
+  .sample-photo { aspect-ratio: 1.4 }.sample-photo.lip img { object-position: 50% 48% }.sample h3 { margin-top: 8px }
   .sample > p { margin-top: 3px; max-width: 50ch }
   .service-layout, .booking-grid { grid-template-columns: 1fr; gap: 22px }
   .service-lead h2 br { display: none }.service-lead h2 em::before { content: " " }
