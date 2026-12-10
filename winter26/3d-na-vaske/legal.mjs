@@ -10,7 +10,7 @@ const fields = [
   ['inn', 'ИНН'],
   ['ogrn', 'ОГРН / ОГРНИП'],
   ['authority', 'Регистрирующий орган'],
-  ['address', 'Место нахождения и адрес'],
+  ['address', 'Место нахождения и адрес исполнителя'],
   ['email', 'Электронная почта для обращений'],
   ['hours', 'Режим работы']
 ];
@@ -56,6 +56,21 @@ function addContact(doc, parent, legal) {
   if (emailHref(email)) addLink(doc, parent, email, emailHref(email));
 }
 
+function addFieldList(doc, parent, heading, entries) {
+  const list = node(doc, 'dl', 'vk-legal__fields');
+  for (const [label, raw, href] of entries) {
+    const value = plain(raw);
+    if (!value) continue;
+    const row = node(doc, 'div', 'vk-legal__field');
+    const definition = node(doc, 'dd');
+    if (href) addLink(doc, definition, value, href);
+    else definition.textContent = value;
+    row.append(node(doc, 'dt', '', label), definition);
+    list.append(row);
+  }
+  if (list.childElementCount) parent.append(node(doc, 'h3', '', heading), list);
+}
+
 function renderDocument(doc, parent, current, data) {
   const legal = data?.legal || {};
   const name = plain(legal.name);
@@ -67,13 +82,14 @@ function renderDocument(doc, parent, current, data) {
       return;
     }
     addParagraphs(doc, parent, 'О демонстрационной версии', 'Здесь описана работа калькулятора и сайта. Политику для приёма заказов владелец опубликует после подтверждения реквизитов и условий обработки данных.');
-    addParagraphs(doc, parent, 'Файл модели', 'При выборе STL или OBJ браузер читает геометрию на вашем устройстве, показывает деталь и рассчитывает стоимость. Исходный файл остаётся у вас. Кнопка копирования помещает в буфер обмена имя модели, размеры, параметры и оценку стоимости.');
+    addParagraphs(doc, parent, 'Файл модели и расчёт', 'При выборе STL или OBJ браузер читает геометрию на вашем устройстве, показывает деталь и рассчитывает стоимость. Исходная модель остаётся у вас. Кнопка копирования помещает параметры и результат в буфер обмена. При скачивании браузер создаёт на вашем устройстве текстовый файл TXT с именем модели, её размерами, выбранными параметрами и результатом расчёта.');
     addParagraphs(doc, parent, 'Настройки и посещение', 'Браузер сохраняет выбранное оформление на вашем устройстве. Сбросить выбор можно, очистив данные сайта в настройках браузера. Для показа страниц, изображений и видео браузер обращается к хостингу. Хостинг получает IP-адрес и технические сведения запроса.');
     if (doc.location?.hostname.endsWith('.github.io')) {
       addParagraphs(doc, parent, 'Хостинг витрины', 'Страницы размещены на GitHub Pages. Для обеспечения безопасности GitHub регистрирует IP-адрес посетителя. Деморедактор хранит загруженные в него материалы и правки в браузере этого устройства.');
       addLink(doc, parent, 'Сведения GitHub Pages о сборе данных', 'https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection');
     }
-    addParagraphs(doc, parent, 'Обращения в мастерскую', 'Ссылка для связи открывает профиль мастера в Telegram. Вы сами выбираете, что отправить в сообщении. К работе мессенджера применяется его политика конфиденциальности.');
+    const galleryHandoff = new URLSearchParams(doc.location?.search).get('demo') === '1' ? '' : ' Если вы нажмёте «Обсудить похожий заказ» в портфолио, Telegram получит название выбранной работы в ссылке и подставит его в черновик сообщения.';
+    addParagraphs(doc, parent, 'Обращения в мастерскую', 'Кнопка связи в калькуляторе открывает профиль мастера в Telegram. Чтобы передать данные расчёта, вставьте скопированный текст или приложите TXT.' + galleryHandoff + ' Вы сами решаете, когда отправить сообщение. К работе мессенджера применяется его политика конфиденциальности.');
     addLink(doc, parent, 'Политика конфиденциальности Telegram', 'https://telegram.org/privacy');
     addParagraphs(doc, parent, 'Ваши права', 'Вы можете запросить сведения об обработке своих данных и потребовать их уточнения, блокирования или удаления в предусмотренных законом случаях. Обращение можно направить владельцу сайта. Действия оператора можно обжаловать в Роскомнадзоре или суде.');
     addContact(doc, parent, legal);
@@ -87,18 +103,17 @@ function renderDocument(doc, parent, current, data) {
     addParagraphs(doc, parent, 'Как уточнить стоимость', 'Мастер проверяет модель, уточняет назначение изделия и согласует материал, количество, стоимость, срок изготовления и способ получения до начала работы.');
     addParagraphs(doc, parent, 'Оформление заказа', 'Демонстрационная версия позволяет ознакомиться с расчётом. Выбор файла и получение оценки не оформляют заказ или платёж. Перед отправкой модели для изготовления убедитесь, что у вас есть право передать файл и заказать печать изделия.');
   } else {
-    const list = node(doc, 'dl', 'vk-legal__fields');
-    for (const [key, label] of fields) {
-      const value = plain(legal[key]);
-      if (!value) continue;
-      const row = node(doc, 'div', 'vk-legal__field');
-      const definition = node(doc, 'dd');
-      if (key === 'email' && emailHref(value)) addLink(doc, definition, value, emailHref(value));
-      else definition.textContent = value;
-      row.append(node(doc, 'dt', '', label), definition);
-      list.append(row);
-    }
-    if (list.childElementCount) parent.append(list);
+    const contact = data?.contact || {};
+    const phone = plain(contact.phone).replace(/[\s().-]/g, '');
+    addFieldList(doc, parent, 'Контакты мастерской', [
+      ['Название мастерской', data?.brand],
+      ['Адрес для посещения', contact.address],
+      ['Телефон мастерской', contact.phone, /^\+?\d{7,15}$/.test(phone) ? 'tel:' + phone : ''],
+      ['Приём посетителей', contact.hours]
+    ]);
+    addFieldList(doc, parent, 'Реквизиты исполнителя', fields.map(([key, label]) => [
+      label, legal[key], key === 'email' ? emailHref(plain(legal.email)) : ''
+    ]));
     if (!name || !plain(legal.status) || !plain(legal.inn) || !plain(legal.address) || !emailHref(plain(legal.email))) {
       addParagraphs(doc, parent, 'Реквизиты уточняются', 'Владелец мастерской подтвердит сведения об исполнителе перед запуском. Пока здесь можно посмотреть примеры работ и рассчитать ориентировочную стоимость печати.');
     }
@@ -111,7 +126,7 @@ export function mountLegal(el, data, section = 'privacy') {
   if (!doc.querySelector('link[data-vk-legal-css]')) {
     const css = doc.createElement('link');
     css.rel = 'stylesheet';
-    css.href = new URL('./legal.css', import.meta.url).href;
+    css.href = new URL('./legal.css?v=74c6a371d980869e', import.meta.url).href;
     css.dataset.vkLegalCss = '';
     doc.head.append(css);
   }

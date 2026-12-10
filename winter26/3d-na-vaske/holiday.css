@@ -1,61 +1,173 @@
+/* A restrained polar-night palette. The real portfolio photographs keep their colours. */
+body[data-holiday='on'] {
+  --paper: #101f30;
+  --ink: #f0f5f8;
+  --muted: #bdcdda;
+  --line: #395064;
+  --accent: #ffba68;
+  --signal: #ffac56;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+body[data-holiday='on'] .mast,
+body[data-holiday='on'] .navigation.is-open,
+body[data-holiday='on'] .footer { background: #0b192c; border-color: #3a526a; }
+body[data-holiday='on'] .mast .brand,
+body[data-holiday='on'] .foot-inner .brand { color: #f4f7f8; }
+body[data-holiday='on'] .brand img { filter: brightness(1.48) saturate(.77); }
+body[data-holiday='on'] :is(.season,[data-holiday-toggle]) {
+  color: #ffdfaa;
+  background: #293547;
+  border-color: #77664f;
+}
+body[data-holiday='on'] .season:hover { background: #394357; }
+body[data-holiday='on'] :is(.season,.switch,.tech-item) { transition: none; }
+body[data-holiday='on'] .season .switch { background: #ffbd71; }
+body[data-holiday='on'] .season .switch::after { background: #24354a; }
+body[data-holiday='on'] .menu-button { color: var(--ink); background: #132639; }
+body[data-holiday='on'] :is(button,a,summary):focus-visible { outline-color: #85d9f5; }
+body[data-holiday='on'] .skip { color: #102438; background: #ffbf78; }
+body[data-holiday='on'] main { overflow-x: clip; }
+body[data-holiday='on'] .hero { isolation: isolate; }
+
+.vaske-winter-sky,
+.vaske-winter-etch,
 .vaske-winter-snow,
-.vaske-winter-lights {
+.vaske-winter-sky svg {
   display: block;
+  position: absolute;
   pointer-events: none;
   user-select: none;
-  touch-action: auto;
 }
-
+.vaske-winter-sky {
+  inset-block: 0;
+  inset-inline: calc((100% - 100vw) / 2);
+  z-index: -1;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 38% 20%, #24536896, transparent 47%),
+    radial-gradient(ellipse at 87% 2%, #4242668c, transparent 44%),
+    radial-gradient(ellipse at 68% 115%, #295772a6, transparent 60%),
+    linear-gradient(117deg, #10243b 3%, #172f49 59%, #162b46);
+}
+.vaske-aurora { inset: -2% 0 auto; width: 100%; height: 100%; }
+.vaske-embankment { display: block; position: absolute; bottom: 0; left: 0; width: min(57%, 55rem); height: 14%; color: #8abac5; pointer-events: none; user-select: none; }
+.vaske-quay-line { opacity: .31; }
+.vaske-winter-location { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .85rem; margin-top: clamp(1.25rem,2vw,2rem); }
+.vaske-winter-location .location { margin: 0; }
+.vaske-chime-button {
+  display: inline-flex; gap: .45rem; align-items: center; min-height: 2.45rem; padding: .3rem .71rem;
+  color: #ffdcaa; border: 1px solid #7d786b; border-radius: 2rem; background: #193147;
+  font: 600 .81rem/1.2 var(--sans); white-space: nowrap;
+}
+.vaske-chime-button:hover, .vaske-chime-button[aria-pressed='true'] { color: #17283b; background: #ffd59b; border-color: #f0bf80; }
+.vaske-chime-button svg { width: .95rem; height: .95rem; flex: none; }
+.vaske-chime-status:not(:empty) { flex-basis: 100%; color: #ffdfb4; font-size: .88rem; }
 .vaske-winter-snow {
-  position: fixed;
+  inset: 0 0 -144px;
+  opacity: .58;
+  background-image:
+    radial-gradient(circle at 23px 34px, #f8ffff 1.2px, transparent 2px),
+    radial-gradient(circle at 84px 104px, #d2edf6 .9px, transparent 1.6px),
+    radial-gradient(circle at 149px 13px, #c0e0ec .65px, transparent 1.4px),
+    radial-gradient(circle at 177px 78px, #e0f6ff 1px, transparent 1.8px),
+    radial-gradient(circle at 206px 49px, #c7ddea .5px, transparent 1.2px);
+  background-repeat: repeat;
+  background-size: 246px 144px, 381px 144px, 289px 144px, 499px 144px, 397px 144px;
+}
+.vaske-winter-etch {
   inset: 0;
-  z-index: 4;
-  width: 100%;
-  height: 100%;
-}
-
-.vaske-winter-anchor {
-  position: relative;
-}
-
-.vaske-winter-lights {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 3;
-  width: 100%;
-  height: clamp(42px, 5vw, 64px);
+  z-index: 1;
+  overflow: hidden;
   border-radius: inherit;
-  background: linear-gradient(180deg, rgb(192 221 213 / 36%), transparent 84%);
+  color: #d3efff;
+  background:
+    linear-gradient(90deg, #38617920, transparent 11%, transparent 85%, #1a3b5760),
+    linear-gradient(0deg, #132c4370, transparent 12%);
 }
+.vaske-plate-corner { position: absolute; right: 0; bottom: 0; width: clamp(5.5rem, 11vw, 11.5rem); height: auto; opacity: .95; filter: drop-shadow(0 1px 2px #122a3a); }
 
-body[data-holiday='on'] :is([data-holiday-stage], .hero-art) {
-  box-shadow: 0 0 0 1px rgb(108 154 133 / 50%), 0 13px 45px -26px rgb(55 124 117 / 50%);
+body[data-holiday='on'] :is(.kicker,.location,.turn-hint,.caption-over,.sc-kicker,.sc-review figcaption) { color: #b1c9d7; }
+body[data-holiday='on'] .hero h1 { color: #f6f9fa; }
+body[data-holiday='on'] .hero h1 em { color: #ffbb70; }
+body[data-holiday='on'] .hero-description { color: #e0e9ef; }
+body[data-holiday='on'] .button-dark,
+body[data-holiday='on'] .button-light { color: #192431; background: #ffbc70; box-shadow: 0 5px 18px #12223833; transition: transform .2s; }
+body[data-holiday='on'] :is(.button-dark,.button-light):hover { background: #ffd59b; }
+body[data-holiday='on'] .works-link { color: #edf5f8; }
+body[data-holiday='on'] .works-link::after { background: #93afc0; }
+body[data-holiday='on'] .specimen {
+  border-color: #7195a5;
+  background: #182f44;
+  box-shadow: 0 14px 40px -20px #000b, 0 0 0 3px #d4efff0b;
 }
-
-body[data-holiday='on'] :is([data-holiday-toggle], header .season) {
-  color: #ecfaf3;
-  background-color: #235d4c;
-  border-color: #235d4c;
+body[data-holiday='on'] .case-viewbar { color: #e6f4f8; background: #192c3f; border-color: #456277; }
+body[data-holiday='on'] .case-link { color: #ffd599; text-decoration-color: #9c805e; }
+body[data-holiday='on'] .specimen-stage {
+  background: radial-gradient(ellipse at 42% 34%, #dfebed, #adc7ce 72%, #88a6b0);
 }
+body[data-holiday='on'] #hero-photo { background-color: transparent; }
+body[data-holiday='on'] .stage-grid { opacity: .63; }
+body[data-holiday='on'] .specimen-caption { background: #192c3f; color: #f0f6fb; border-color: #456277; }
+body[data-holiday='on'] :is(.view-control,.view-label) { z-index: 2; background: #132a3bec; color: #eef4f7; border-color: #7d96a6; }
+body[data-holiday='on'] .view-control button { color: #edf5fa; }
+body[data-holiday='on'] .view-control button[aria-pressed='true'] { background: #ffbf77; color: #192534; }
 
-body[data-holiday='on'] :is([data-holiday-toggle], header .season):focus-visible {
-  outline: 3px solid #144638;
-  outline-offset: 3px;
+body[data-holiday='on'] .tech-strip { background: #19304a; border-color: #40586e; }
+body[data-holiday='on'] .tech-item { color: #e8f1f8; border-color: #3b536b; }
+body[data-holiday='on'] .tech-item svg { color: #ffbf79; }
+body[data-holiday='on'] .tech-item:is(a,button):hover { color: #ffe0ad; background: #253d55; }
+body[data-holiday='on'] .calc-section { background: #14283b; border-color: #30475b; }
+body[data-holiday='on'] .vcalc { border-color: #486679; }
+body[data-holiday='on'] .request-guide { color: #ecf5fa; background: #193247; border-color: #476475; }
+body[data-holiday='on'] .request-guide__summary::after { border-color: #ffbe78; }
+body[data-holiday='on'] .request-guide__summary:hover h3,
+body[data-holiday='on'] .request-guide__address { color: #ffd199; }
+body[data-holiday='on'] :is(.request-guide__step p,.request-guide__picker legend) { color: #c1d5e0; }
+body[data-holiday='on'] :is(.request-guide__step,.request-guide__handoff) { border-color: #476475; }
+body[data-holiday='on'] .request-guide__switch { color: #e1edf6; border-color: #597589; background: #122639; }
+body[data-holiday='on'] :is(.request-guide__option input:checked + span,.request-guide__contact) { background: #ffbf78; color: #192738; }
+body[data-holiday='on'] .gallery-section {
+  background: linear-gradient(127deg, #1a3145, #14283c 62%, #1b3544);
+  border-color: #395369;
 }
-
-@media (prefers-reduced-motion: no-preference) {
-  .vaske-winter-snow,
-  .vaske-winter-lights {
-    animation: vaske-winter-arrive .4s ease-out both;
-  }
+body[data-holiday='on'] :is(.sc-card-copy,.sc-faq) { color: #f0f5f7; }
+body[data-holiday='on'] :is(.sc-description,.sc-faq p,.sc-empty) { color: var(--muted); }
+body[data-holiday='on'] .sc-source { color: #ffca8b; text-decoration-color: #aa855e; }
+body[data-holiday='on'] :is(.sc-faq,.sc-faq-icon,.sc-empty,.service-row,#services-body,.sc-review) { border-color: var(--line); }
+body[data-holiday='on'] .sc-faq summary:hover { color: #ffe0b0; }
+body[data-holiday='on'] .sc-filter { color: #daeaf3; border-color: #577084; }
+body[data-holiday='on'] .sc-filter[aria-pressed='true'] { color: #15283b; border-color: #ffbf77; background: #ffbf77; }
+body[data-holiday='on'] .sc-image { box-shadow: inset 0 0 0 1px #8eaeb950; }
+body[data-holiday='on'] .sc-placeholder {
+  color: #c4deed;
+  background-color: #203d51;
+  background-image: linear-gradient(90deg,#9cc8d719 1px,transparent 1px),linear-gradient(#9cc8d719 1px,transparent 1px),radial-gradient(ellipse at 26% -20%,#44747f 0,transparent 76%);
 }
-
-@keyframes vaske-winter-arrive {
-  from { opacity: 0; }
-  to { opacity: 1; }
+body[data-holiday='on'] .sc-placeholder--video { background-color: #27394f; }
+body[data-holiday='on'] .sc-blueprint { color: #e4c097; }
+body[data-holiday='on'] .contact-wrap {
+  background: radial-gradient(ellipse at 91% 120%, #234150 0, transparent 50%), #10253b;
+  color: #f0f6fb;
+  border-top: 1px solid var(--line);
 }
+body[data-holiday='on'] :is(.contact-intro,#contact-details small,.legal-links button) { color: #c6d6e1; }
+body[data-holiday='on'] #contact-details > div { border-color: #4a6374; }
+body[data-holiday='on'] .legal-links button { text-decoration-color: #819ba9; }
 
+@media (max-width: 42rem) {
+  .vaske-winter-location { margin-top: 1rem; gap: .5rem .85rem; }
+  .vaske-winter-snow { opacity: .46; }
+  body[data-holiday='on'] .hero-copy { position: relative; padding-bottom: 2.15rem; }
+  .vaske-embankment { bottom: -.7rem; left: calc(0px - var(--gutter)); width: max(100%, 29rem); height: 3.35rem; }
+  .vaske-quay-line { opacity: .32; }
+  .vaske-aurora { inset-block-start: -8%; height: 77%; }
+  .vaske-plate-corner { width: 5.2rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vaske-winter-snow { opacity: .38; }
+}
 @media print {
-  .vaske-winter-snow,
-  .vaske-winter-lights { display: none; }
+  .vaske-winter-sky, .vaske-winter-etch { display: none; }
 }

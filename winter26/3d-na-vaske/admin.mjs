@@ -1,9 +1,10 @@
-import { defaultEditorial, editorialLabels } from './editorial.mjs';
+import { defaultEditorial, editorialLabels } from './editorial.mjs?v=74c6a371d980869e';
+import { isValidInn, innErrorMessage } from './inn.mjs?v=74c6a371d980869e';
 
 const $ = (id) => document.getElementById(id);
 const demo = new URLSearchParams(location.search).has('demo');
 const viewURL = demo ? './?demo=1' : './';
-const demoAPI = demo ? import('./demo-admin.mjs') : null;
+const demoAPI = demo ? import('./demo-admin.mjs?v=74c6a371d980869e') : null;
 const configuredOrigin = demo ? '' : document.querySelector('meta[name="content-origin"]')?.content.trim();
 let remoteOrigin = '';
 let ownerToken = '';
@@ -71,6 +72,7 @@ const icons = {
 };
 const touchedOpen = new WeakSet();
 const state = { key: 'overview', content: null, baseline: '', revision: null, dirty: false, locked: false, conflict: false };
+let portfolioQuery = '';
 let toastTimer;
 
 function el(tag, cls, value) {
@@ -266,6 +268,9 @@ function fields(defs, prefix = '', owner = null) {
           return;
         }
         input.setCustomValidity('');
+        input.removeAttribute('aria-invalid');
+        input.removeAttribute('aria-describedby');
+        group.querySelector('.field-error')?.remove();
         set(path,val);
         if (field.key === 'kind' && owner) {
           owner.src = '';
@@ -302,11 +307,19 @@ function collection(s) {
     const card = el('details','editor-card');
     card.id = 'item-' + s.collection.replace('.','-') + '-' + index;
     card.open = touchedOpen.has(entry);
-    card.addEventListener('toggle', () => card.open ? touchedOpen.add(entry) : touchedOpen.delete(entry));
     const summary = el('summary','card-head');
     const title = entry.title || entry.name || entry.question || 'Без названия';
     summary.append(el('span','card-index',String(index+1).padStart(2,'0')),el('strong','card-title item-name',title));
-    card.append(summary, fields(s.fields, s.collection + '.' + index + '.',entry));
+    card.append(summary);
+    // Closed cards should not load every video or create a preview for every uploaded file.
+    const showFields = () => {
+      if (!card.querySelector('.fields')) summary.after(fields(s.fields, s.collection + '.' + index + '.',entry));
+    };
+    if (card.open) showFields();
+    card.addEventListener('toggle', () => {
+      if (card.open) { touchedOpen.add(entry); showFields(); }
+      else touchedOpen.delete(entry);
+    });
     const actions = el('div','card-actions');
     const up = button('Выше','mini-button',() => moveItem(s,index,-1));
     const down = button('Ниже','mini-button',() => moveItem(s,index,1));
@@ -315,7 +328,7 @@ function collection(s) {
     up.setAttribute('aria-label','Переместить выше: ' + title);
     down.setAttribute('aria-label','Переместить ниже: ' + title);
     const del = button('Удалить','mini-button danger',async () => {
-      if (await ask('Удалить запись?', title + '. Изменение вступит в силу после сохранения.', 'Удалить')) {
+      if (await ask('Удалить запись?', (entry.title || entry.name || entry.question || 'Без названия') + '. Изменение вступит в силу после сохранения.', 'Удалить')) {
         records.splice(index,1);
         updateList(s, Math.min(index, records.length-1));
       }
@@ -323,11 +336,50 @@ function collection(s) {
     del.disabled = records.length <= (s.min || 0);
     actions.append(up,down,del); card.append(actions); wrap.append(card);
   }
+  if (s.collection === 'works' && records.length) mountPortfolioSearch(wrap,head,records);
   return wrap;
+}
+function mountPortfolioSearch(wrap, head, records) {
+  const bar = el('div','portfolio-search');
+  const label = el('label','field-label','Поиск по портфолио');
+  label.htmlFor = 'work-search';
+  const controls = el('div','search-controls');
+  const input = el('input');
+  input.type = 'search'; input.id = label.htmlFor;
+  input.placeholder = 'Название, категория или описание';
+  input.value = portfolioQuery;
+  const clear = button('Сбросить','mini-button',() => {
+    input.value = ''; apply(); input.focus();
+  });
+  const summary = el('p','field-hint search-feedback');
+  summary.setAttribute('role','status');
+  const cards = [...wrap.querySelectorAll('details')];
+  const normalize = value => String(value || '').toLocaleLowerCase('ru').replaceAll('ё','е').trim();
+  function apply() {
+    portfolioQuery = input.value;
+    const words = normalize(portfolioQuery).split(/\s+/).filter(Boolean);
+    let matches = 0;
+    cards.forEach((card,index) => {
+      const {title,category,description} = records[index];
+      const haystack = normalize([title,category,description].join(' '));
+      card.hidden = !words.every(word => haystack.includes(word));
+      if (!card.hidden) matches++;
+      const buttons = card.querySelectorAll('.card-actions button');
+      buttons[0].disabled = Boolean(words.length) || !index;
+      buttons[1].disabled = Boolean(words.length) || index === records.length-1;
+    });
+    clear.hidden = !portfolioQuery;
+    summary.hidden = !words.length;
+    summary.textContent = matches ? 'Показано ' + matches + ' из ' + records.length + '. Для изменения порядка сбросьте поиск.' : 'Совпадений нет. Измените запрос или сбросьте поиск.';
+  }
+  input.addEventListener('input',apply);
+  controls.append(input,clear); bar.append(label,controls,summary); head.after(bar);
+  apply();
 }
 function addItem(s) {
   const list = get(s.collection);
   if (list.length >= s.limit) { note('Достигнут предел записей раздела.', true); return; }
+  if (s.collection === 'works') portfolioQuery = '';
   const entry = Object.fromEntries(s.fields.map(f => [f.key, f.type === 'number' ? (f.key === 'density' ? 1.24 : f.min) : f.type === 'select' ? f.options[0][0] : '']));
   list.push(entry);
   touchedOpen.add(entry);
@@ -346,9 +398,9 @@ function moveItem(s,from,delta) {
 function updateList(s,index,newEntry=false) {
   refreshDirty(); renderNav(); renderPanel();
   const card = $('item-' + s.collection.replace('.','-') + '-' + index);
-  const target = newEntry ? card?.querySelector('[data-path]') : card?.querySelector('summary');
-  (target || $('panel').querySelector('.add-item'))?.focus({preventScroll:true});
-  (target || $('panel').querySelector('.add-item'))?.scrollIntoView({block:'nearest'});
+  const target = (newEntry ? card?.querySelector('[data-path]') : !card?.hidden && card?.querySelector('summary'))
+    || $('work-search') || $('panel').querySelector('.add-item');
+  target?.focus({preventScroll:true}); target?.scrollIntoView({block:'nearest'});
 }
 
 const fileTypes = {
@@ -377,6 +429,24 @@ async function mediaEditor(group, field, path, owner, id) {
       if (owner) touchedOpen.add(owner);
       refreshDirty(); renderPanel();
       $(id)?.focus({preventScroll:true});
+    }));
+  }
+  if (path === 'hero.image') {
+    wrap.append(el('p','field-hint','Загруженное фото появится на первом экране вместе с подписью. К исходному проекту можно вернуться в любой момент.'));
+    wrap.append(button('Вернуть исходную обложку','mini-button',async () => {
+      if (!await ask('Вернуть исходную обложку?', 'Фотография и подпись первого экрана будут заменены материалами исходного проекта.', 'Вернуть обложку')) return;
+      lock(true);
+      try {
+        const response = await fetch(new URL('./content.json',import.meta.url),{credentials:'omit'});
+        if (!response.ok) throw new Error();
+        const {hero} = await response.json();
+        if (!hero?.image || typeof hero.caption !== 'string') throw new Error();
+        set('hero.image',hero.image); set('hero.caption',hero.caption);
+        refreshDirty(); renderPanel();
+        note('Восстановлены исходная обложка и подпись.');
+      } catch {
+        note('Исходная обложка недоступна. Повторите попытку.',true);
+      } finally { lock(false); $(id)?.focus({preventScroll:true}); }
     }));
   }
   group.append(wrap);
@@ -410,7 +480,11 @@ async function mediaEditor(group, field, path, owner, id) {
   });
   if (src) {
     try {
-      const url = demo ? await (await demoAPI).resolveMedia(src) : remoteOrigin && src.startsWith('/uploads/') ? remoteOrigin + src : src;
+      const asset = /^(?:\.\/|\/)?assets\/([\w.-]+)$/.exec(src);
+      let url = src;
+      if (asset) url = new URL('./assets/' + asset[1],import.meta.url).href;
+      else if (demo) url = await (await demoAPI).resolveMedia(src);
+      else if (remoteOrigin && src.startsWith('/uploads/')) url = remoteOrigin + src;
       if (!url) throw new Error('Файл недоступен');
       const item = el(video ? 'video' : 'img');
       if (video) { item.controls=true; item.preload='metadata'; item.playsInline=true; item.setAttribute('aria-label', owner?.title || 'Предпросмотр видео'); }
@@ -438,7 +512,7 @@ function fieldError(def, value) {
   }
   if (def.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) return 'Проверьте адрес электронной почты.';
   if (def.check === 'phone' && !/^[+\d\s().-]+$/.test(val)) return 'Используйте цифры и знаки телефонного номера.';
-  if (def.check === 'inn' && !/^(?:\d{10}|\d{12})$/.test(val)) return 'ИНН содержит 10 или 12 цифр.';
+  if (def.check === 'inn' && !isValidInn(val)) return innErrorMessage;
   if (def.check === 'ogrn' && !/^(?:\d{13}|\d{15})$/.test(val)) return 'ОГРН содержит 13, а ОГРНИП — 15 цифр.';
   return '';
 }
@@ -467,10 +541,18 @@ async function save() {
   if (state.locked || !state.dirty || state.conflict) return;
   const invalid = findError();
   if (invalid) {
+    if (invalid.section === 'works') portfolioQuery = '';
     if (invalid.entry) touchedOpen.add(invalid.entry);
     choose(invalid.section);
     const input = $('edit-' + invalid.path.replaceAll('.','-'));
-    input?.setCustomValidity(invalid.error); input?.focus(); input?.reportValidity();
+    if (input) {
+      const errorText = el('p','field-hint field-error',invalid.error);
+      errorText.id = input.id + '-error';
+      input.after(errorText);
+      input.setAttribute('aria-invalid','true');
+      input.setAttribute('aria-describedby',errorText.id);
+      input.setCustomValidity(invalid.error); input.focus(); input.reportValidity();
+    }
     note(invalid.label + '. ' + invalid.error, true);
     return;
   }

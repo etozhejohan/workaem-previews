@@ -296,6 +296,17 @@
 }
 .vcalc-breakdown dd { margin: 0; text-align: right; color: var(--vc-text); font-weight: 600; }
 .vcalc-actions { margin-top: .9rem; }
+.vcalc-download {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-top: .2rem;
+  color: var(--vc-accent);
+  font-size: .9rem;
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
+.vcalc-download:hover { color: #d3f3ff; }
 .vcalc-copybox { display: block; width: 100%; margin-top: .8rem; padding: .65rem; resize: vertical; }
 .vcalc-message { display: block; margin-top: .55rem; color: var(--vc-accent); }
 .vcalc-quote > p { margin: .8rem 0 0; }

@@ -222,6 +222,16 @@ select {
 input[type="checkbox"], input[type="radio"] { accent-color: var(--blue); }
 .collection { display: grid; gap: .85rem; margin-block: 1.15rem; }
 .collection .editor-card { margin: 0; }
+.portfolio-search {
+  display: grid; gap: .35rem; padding: 1rem 1.15rem; min-width: 0;
+  border: 1px solid var(--line); border-radius: .75rem; background: #f9fcfd;
+  animation: enter .2s ease-out both;
+}
+.search-controls { display: flex; align-items: stretch; gap: .5rem; }
+.search-controls input { flex: 1; min-width: 0; }
+.search-feedback:not([hidden]) { animation: enter .16s ease-out both; }
+.field .field-error { color: var(--danger); }
+.field [aria-invalid="true"] { border-color: var(--danger); }
 .collection-head { margin: 1.35rem 0 .85rem; }
 .collection-head .nav-count { margin: 0 auto 0 -.5rem; color: #33566a; background: #dceaf0; }
 .empty-state { padding-block: 1.6rem; border-style: dashed; box-shadow: none; color: var(--muted); }

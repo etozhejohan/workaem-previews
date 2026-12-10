@@ -1,7 +1,7 @@
-import { analyzeModel } from './model.mjs';
-import { defaultPricing, estimate } from './pricing.mjs';
-import { createViewer } from './viewer.mjs';
-import { defaultEditorial } from './editorial.mjs';
+import { analyzeModel } from './model.mjs?v=74c6a371d980869e';
+import { defaultPricing, estimate } from './pricing.mjs?v=74c6a371d980869e';
+import { createViewer } from './viewer.mjs?v=74c6a371d980869e';
+import { defaultEditorial } from './editorial.mjs?v=74c6a371d980869e';
 
 const activeCalculators = new WeakMap();
 const numbers = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
@@ -19,26 +19,35 @@ function fitsPrinter(dimensions) {
 function makeExample() {
   const segments = 36;
   const points = [];
-  const surfaces = [];
+  const facets = ['solid spacer'];
   const rings = [[18, 0], [19, 1], [19, 11], [18, 12], [8, 12], [7, 11], [7, 1], [8, 0]];
   for (const [index, [radius, z]] of rings.entries()) {
     for (let n = 0; n < segments; n++) {
       const angle = n * 2 * Math.PI / segments;
       const section = angle % (Math.PI / 3) - Math.PI / 6;
       const r = index < 4 ? radius * Math.cos(Math.PI / 6) / Math.cos(section) : radius;
-      points.push('v ' + [r * Math.cos(angle), r * Math.sin(angle), z].map(x => (2.65 * x).toFixed(5)).join(' '));
+      points.push([r * Math.cos(angle), r * Math.sin(angle), z].map(x => Number((2.65 * x).toFixed(5))));
     }
+  }
+  function facet(a, b, c) {
+    const ab = b.map((coordinate, i) => coordinate - a[i]);
+    const ac = c.map((coordinate, i) => coordinate - a[i]);
+    const normal = [ab[1]*ac[2] - ab[2]*ac[1], ab[2]*ac[0] - ab[0]*ac[2], ab[0]*ac[1] - ab[1]*ac[0]];
+    const length = Math.hypot(...normal);
+    facets.push('facet normal ' + normal.map(n => (n / length).toPrecision(7)).join(' '), 'outer loop',
+      ...[a, b, c].map(p => 'vertex ' + p.join(' ')), 'endloop', 'endfacet');
   }
   for (let i = 0; i < rings.length; i++) {
     for (let n = 0; n < segments; n++) {
       const next = (n + 1) % segments;
-      const row = i * segments + 1;
-      const nextRow = ((i + 1) % rings.length) * segments + 1;
-      surfaces.push('f ' + [row + n, row + next, nextRow + next].join(' '));
-      surfaces.push('f ' + [row + n, nextRow + next, nextRow + n].join(' '));
+      const row = i * segments;
+      const nextRow = ((i + 1) % rings.length) * segments;
+      facet(points[row + n], points[row + next], points[nextRow + next]);
+      facet(points[row + n], points[nextRow + next], points[nextRow + n]);
     }
   }
-  return new File([[...points, ...surfaces].join('\n')], 'Втулка с фаской.obj', { type: 'text/plain' });
+  facets.push('endsolid spacer');
+  return new File([facets.join('\n')], 'Втулка с фаской.stl', { type: 'model/stl' });
 }
 
 function prettyTime(hours) {
@@ -70,6 +79,8 @@ export function mountCalculator(el, data = {}) {
   let viewerCleanup = null;
   let copyText = '';
   let copyFeedback = 0;
+  let reportUrl = '';
+  let isExample = false;
   const host = document.createElement('div');
   host.className = 'vcalc';
   host.innerHTML = `
@@ -88,6 +99,7 @@ export function mountCalculator(el, data = {}) {
         <input type="file" accept=".stl,.obj" data-c="input" hidden>
       </div>
       <p class="vcalc-filehint" id="${instanceId}-filehint">Перетащите сюда STL или OBJ до 16 МБ. Размеры модели читаются в миллиметрах. Файл остаётся на вашем устройстве.</p>
+      <a class="vcalc-download" data-c="sampleDownload">Скачать STL образца</a>
       <p class="vcalc-status" role="status" data-c="status"></p>
     </div>
     <div class="vcalc-settings">
@@ -107,6 +119,7 @@ export function mountCalculator(el, data = {}) {
           <p class="vcalc-costnote" data-c="costnote"></p>
         </details>
         <div class="vcalc-actions"><a data-c="telegram" class="vcalc-send" target="_blank" rel="noopener noreferrer" hidden>Обсудить в Telegram</a><button type="button" data-c="copy" class="vcalc-copy" disabled>Скопировать расчёт</button></div>
+        <a class="vcalc-download" data-c="report" hidden>Скачать расчёт в TXT</a>
         <textarea class="vcalc-copybox" data-c="fallback" rows="4" aria-label="Текст расчёта для копирования" hidden readonly></textarea>
         <span class="vcalc-message" role="status" data-c="feedback"></span>
         <p data-c="pricingDisclaimer"></p>
@@ -114,7 +127,12 @@ export function mountCalculator(el, data = {}) {
     </div>`;
   el.replaceChildren(host);
   const ui = Object.fromEntries([...host.querySelectorAll('[data-c]')].map(node => [node.dataset.c, node]));
+  const sample = makeExample();
+  const sampleUrl = URL.createObjectURL(sample);
+  ui.sampleDownload.href = sampleUrl;
+  ui.sampleDownload.download = sample.name;
   ui.pricingDisclaimer.textContent = data.editorial?.pricingDisclaimer ?? defaultEditorial.pricingDisclaimer;
+  if (data.snapshotPriceNote) ui.pricingDisclaimer.append(' ' + data.snapshotPriceNote);
   const pricing = data.pricing || defaultPricing;
   for (const material of pricing.materials || []) {
     ui.material.add(new Option(material.name, material.name));
@@ -131,20 +149,43 @@ export function mountCalculator(el, data = {}) {
     ui.breakdown.hidden = true;
     ui.fallback.hidden = true;
     ui.feedback.textContent = '';
+    clearTimeout(copyFeedback);
+    if (reportUrl) URL.revokeObjectURL(reportUrl);
+    reportUrl = '';
+    ui.report.hidden = true;
+    ui.report.removeAttribute('href');
     ui.priceLabel.textContent = 'Ориентировочная цена за весь тираж';
     ui.oversize.hidden = true;
     ui.total.hidden = false;
     ui.stats.hidden = false;
   }
 
-  function enableDiscussion(amount) {
-    copyText = [
-      'Хочу обсудить 3D-печать детали «' + selectedName + '».',
-      'Размеры: ' + ui.size.textContent + '.',
-      'Материал: ' + ui.material.value + ', заполнение ' + ui.infill.value + ' %, количество ' + ui.qty.value + ' шт.',
-      amount ? 'Предварительный расчёт: ' + amount + ' за весь тираж.'
-        : 'Модель выходит за рабочее поле при поворотах на 90°. Проверьте, пожалуйста, ориентацию или печать по частям.'
-    ].join('\n');
+  function enableDiscussion(quote) {
+    const headline = quote ? 'Предварительный расчёт 3D-печати' : 'Запрос на проверку габаритов';
+    const details = [
+      (isExample ? 'Демонстрационная модель: ' : 'Файл модели: ') + selectedName,
+      'Размеры: ' + ui.size.textContent,
+      'Объём модели: ' + numbers.format(model.volumeCm3) + ' см³',
+      'Материал: ' + ui.material.value + ' · заполнение ' + ui.infill.value + ' % · тираж ' + ui.qty.value + ' шт.'
+    ];
+    const outcome = quote ? [
+      'Пластик на весь тираж: ' + ui.mass.textContent,
+      'Время печати тиража: ' + ui.hours.textContent,
+      'Ориентировочная стоимость тиража: ' + ui.total.textContent
+    ] : [ui.oversize.textContent];
+    copyText = ['Хочу обсудить 3D-печать.', ...details, ...outcome,
+      ...(quote && data.snapshotPriceNote ? [data.snapshotPriceNote] : [])].join('\n');
+    const report = [
+      data.brand || '3D на Ваське', headline, new Date().toLocaleDateString('ru-RU'), '', ...details, '', ...outcome,
+      ...(quote ? ['', 'Подготовка заказа: ' + ui.setup.textContent, 'Стоимость материала: ' + ui.materialCost.textContent,
+        'Время принтера: ' + ui.machineCost.textContent, ui.costnote.textContent, '', ui.pricingDisclaimer.textContent] : []),
+      ...(telegram ? ['', 'Обсудить с мастером: ' + telegram.href] : [])
+    ].join('\r\n');
+    reportUrl = URL.createObjectURL(new Blob(['\uFEFF', report], {type:'text/plain;charset=utf-8'}));
+    ui.report.href = reportUrl;
+    ui.report.download = headline + '.txt';
+    ui.report.textContent = quote ? 'Скачать расчёт в TXT' : 'Скачать параметры в TXT';
+    ui.report.hidden = false;
     ui.copy.disabled = false;
     if (telegram) {
       // Local filenames and estimates are only shared if the visitor pastes them.
@@ -190,7 +231,7 @@ export function mountCalculator(el, data = {}) {
         ? 'Применена минимальная стоимость заказа — ' + linePrices.format(quote.minimum) + ' ₽.'
         : 'Итог округляется вверх до целого рубля.';
       ui.breakdown.hidden = false;
-      enableDiscussion(amount);
+      enableDiscussion(quote);
     } catch (error) {
       ui.feedback.textContent = error.message || 'Расчёт недоступен. Проверьте параметры.';
     }
@@ -218,6 +259,7 @@ export function mountCalculator(el, data = {}) {
       const parsed = await analyzeModel(file, { signal: reading.signal });
       if (version !== generation) return;
       selectedName = file.name;
+      isExample = example;
       model = parsed;
       ui.format.textContent = file.name.split('.').pop().toUpperCase();
       ui.size.textContent = Array.from(model.dimensions, value => numbers.format(value)).join(' × ') + ' мм';
@@ -246,7 +288,12 @@ export function mountCalculator(el, data = {}) {
 
   listen(ui.choose, 'click', () => ui.input.click());
   listen(ui.input, 'change', () => { const file = ui.input.files[0]; ui.input.value = ''; loadFile(file); });
-  listen(ui.example, 'click', () => loadFile(makeExample(), true));
+  listen(ui.example, 'click', () => loadFile(sample, true));
+  listen(ui.report, 'click', () => {
+    clearTimeout(copyFeedback);
+    ui.feedback.textContent = 'TXT-файл можно приложить к сообщению мастеру.';
+    copyFeedback = setTimeout(() => { ui.feedback.textContent = ''; }, 5000);
+  });
   const dragFiles = event => [...(event.dataTransfer?.types || [])].includes('Files');
   listen(ui.stage, 'dragenter', event => { if (!dragFiles(event)) return; event.preventDefault(); dragDepth++; ui.drop.classList.add('vcalc-hover'); });
   listen(ui.stage, 'dragover', event => { if (dragFiles(event)) { event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; } });
@@ -298,10 +345,12 @@ export function mountCalculator(el, data = {}) {
     aborter.abort();
     clearTimeout(copyFeedback);
     viewerCleanup?.();
+    URL.revokeObjectURL(sampleUrl);
+    if (reportUrl) URL.revokeObjectURL(reportUrl);
     activeCalculators.delete(el);
   };
   activeCalculators.set(el, cleanup);
   updatePrice();
-  loadFile(makeExample(), true);
+  loadFile(sample, true);
   return cleanup;
 }

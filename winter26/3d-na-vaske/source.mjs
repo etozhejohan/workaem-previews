@@ -64,16 +64,41 @@ function prepare(content, origin) {
 }
 
 export async function loadPublicContent() {
-  if (bundledOnly && !configError) return prepare(await getJSON(bundle), page.origin)
-  try {
-    if (configError) throw new Error('Неверный адрес источника.')
+  const readBundle = async () => prepare(await getJSON(bundle), page.origin)
+  const readLive = async () => {
     const saved = await getJSON(new URL('/api/content', sourceOrigin))
     return prepare(saved.content, sourceOrigin)
-  } catch {
-    const content = prepare(await getJSON(bundle), page.origin)
-    window.dispatchEvent(new CustomEvent('vaske:content-fallback', {
-      detail: {message: 'Обновления временно недоступны. Показана сохранённая версия сайта.'},
-    }))
-    return content
   }
+  function snapshot(content) {
+    const snapshotPriceNote = 'Расчёт выполнен по сохранённой версии тарифов. Актуальную стоимость подтвердит мастер.'
+    window.dispatchEvent(new CustomEvent('vaske:content-fallback', {
+      detail: {message: 'Показана сохранённая версия каталога и тарифов.'},
+    }))
+    return {...content, snapshotPriceNote}
+  }
+  if (bundledOnly && !configError) return readBundle()
+  if (configError) return snapshot(await readBundle())
+  if (sourceOrigin === page.origin) {
+    try { return await readLive() } catch { return snapshot(await readBundle()) }
+  }
+
+  // An external CMS can be slow while the same-origin catalog is already available.
+  const live = readLive()
+  const backup = readBundle()
+  const explicitlyLive = page.searchParams.get('catalog') === 'live'
+  let timer
+  const allowBackup = new Promise(resolve => {
+    if (!explicitlyLive) timer = setTimeout(resolve, 2500)
+    live.catch(resolve)
+  })
+  try {
+    const first = await Promise.any([
+      live.then(content => ({content, current: true})),
+      Promise.all([backup, allowBackup]).then(([content]) => ({content, current: false})),
+    ])
+    if (first.current) return first.content
+    const saved = snapshot(first.content)
+    live.then(() => window.dispatchEvent(new Event('vaske:live-available')), () => {})
+    return saved
+  } finally { clearTimeout(timer) }
 }

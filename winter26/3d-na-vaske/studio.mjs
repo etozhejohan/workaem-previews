@@ -1,10 +1,10 @@
-import { mountHeroObject } from './hero-object.mjs';
-import { initHoliday } from './holiday.mjs';
-import { mountShowcase } from './showcase.mjs';
-import { mountCalculator } from './calculator.mjs';
-import { mountLegal } from './legal.mjs';
-import { defaultEditorial } from './editorial.mjs';
-import { loadPublicContent } from './source.mjs';
+import { initHoliday } from './holiday.mjs?v=74c6a371d980869e';
+import { mountShowcase, openWorkPhoto } from './showcase.mjs?v=74c6a371d980869e';
+import { mountCalculatorWhenNeeded } from './calculator-boot.mjs?v=74c6a371d980869e';
+import { mountRequestGuide } from './request-guide.mjs?v=74c6a371d980869e';
+import { mountMotion } from './motion.mjs?v=74c6a371d980869e';
+import { defaultEditorial } from './editorial.mjs?v=74c6a371d980869e';
+import { loadPublicContent } from './source.mjs?v=74c6a371d980869e';
 
 const byId = id => document.getElementById(id);
 const make = (tag, className, value) => {
@@ -82,34 +82,65 @@ function renderServices(services) {
   shortcuts.parentElement.hidden = !services.length;
 }
 
-function renderHero(hero) {
+function renderHero(hero, works) {
   byId('hero-title-main').textContent = hero.title;
   byId('hero-accent').textContent = hero.accent;
   byId('hero-description').textContent = hero.description;
   const photo = byId('hero-photo'), object = byId('hero-object');
   const modePhoto = byId('photo-mode'), modeModel = byId('model-mode');
-  if (hero.image) { photo.src = hero.image; photo.alt = hero.caption; }
-  else modePhoto.hidden = true;
-  function showPhoto(on) {
-    object.hidden = on; photo.hidden = !on;
-    modePhoto.setAttribute('aria-pressed',String(on));
-    modeModel.setAttribute('aria-pressed',String(!on));
-    byId('view-label').lastChild.textContent = on ? 'Работа мастерской' : 'Интерактивная модель';
-    byId('hero-over').textContent = on ? 'Из портфолио' : 'Цифровой образец';
-    byId('specimen-name').textContent = on ? hero.caption : 'Спиральная ваза';
-    byId('turn-hint').hidden = on || object.dataset.modelState === 'static';
+  const figure = photo.closest('figure');
+  if (!hero.image) { figure.hidden = true; return; }
+  const source = new URL(hero.image,document.baseURI).href;
+  const cutout = new URL('./assets/venza-cutout.webp',import.meta.url).href;
+  const isVenza = [cutout,new URL('./assets/venza.webp',import.meta.url).href].includes(source);
+  figure.dataset.case = isVenza ? 'venza' : 'custom';
+  photo.src = isVenza ? cutout : source;
+  photo.alt = hero.caption || 'Работа мастерской';
+  byId('specimen-name').textContent = hero.caption || 'Работа мастерской';
+  byId('hero-over').textContent = isVenza ? 'Восстановление по образцу' : 'Из портфолио';
+  const link = byId('case-link');
+  const item = works.find(work => isVenza ? work.url === 'https://t.me/pe4at_na_Vaske/126' :
+    work.image && new URL(work.image,document.baseURI).href === source);
+  link.hidden = !item?.url;
+  if (item?.url) {
+    link.href = item.url;
+    link.addEventListener('click',event => {
+      if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && openWorkPhoto(item.url,link)) event.preventDefault();
+    });
   }
-  modePhoto.addEventListener('click',() => showPhoto(true));
-  modeModel.addEventListener('click',() => showPhoto(false));
-  modePhoto.disabled = !hero.image;
+  modePhoto.parentElement.hidden = !isVenza;
+  if (!isVenza) return;
+  let mounted = false;
+  let load;
+  function setView(study) {
+    object.hidden = !study; photo.hidden = study;
+    figure.dataset.view = study ? 'contour' : 'photo';
+    modePhoto.setAttribute('aria-pressed',String(!study));
+    modeModel.setAttribute('aria-pressed',String(study));
+  }
+  modePhoto.addEventListener('click',() => setView(false));
+  modeModel.addEventListener('click',async () => {
+    setView(true);
+    if (mounted) return;
+    object.setAttribute('aria-busy','true');
+    try {
+      load ??= import('./venza-study.mjs?v=74c6a371d980869e');
+      const {mountVenzaStudy} = await load;
+      if (!mounted) { mountVenzaStudy(object); mounted = true; }
+    } catch {
+      load = undefined;
+      object.textContent = 'Не удалось загрузить контур. Можно вернуться к фото или повторно открыть контур.';
+    } finally { object.removeAttribute('aria-busy'); }
+  });
+  modePhoto.disabled = false;
   modeModel.disabled = false;
-  object.addEventListener('modelstatic',() => { byId('turn-hint').hidden = true; });
-  mountHeroObject(object);
 }
 
 function renderContact(contact, legal) {
+  const map = new URL('https://yandex.ru/maps/');
+  map.searchParams.set('text',contact.address);
   const entries = [
-    ['Адрес',contact.address],
+    ['Адрес',contact.address,contact.address && map.href],
     ['Телефон',contact.phone,contact.phone && 'tel:' + contact.phone.replace(/[^+\d]/g,'')],
     ['Почта',legal.email,legal.email && 'mailto:' + legal.email],
     ['Канал мастерской',contact.channel && '3D на Ваське в Telegram',contact.channel],
@@ -131,24 +162,46 @@ function renderContact(contact, legal) {
 async function start() {
   setupMenu();
   initHoliday(document.querySelector('[data-holiday-toggle]'));
+  let catalogNotice;
   window.addEventListener('vaske:content-fallback', event => {
-    const note = byId('startup-error');
-    note.textContent = event.detail.message;
-    note.hidden = false;
+    catalogNotice = make('aside','catalog-notice',event.detail.message);
+    catalogNotice.setAttribute('role','status');
+    byId('main').before(catalogNotice);
+  });
+  window.addEventListener('vaske:live-available', () => {
+    if (!catalogNotice) return;
+    const url = new URL(location.href);
+    url.searchParams.set('catalog','live');
+    const link = make('a','','Открыть актуальные данные в новой вкладке');
+    link.href = url.href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    catalogNotice.append(' ',link);
   });
   const demo = new URLSearchParams(location.search).get('demo') === '1';
-  const content = demo ? await (await import('./demo-admin.mjs')).loadDemoContent() : await loadPublicContent();
+  const content = demo ? await (await import('./demo-admin.mjs?v=74c6a371d980869e')).loadDemoContent() : await loadPublicContent();
   const copy = {...defaultEditorial,...content.editorial};
   for (const field of document.querySelectorAll('[data-copy]')) field.textContent = copy[field.dataset.copy] || '';
   for (const brand of document.querySelectorAll('[data-brand]')) brand.textContent = content.brand;
   document.title = content.brand + ' — мастерская 3D-печати';
-  renderHero(content.hero);
+  renderHero(content.hero,content.works);
   renderServices(content.services);
   renderContact(content.contact,content.legal);
   mountShowcase(content);
-  mountCalculator(byId('calculator-body'),content);
+  mountCalculatorWhenNeeded(byId('calculator-body'),content);
+  mountRequestGuide(byId('request-guide'),content);
+  mountMotion(document);
   for (const button of document.querySelectorAll('[data-legal]')) {
-    button.addEventListener('click',() => mountLegal(byId('legal-root'),content,button.dataset.legal));
+    button.addEventListener('click',async () => {
+      try {
+        const {mountLegal} = await import('./legal.mjs?v=74c6a371d980869e');
+        if (!byId('legal-root').querySelector('dialog[open]')) mountLegal(byId('legal-root'),content,button.dataset.legal);
+      } catch {
+        const error = byId('startup-error');
+        error.hidden = false;
+        error.textContent = 'Документ временно недоступен. Повторите попытку или напишите мастерской.';
+      }
+    });
   }
   if (demo) {
     const banner = make('aside','demo-preview');

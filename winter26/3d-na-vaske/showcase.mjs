@@ -12,18 +12,52 @@ function button(className, label) {
   return node
 }
 
-function sourceLink(value) {
+function publicUrl(value) {
   try {
     const url = new URL(value)
     if (url.protocol !== 'https:' || url.username || url.password) return null
-    const node = element('a', 'sc-source', url.hostname === 't.me' ? 'Публикация в Telegram' : 'Посмотреть публикацию')
-    node.href = url.href
-    node.target = '_blank'
-    node.rel = 'noopener noreferrer'
-    return node
+    return url
   } catch {
     return null
   }
+}
+
+function sourceLink(value) {
+  const url = publicUrl(value)
+  if (!url) return null
+  const node = element('a', 'sc-source', url.hostname === 't.me' ? 'Публикация в Telegram' : 'Посмотреть публикацию')
+  node.href = url.href
+  node.target = '_blank'
+  node.rel = 'noopener noreferrer'
+  return node
+}
+
+const asset = name => new URL('./assets/' + name + '.webp', import.meta.url).href
+const workPreviews = new Map([
+  [asset('panther'), {style:'sage', src:asset('panther-cutout')}],
+  [asset('venza'), {style:'honey', src:asset('venza-cutout')}],
+  ...['work-giraffe','work-map','work-statuette'].map(name => [asset(name), {style:'full'}]),
+])
+
+function builtInPreview(src) {
+  try { return workPreviews.get(new URL(src, document.baseURI).href) }
+  catch { return undefined }
+}
+
+function discussionLink(contact, item) {
+  if (!item.portfolioWork || !contact) return null
+  const url = publicUrl(contact)
+  if (!url || url.hostname !== 't.me' || url.port || url.search || url.hash ||
+      !/^\/[A-Za-z0-9_]+\/?$/.test(url.pathname)) return null
+  if (new URLSearchParams(location.search).get('demo') !== '1') {
+    url.searchParams.set('text', 'Здравствуйте! Хочу обсудить похожий заказ: «' + item.title + '».')
+  }
+  const node = element('a','sc-discuss','Обсудить похожий заказ')
+  node.href = url.href
+  node.target = '_blank'
+  node.rel = 'noopener noreferrer'
+  node.setAttribute('aria-label','Обсудить похожий заказ в Telegram, в новой вкладке')
+  return node
 }
 
 function placeholder(kind, message) {
@@ -39,6 +73,7 @@ function displayAsset(item, full = false) {
   const isVideo = item.kind === 'video'
   if (!item.src) return placeholder(item.kind, isVideo ? 'Видео готовится' : 'Фото готовится')
   const media = element(isVideo ? 'video' : 'img', 'sc-asset')
+  let previewSrc = !full && item.preview?.src
   if (isVideo) {
     media.preload = 'metadata'
     media.playsInline = true
@@ -51,7 +86,14 @@ function displayAsset(item, full = false) {
     media.loading = full ? 'eager' : 'lazy'
     media.decoding = 'async'
   }
-  media.addEventListener('error', () => {
+  function onError() {
+    if (previewSrc) {
+      previewSrc = ''
+      media.closest('.sc-image')?.removeAttribute('data-podium')
+      media.src = item.src
+      return
+    }
+    media.removeEventListener('error', onError)
     const failed = placeholder(item.kind, isVideo ? 'Видео недоступно' : 'Фото недоступно')
     const opener = media.closest('button.sc-image')
     if (opener) {
@@ -61,12 +103,13 @@ function displayAsset(item, full = false) {
     } else {
       media.replaceWith(failed)
     }
-  }, { once: true })
-  media.src = item.src
+  }
+  media.addEventListener('error', onError)
+  media.src = previewSrc || item.src
   return media
 }
 
-function makeViewer() {
+function makeViewer(contact) {
   const dialog = element('dialog', 'sc-dialog')
   dialog.setAttribute('aria-labelledby', 'sc-viewer-title')
   const head = element('div', 'sc-viewer-head')
@@ -98,6 +141,7 @@ function makeViewer() {
   let index = 0
   let trigger = null
   let overflow = ''
+  let locked = false
 
   function show() {
     const item = items[index]
@@ -109,7 +153,8 @@ function makeViewer() {
     title.textContent = item.title
     detail.textContent = item.description
     const link = item.url && sourceLink(item.url)
-    source.replaceChildren(...(link ? [link] : []))
+    const discuss = discussionLink(contact, item)
+    source.replaceChildren(...[discuss,link].filter(Boolean))
     steps.hidden = items.length < 2
   }
 
@@ -136,6 +181,8 @@ function makeViewer() {
   })
 
   function release() {
+    if (dialog.open || !locked) return
+    locked = false
     visual.querySelector('video')?.pause()
     visual.replaceChildren()
     document.documentElement.style.overflow = overflow
@@ -149,17 +196,18 @@ function makeViewer() {
       index = items.indexOf(item)
       trigger = opener
       show()
-      overflow = document.documentElement.style.overflow
-      dialog.showModal()
-      document.documentElement.style.overflow = 'hidden'
+      if (!dialog.open) {
+        if (!locked) overflow = document.documentElement.style.overflow
+        dialog.showModal()
+        locked = true
+        document.documentElement.style.overflow = 'hidden'
+      }
       close.focus()
     },
     destroy() {
-      if (dialog.open) {
-        dialog.removeEventListener('close', release)
-        dialog.close()
-        release()
-      }
+      dialog.removeEventListener('close', release)
+      if (dialog.open) dialog.close()
+      release()
       dialog.remove()
     },
   }
@@ -168,6 +216,7 @@ function makeViewer() {
 function card(item, items, viewer, isWork) {
   const node = element('article', 'sc-card' + (item.src ? '' : ' sc-card-queued'))
   const visual = item.src ? button('sc-image', 'Открыть «' + item.title + '»') : element('div', 'sc-image')
+  if (item.preview) visual.dataset.podium = item.preview.style
   visual.append(displayAsset(item))
   if (item.src) {
     const mark = element('span', item.kind === 'video' ? 'sc-media-action sc-play' : 'sc-media-action sc-zoom')
@@ -186,6 +235,36 @@ function card(item, items, viewer, isWork) {
   return node
 }
 
+const firstWorks = 4
+const plural = new Intl.PluralRules('ru')
+const workNoun = {one:'работу', few:'работы', many:'работ', other:'работы'}
+
+function categoryFilter(categories, onSelect) {
+  if (categories.length > 5) {
+    const label = element('label', 'sc-category-select', 'Категория')
+    const select = element('select')
+    for (const category of ['', ...categories]) select.add(new Option(category || 'Все работы', category))
+    select.addEventListener('change', () => onSelect(select.value))
+    label.append(select)
+    return label
+  }
+  const group = element('div', 'sc-filters')
+  group.setAttribute('role', 'group')
+  group.setAttribute('aria-label', 'Категории работ')
+  for (const [index, category] of ['', ...categories].entries()) {
+    const filter = element('button', 'sc-filter', category || 'Все работы')
+    filter.type = 'button'
+    filter.setAttribute('aria-pressed', String(index === 0))
+    filter.addEventListener('click', () => {
+      if (filter.getAttribute('aria-pressed') === 'true') return
+      for (const other of group.children) other.setAttribute('aria-pressed', String(other === filter))
+      onSelect(category)
+    })
+    group.append(filter)
+  }
+  return group
+}
+
 function gallery(root, items, viewer, isWork) {
   if (!root) return
   root.replaceChildren()
@@ -194,39 +273,74 @@ function gallery(root, items, viewer, isWork) {
     return
   }
   const grid = element('div', 'sc-grid' + (isWork ? ' sc-works' : ' sc-media'))
-  function update(selection) {
-    const available = selection.filter((item) => item.src)
-    grid.replaceChildren(...selection.map((item) => card(item, available, viewer, isWork)))
-    grid.dataset.size = selection.length
+  grid.id = root.id + '-grid'
+  const status = element('span', 'sc-assistive')
+  status.setAttribute('role', 'status')
+  const more = element('button', 'sc-more')
+  more.type = 'button'
+  more.setAttribute('aria-controls', grid.id)
+  let selection = items
+  let available = []
+  function appendCards(batch) {
+    const fragment = document.createDocumentFragment()
+    for (const item of batch) fragment.append(card(item, available, viewer, isWork))
+    grid.append(fragment)
+    grid.dataset.size = grid.children.length
   }
+  function update(category, announce) {
+    selection = category ? items.filter(item => item.category === category) : items
+    available = selection.filter(item => item.src)
+    grid.replaceChildren()
+    delete grid.dataset.expanded
+    appendCards(isWork ? selection.slice(0, firstWorks) : selection)
+    const remaining = selection.length - grid.children.length
+    more.hidden = remaining === 0
+    more.setAttribute('aria-expanded', String(remaining === 0))
+    if (remaining) more.textContent = 'Показать ещё ' + remaining + ' ' + workNoun[plural.select(remaining)]
+    if (announce) status.textContent = 'Показано ' + grid.children.length + ' из ' + selection.length + '.'
+  }
+  more.addEventListener('click', () => {
+    const start = grid.children.length
+    if (start >= selection.length) return
+    appendCards(selection.slice(start))
+    grid.dataset.expanded = 'true'
+    more.hidden = true
+    more.setAttribute('aria-expanded', 'true')
+    status.textContent = 'Показаны все работы. Всего ' + selection.length + '.'
+    const first = grid.children[start]
+    const target = first.querySelector('button, a') || first.querySelector('h3')
+    if (target.tagName === 'H3') target.tabIndex = -1
+    target.focus()
+  })
   const categories = [...new Set(items.map((item) => item.category).filter(Boolean))]
-  if (isWork && items.length > 3 && categories.length > 1 && categories.length < items.length) {
-    const filters = element('div', 'sc-filters')
-    filters.setAttribute('role', 'group')
-    filters.setAttribute('aria-label', 'Категории работ')
-    for (const [index, category] of ['', ...categories].entries()) {
-      const filter = element('button', 'sc-filter', category || 'Все работы')
-      filter.type = 'button'
-      filter.setAttribute('aria-pressed', String(index === 0))
-      filter.addEventListener('click', () => {
-        for (const other of filters.children) other.setAttribute('aria-pressed', String(other === filter))
-        update(category ? items.filter((item) => item.category === category) : items)
-      })
-      filters.append(filter)
-    }
-    root.append(filters)
+  if (isWork && categories.length > 1 && (items.length > firstWorks || categories.length < items.length)) {
+    root.append(categoryFilter(categories, category => update(category, true)))
   }
-  update(items)
+  update('', false)
   root.append(grid)
+  if (isWork) root.append(more, status)
 }
 
 let activeViewer
+let workPhotos = []
+
+export function openWorkPhoto(url, trigger = document.activeElement) {
+  const link = publicUrl(url)
+  if (!activeViewer || !link) return false
+  const work = workPhotos.find(item => publicUrl(item.url)?.href === link.href)
+  if (!work) return false
+  activeViewer.open(workPhotos, work, trigger)
+  return true
+}
 
 export function mountShowcase(content) {
   activeViewer?.destroy()
-  const viewer = makeViewer()
+  const viewer = makeViewer(content.contact?.telegram)
   activeViewer = viewer
-  const works = (content.works || []).map((item) => ({ ...item, src: item.image, kind: 'photo' }))
+  const works = (content.works || []).map(item => ({
+    ...item, src:item.image, kind:'photo', preview:builtInPreview(item.image), portfolioWork:true,
+  }))
+  workPhotos = works.filter(item => item.src)
   gallery(document.querySelector('#works-body'), works, viewer, true)
   gallery(document.querySelector('#media-body'), content.media || [], viewer, false)
 
@@ -262,6 +376,7 @@ export function mountShowcase(content) {
     if (activeViewer === viewer) {
       viewer.destroy()
       activeViewer = undefined
+      workPhotos = []
     }
   }
 }

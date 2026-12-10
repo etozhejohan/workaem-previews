@@ -1,0 +1,53 @@
+@keyframes studio-rise {
+  from { opacity: .73; transform: translateY(min(.65rem,1.3vh)) }
+  to { opacity: 1; transform: translateY(0) }
+}
+@keyframes studio-line {
+  from { transform: scaleX(.24) }
+  to { transform: scaleX(1) }
+}
+@keyframes studio-develop {
+  from { opacity: .75; transform: translateY(.22rem) }
+  to { opacity: 1; transform: none }
+}
+@keyframes studio-image {
+  from { opacity: .79; transform: scale(.991) }
+  to { opacity: 1; transform: none }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-studio-motion] .studio-enter:not(:focus-within) {
+    animation: studio-rise .43s cubic-bezier(.15,.72,.28,1);
+  }
+  [data-studio-motion] .studio-enter .kicker-line {
+    transform-origin: left center;
+    animation: studio-line .38s cubic-bezier(.17,.8,.25,1);
+  }
+  [data-studio-motion] .sc-works[data-refiltered] > .sc-card:nth-child(-n+4):not(:focus-within),
+  [data-studio-motion] :is(.service-row,.sc-faq)[open] > p,
+  [data-studio-motion] .sc-dialog[open] .sc-viewer-footer {
+    animation: studio-develop .21s ease-out;
+  }
+  [data-studio-motion] .sc-dialog[open] .sc-viewer-stage > img,
+  [data-studio-motion] #hero-photo:not([hidden]) {
+    animation: studio-image .24s cubic-bezier(.2,.8,.35,1);
+  }
+  [data-studio-motion] .hero-actions .button,
+  [data-studio-motion] .contact-section .button { position: relative }
+  [data-studio-motion] :is(.hero-actions,.contact-section) .button::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    bottom: .28rem;
+    left: .72rem;
+    width: 1.55rem;
+    height: 2px;
+    background: var(--signal,#ef6023);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform .18s ease-out;
+  }
+  [data-studio-motion] :is(.hero-actions,.contact-section) .button:is(:focus-visible,:active)::after { transform: scaleX(1) }
+}
+@media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  [data-studio-motion] :is(.hero-actions,.contact-section) .button:hover::after { transform: scaleX(1) }
+}

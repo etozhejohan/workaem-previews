@@ -312,7 +312,7 @@ export async function analyzeModel(file, { signal } = {}) {
   const buffer = await file.arrayBuffer();
   signal?.throwIfAborted();
   if (buffer.byteLength < 128 * 1024 || typeof Worker !== 'function') return analyzeBuffer(buffer, extension);
-  const worker = new Worker(new URL('./model-worker.mjs', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('./model-worker.mjs?v=74c6a371d980869e', import.meta.url), { type: 'module' });
   let onAbort;
   try {
     return await new Promise((resolve, reject) => {

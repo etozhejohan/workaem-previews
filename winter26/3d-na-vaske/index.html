@@ -2,20 +2,29 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="content-origin" content="https://vaske-print-studio.jeff932389.chatgpt.site">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f5f0">
   <meta name="robots" content="noindex,nofollow">
   <meta name="description" content="Мастерская 3D-печати Якова на Васильевском острове. Посмотрите работы и рассчитайте печать по своему STL или OBJ.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="3D на Ваське">
+  <meta property="og:title" content="3D на Ваське — мастерская 3D-печати">
+  <meta property="og:description" content="Реальные работы мастерской и расчёт стоимости печати по вашему файлу STL или OBJ.">
+  <meta property="og:image" content="https://etozhejohan.github.io/workaem-previews/winter26/3d-na-vaske/assets/studio-share.jpg">
+  <meta name="twitter:card" content="summary_large_image">
   <title>3D на Ваське — мастерская 3D-печати в Петербурге</title>
   <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="./assets/roboto-condensed-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./studio.css">
-  <link rel="stylesheet" href="./showcase.css">
-  <link rel="stylesheet" href="./calculator.css">
-  <link rel="stylesheet" href="./holiday.css">
-  <link rel="stylesheet" href="./legal.css">
-  <script type="module" src="./studio.mjs"></script>
+  <link rel="stylesheet" href="./studio.css?v=74c6a371d980869e">
+  <link rel="stylesheet" href="./showcase.css?v=74c6a371d980869e">
+  <link rel="stylesheet" href="./calculator.css?v=74c6a371d980869e">
+  <link rel="stylesheet" href="./request-guide.css?v=74c6a371d980869e">
+  <link rel="stylesheet" href="./motion.css?v=74c6a371d980869e">
+  <link rel="stylesheet" href="./venza-study.css?v=74c6a371d980869e">
+  <link rel="stylesheet" href="./holiday.css?v=74c6a371d980869e">
+  <link rel="stylesheet" href="./legal.css?v=74c6a371d980869e" data-vk-legal-css>
+  <script type="module" src="./studio.mjs?v=74c6a371d980869e"></script>
+  <meta name="content-origin" content="https://vaske-print-studio.jeff932389.chatgpt.site">
 </head>
 <body id="top">
   <a class="skip" href="#main">К содержанию</a>
@@ -42,16 +51,19 @@
         <p class="location"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M16 8c0 4.1-6 9-6 9S4 12.1 4 8a6 6 0 1 1 12 0Z"/><circle cx="10" cy="8" r="2"/></svg>Санкт-Петербург · Васильевский остров</p>
       </div>
       <figure class="specimen" data-holiday-stage>
+        <div class="case-viewbar">
+          <span class="view-label" id="view-label"><i aria-hidden="true"></i>Работа мастерской</span>
+          <div class="view-control" aria-label="Вид работы" role="group">
+            <button type="button" id="photo-mode" aria-pressed="true" disabled>Фото</button><button type="button" id="model-mode" aria-pressed="false" disabled>Контур</button>
+          </div>
+        </div>
         <div class="specimen-stage">
           <div class="stage-grid" aria-hidden="true"></div>
-          <div id="hero-object"><img src="./assets/hero-spiral.webp" alt="Оранжевая спиральная ваза" fetchpriority="high"></div><img id="hero-photo" alt="" hidden>
-          <span class="view-label" id="view-label"><i aria-hidden="true"></i>Интерактивная модель</span>
-          <div class="view-control" aria-label="Вид образца" role="group">
-            <button type="button" id="model-mode" aria-pressed="true" disabled>3D</button><button type="button" id="photo-mode" aria-pressed="false" disabled>Фото</button>
-          </div>
+          <img id="hero-photo" src="./assets/venza-cutout.webp" width="667" height="800" alt="Крышки омывателя Toyota Venza, внешняя сторона и крепления" fetchpriority="high">
+          <div id="hero-object" hidden></div>
           <i class="axis-mark axis-left" aria-hidden="true"></i><i class="axis-mark axis-right" aria-hidden="true"></i>
         </div>
-        <figcaption class="specimen-caption"><div><span class="caption-over" id="hero-over">Цифровой образец</span><strong id="specimen-name">Спиральная ваза</strong></div><span id="turn-hint" class="turn-hint"><svg viewBox="0 0 30 25" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M7 10c-3 1-4.5 2.4-4.5 4.1 0 3.2 5.6 5.8 12.5 5.8s12.5-2.6 12.5-5.8c0-1.7-1.5-3.1-4.5-4.1M5 6.7 7.7 10 4 12.2M12 14l3-7 3 7"/></svg>Можно вращать</span></figcaption>
+        <figcaption class="specimen-caption"><div><span class="caption-over" id="hero-over">Восстановление по образцу</span><strong id="specimen-name">Крышки омывателя фар Toyota Venza</strong></div><a id="case-link" class="case-link" href="https://t.me/pe4at_na_Vaske/126" target="_blank" rel="noopener noreferrer">О работе</a></figcaption>
       </figure>
     </section>
     <div class="tech-strip"><div class="shell tech-inner" id="service-shortcuts" aria-label="Технологии мастерской"></div></div>
@@ -60,8 +72,8 @@
       <div id="works-body"></div>
     </section>
     <section class="calc-section" id="calculator"><div class="shell section">
-      <div class="section-head"><div><p class="kicker"><span class="kicker-line"></span>Калькулятор FDM</p><h2 data-copy="calcTitle">Рассчитать печать</h2></div><p class="section-intro" data-copy="calcIntro">Загрузите файл STL или OBJ. Калькулятор измерит деталь и покажет предварительную стоимость.</p></div>
-      <div id="calculator-body"></div>
+      <div class="section-head"><div><p class="kicker"><span class="kicker-line"></span>Калькулятор FDM</p><h2 data-copy="calcTitle">Рассчитать печать</h2></div><div class="calc-intro"><p class="section-intro" data-copy="calcIntro">Загрузите файл STL или OBJ. Калькулятор измерит деталь и покажет предварительную стоимость.</p><a href="#request-guide">У меня нет 3D-модели</a></div></div>
+      <div id="calculator-body"></div><div id="request-guide"></div>
     </div></section>
     <section class="shell section services-layout" id="services">
       <div class="services-head"><p class="kicker"><span class="kicker-line"></span>Технологии</p><h2 data-copy="servicesTitle">Что мы делаем</h2></div><div id="services-body"></div>
