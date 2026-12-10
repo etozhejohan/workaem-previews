@@ -2,72 +2,84 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
+  <meta name="content-origin" content="https://vaske-print-studio.jeff932389.chatgpt.site">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f5f0">
   <meta name="robots" content="noindex,nofollow">
-  <meta name="description" content="3D-печать и моделирование на Васильевском острове. Работы мастерской Якова и расчёт детали по модели, фото или образцу.">
-  <meta name="theme-color" content="#191c1b">
-  <title>3D на Ваське — мастерская Якова в Петербурге</title>
-  <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css">
-  <script defer src="site.js"></script>
+  <meta name="description" content="Мастерская 3D-печати Якова на Васильевском острове. Посмотрите работы и рассчитайте печать по своему STL или OBJ.">
+  <title>3D на Ваське — мастерская 3D-печати в Петербурге</title>
+  <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="./assets/roboto-condensed-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./studio.css">
+  <link rel="stylesheet" href="./showcase.css">
+  <link rel="stylesheet" href="./calculator.css">
+  <link rel="stylesheet" href="./holiday.css">
+  <link rel="stylesheet" href="./legal.css">
+  <script type="module" src="./studio.mjs"></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">К содержанию</a>
-  <header>
-    <div class="wrap topbar">
-      <a class="brand" href="#top" aria-label="3D на Ваське, в начало"><i class="brand-mark" aria-hidden="true"><b></b><b></b><b></b></i>3D НА ВАСЬКЕ</a>
-      <nav aria-label="Основная навигация"><a href="#works">Работы</a><a href="#order">Расчёт</a></nav>
-      <button id="holiday" class="mode" type="button" aria-pressed="false"><span class="mode-track" aria-hidden="true"></span>Новогодний режим</button>
+  <header class="mast">
+    <div class="shell mast-inner">
+      <a class="brand" href="#top"><img src="./assets/mark.svg" alt="" width="34" height="38"><strong data-brand>3D на Ваське</strong></a>
+      <nav class="navigation" id="navigation" aria-label="Основная навигация">
+        <a href="#works">Работы</a><a href="#calculator">Калькулятор</a><a href="#services">Услуги</a><a href="#contacts">Контакты</a>
+      </nav>
+      <button class="season" type="button" aria-pressed="false" data-holiday-toggle>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3M3.8 10.4l4.1-1.1-1.1-4.1m13.4 8.4-4.1 1.1 1.1 4.1M6.8 18.8l1.1-4.1-4.1-1.1m13.4-8.4-1.1 4.1 4.1 1.1"/></svg>
+        <span>Новогодний режим</span><i class="switch" aria-hidden="true"></i>
+      </button>
+      <button type="button" id="menu-button" class="menu-button" aria-label="Открыть меню" aria-controls="navigation" aria-expanded="false"><i></i><i></i></button>
     </div>
   </header>
   <main id="main">
-    <section class="hero">
-      <div class="snow" aria-hidden="true"></div>
-      <div class="wrap hero-grid">
-        <div class="hero-copy">
-          <p class="eyebrow"><span class="rule"></span> Мастерская 3D-печати · Санкт-Петербург</p>
-          <h1>Детали<br>по образцу<span class="accent">.</span></h1>
-          <p class="lead">Меня зовут Яков. Восстанавливаю детали по образцу, готовлю модели к печати и делаю небольшие серии на Васильевском острове.</p>
-          <div class="hero-actions"><a class="primary" href="#order">Рассчитать деталь</a><a class="quiet-link" href="#works">Посмотреть работы</a></div>
-        </div>
-        <figure class="specimen">
-          <div class="frame"><img src="assets/venza.webp" width="667" height="800" alt="Крышки омывателя Toyota Venza с лицевой стороны и со стороны креплений" fetchpriority="high"><i class="cross top-left" aria-hidden="true"></i><i class="cross bottom-right" aria-hidden="true"></i><span class="sample-label">Toyota Venza</span></div>
-          <figcaption><div><span class="eyebrow">Восстановление по 3D-скану</span><strong>Крышка омывателя фар</strong></div><a class="post" href="https://t.me/pe4at_na_Vaske/126" target="_blank" rel="noopener">О работе</a></figcaption>
-        </figure>
+    <section class="hero shell" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="kicker hero-kicker"><span class="kicker-line"></span><span data-copy="heroEyebrow">Мастерская 3D-печати</span></p>
+        <h1 id="hero-title"><span id="hero-title-main">Из идеи</span> <em id="hero-accent">в деталь.</em></h1>
+        <p class="hero-description" id="hero-description">Детали, прототипы и миниатюры на Васильевском острове. Печатаем по вашему файлу или строим модель по образцу.</p>
+        <div class="hero-actions"><a class="button button-dark" href="#calculator"><span class="layer-icon" aria-hidden="true">▱</span><span data-copy="heroPrimary">Рассчитать печать</span></a><a class="works-link" href="#works" data-copy="heroSecondary">Смотреть работы</a></div>
+        <p class="location"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M16 8c0 4.1-6 9-6 9S4 12.1 4 8a6 6 0 1 1 12 0Z"/><circle cx="10" cy="8" r="2"/></svg>Санкт-Петербург · Васильевский остров</p>
       </div>
-    </section>
-    <section class="work-section" id="works">
-      <div class="wrap">
-        <div class="section-top"><div><p class="eyebrow"><span class="rule"></span> Из мастерской</p><h2>Что вышло из принтера</h2></div><p>Для бюро, для дома и даже для маленького зверя. У каждого изделия своя задача.</p></div>
-        <div class="works">
-          <article><a class="work-photo" href="https://t.me/pe4at_na_Vaske/122" target="_blank" rel="noopener" aria-label="Вывеска для бюро А2, открыть публикацию"><img src="assets/studio-a2.webp" alt="Объёмные буквы на стене архитектурного бюро А2" loading="lazy" width="800" height="600"></a><p class="mini">Для бизнеса</p><h3>Вывеска для «А2»</h3><p>Объёмные буквы с фактурной поверхностью. Для архитектурного бюро модель и вывеску подготовили за один рабочий день.</p></article>
-          <article><a class="work-photo" href="https://t.me/pe4at_na_Vaske/107" target="_blank" rel="noopener" aria-label="Тележка для крысы, открыть публикацию"><img src="assets/wheelchair.webp" alt="Небольшая тележка на двух колёсах для крысы" loading="lazy" width="800" height="533"></a><p class="mini">Подвижная конструкция</p><h3>Тележка для крысы</h3><p>Чтобы крыса с ослабшими задними лапами могла передвигаться, Яков напечатал раму, обода для колёс и гибкие ремешки.</p></article>
-          <article><a class="work-photo" href="https://t.me/pe4at_na_Vaske/127" target="_blank" rel="noopener" aria-label="Вешалка-пантера, открыть публикацию"><img src="assets/panther.webp" alt="Чёрная вешалка с силуэтом прыгающей пантеры и металлическим крючком" loading="lazy" width="800" height="601"></a><p class="mini">Для дома</p><h3>Вешалка-пантера</h3><p>Силуэт пантеры напечатан из пластика. Металлический крючок и наклейка мастерской дополняют готовую вещь.</p></article>
+      <figure class="specimen" data-holiday-stage>
+        <div class="specimen-stage">
+          <div class="stage-grid" aria-hidden="true"></div>
+          <div id="hero-object"></div><img id="hero-photo" alt="" hidden>
+          <span class="view-label" id="view-label"><i aria-hidden="true"></i>Интерактивная модель</span>
+          <div class="view-control" aria-label="Вид образца" role="group">
+            <button type="button" id="model-mode" aria-pressed="true">3D</button><button type="button" id="photo-mode" aria-pressed="false">Фото</button>
+          </div>
+          <i class="axis-mark axis-left" aria-hidden="true"></i><i class="axis-mark axis-right" aria-hidden="true"></i>
         </div>
-      </div>
+        <figcaption class="specimen-caption"><div><span class="caption-over" id="hero-over">Цифровой образец</span><strong id="specimen-name">Спиральная ваза</strong></div><span id="turn-hint" class="turn-hint"><svg viewBox="0 0 30 25" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M7 10c-3 1-4.5 2.4-4.5 4.1 0 3.2 5.6 5.8 12.5 5.8s12.5-2.6 12.5-5.8c0-1.7-1.5-3.1-4.5-4.1M5 6.7 7.7 10 4 12.2M12 14l3-7 3 7"/></svg>Можно вращать</span></figcaption>
+      </figure>
     </section>
-    <section class="estimate" id="order">
-      <div class="wrap order-grid">
-        <div class="order-copy">
-          <p class="eyebrow"><span class="rule"></span> Заказ в Telegram</p><h2>Посчитаем <br>вашу деталь<span class="accent">?</span></h2>
-          <p>По готовой модели Яков проверит расход материала и время печати. По фото или образцу сначала назовёт диапазон. Точная стоимость появится после подготовки модели.</p>
-          <details><summary>Если модель нужно купить</summary><p>При выкупе цифровой модели с зарубежной площадки к её цене добавляется 25%. Печать рассчитывается отдельно. <a href="https://t.me/pe4at_na_Vaske/31" target="_blank" rel="noopener">Условия мастерской</a></p></details>
-        </div>
-        <div class="order-card">
-          <fieldset id="sources"><legend>Что у вас есть?</legend><div class="choices">
-            <label><input type="radio" name="source" value="model" checked><span>3D-модель</span></label>
-            <label><input type="radio" name="source" value="photo"><span>Фотография</span></label>
-            <label><input type="radio" name="source" value="sample"><span>Образец</span></label>
-          </div></fieldset>
-          <p id="source-hint" class="hint" aria-live="polite">Прикрепите файл STL или STEP в переписке.</p>
-          <label class="form-label" for="task">Что нужно изготовить?</label>
-          <textarea id="task" rows="3" maxlength="700" placeholder="Например, переходник для пылесоса, диаметр 35 мм, 2 штуки"></textarea>
-          <a id="open-chat" class="primary" href="https://t.me/yackalex1" target="_blank" rel="noopener">Обсудить с Яковом в Telegram</a>
-          <p class="hint after">Откроется переписка с @yackalex1. Текст можно проверить и дополнить перед отправкой.</p>
-        </div>
-      </div>
+    <div class="tech-strip"><div class="shell tech-inner" id="service-shortcuts" aria-label="Технологии мастерской"></div></div>
+    <section class="shell section" id="works">
+      <div class="section-head"><div><p class="kicker"><span class="kicker-line"></span>Портфолио</p><h2 data-copy="worksTitle">Из мастерской</h2></div><p class="section-intro" data-copy="worksIntro">Детали со своей историей. От крепления для машины до вывески архитектурного бюро.</p></div>
+      <div id="works-body"></div>
     </section>
+    <section class="calc-section" id="calculator"><div class="shell section">
+      <div class="section-head"><div><p class="kicker"><span class="kicker-line"></span>Калькулятор FDM</p><h2 data-copy="calcTitle">Рассчитать печать</h2></div><p class="section-intro" data-copy="calcIntro">Загрузите файл STL или OBJ. Калькулятор измерит деталь и покажет предварительную стоимость.</p></div>
+      <div id="calculator-body"></div>
+    </div></section>
+    <section class="shell section services-layout" id="services">
+      <div class="services-head"><p class="kicker"><span class="kicker-line"></span>Технологии</p><h2 data-copy="servicesTitle">Что мы делаем</h2></div><div id="services-body"></div>
+    </section>
+    <section class="gallery-section" id="media"><div class="shell section">
+      <div class="section-head"><div><p class="kicker"><span class="kicker-line"></span>Фото и видео</p><h2 data-copy="mediaTitle">В мастерской</h2></div></div>
+      <div id="media-body"></div>
+    </div></section>
+    <section class="shell section" id="reviews" hidden><div class="section-head"><h2 data-copy="reviewsTitle">Отзывы</h2></div><div id="reviews-body"></div></section>
+    <section class="shell section services-layout" id="faq"><div><p class="kicker"><span class="kicker-line"></span>Перед заказом</p><h2 data-copy="faqTitle">Вопросы о печати</h2></div><div id="faq-body"></div></section>
+    <section class="contact-wrap" id="contacts"><div class="shell contact-section">
+      <div><p class="kicker"><span class="kicker-line"></span>Контакты</p><h2 data-copy="contactTitle">Обсудим вашу деталь?</h2><p class="contact-intro" data-copy="contactIntro"></p><a id="contact-btn" class="button button-light" href="https://t.me/yackalex1" target="_blank" rel="noopener noreferrer" data-copy="contactButton">Написать Якову</a></div>
+      <address id="contact-details"></address>
+    </div></section>
   </main>
-  <footer><div class="wrap foot"><div><a class="brand small" href="#top">3D НА ВАСЬКЕ</a><p>Санкт-Петербург, Гаванская улица, 32</p></div><div class="foot-links"><a href="https://t.me/pe4at_na_Vaske" target="_blank" rel="noopener">Фото работ в канале</a><a href="https://t.me/pe4at_na_Vaske/31" target="_blank" rel="noopener">Условия расчёта</a></div><p class="concept">Демонстрационный концепт сайта</p></div></footer>
+  <footer class="footer"><div class="shell foot-inner"><a class="brand" href="#top"><img src="./assets/mark.svg" alt="" width="25" height="28"><strong data-brand>3D на Ваське</strong></a><div class="legal-links"><button type="button" data-legal="privacy">Политика конфиденциальности</button><button type="button" data-legal="requisites">Реквизиты</button><button type="button" data-legal="terms">Условия расчёта</button></div></div></footer>
+  <div id="legal-root"></div>
+  <p id="startup-error" role="status" hidden></p>
+  <noscript>Для расчёта по модели и просмотра галереи включите JavaScript. С мастерской можно связаться по ссылке в разделе «Контакты».</noscript>
 </body>
 </html>

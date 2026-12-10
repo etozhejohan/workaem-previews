@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="content-origin" content="https://vaske-print-studio.jeff932389.chatgpt.site">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#edf4f8">
+  <title>Управление мастерской · 3D на Ваське</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a344c'/%3E%3Cg fill='none' stroke='%2370e0fc' stroke-width='3' stroke-linejoin='round'%3E%3Cpath d='m10 24 22-12 22 12-22 12zM10 32l22 12 22-12M10 40l22 12 22-12'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./admin.css">
+  <script type="module" src="./admin.mjs"></script>
+</head>
+<body id="studio-admin">
+  <a href="#workspace" class="skip">Перейти к содержанию</a>
+  <main id="start" class="entry">
+    <div class="entry-card">
+      <a class="wordmark" href="./"><i class="layers" aria-hidden="true"><b></b><b></b><b></b></i><span>3D НА ВАСЬКЕ</span></a>
+      <div id="entry-info"><p role="status">Открываем мастерскую…</p></div>
+    </div>
+  </main>
+  <div id="studio" class="studio" hidden>
+    <aside class="sidebar">
+      <div class="side-head"><a href="./" class="wordmark"><i class="layers" aria-hidden="true"><b></b><b></b><b></b></i><span>3D НА ВАСЬКЕ</span></a><button type="button" id="toggle-nav" aria-expanded="false" aria-controls="side-controls">Разделы</button></div>
+      <div id="side-controls"><p class="side-caption">Управление сайтом</p><nav id="sections" aria-label="Разделы панели"></nav><div class="side-foot" id="side-actions"></div></div>
+    </aside>
+    <main id="workspace" tabindex="-1">
+      <header class="topbar"><span class="top-name">Панель мастерской</span><span id="access-mode"></span></header>
+      <div id="panel" class="panel"></div>
+      <footer class="save-bar"><div><strong id="save-state"></strong><p id="save-hint"></p></div><div class="actions"><a href="./" id="preview" class="button subtle" target="_blank" rel="noopener">Открыть сайт</a><button type="button" class="button lime" id="save">Сохранить</button></div></footer>
+    </main>
+  </div>
+  <dialog id="decision" aria-labelledby="decision-title" aria-describedby="decision-copy"><form method="dialog"><h2 id="decision-title"></h2><p id="decision-copy"></p><div class="actions"><button value="cancel" class="button subtle" autofocus>Отмена</button><button value="confirm" id="decision-confirm" class="button lime">Продолжить</button></div></form></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript>Для управления сайтом включите JavaScript в браузере.</noscript>
+</body>
+</html>
