@@ -1,0 +1,87 @@
+button[data-season-toggle]:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.workaem-winter-scene {
+  --winter-step: 156px;
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  contain: strict;
+}
+
+.workaem-winter-scene::before,
+.workaem-winter-scene::after {
+  content: "";
+  position: absolute;
+  top: calc(-1 * var(--winter-step));
+  bottom: 0;
+  width: clamp(24px, 11vw, 150px);
+  background-image:
+    radial-gradient(circle at 13% 17%, #fff 1.25px, transparent 2px),
+    radial-gradient(circle at 69% 12%, #99c5d5a8 1px, transparent 1.8px),
+    radial-gradient(circle at 37% 41%, #e8f6fbd9 1.5px, transparent 2.4px),
+    radial-gradient(circle at 91% 68%, #fff9 1px, transparent 1.5px),
+    radial-gradient(circle at 52% 84%, #aad0e1aa 1.25px, transparent 2px),
+    radial-gradient(circle at 6% 96%, #fffd 1.5px, transparent 2.2px);
+  background-size: 100% var(--winter-step);
+}
+.workaem-winter-scene::before { left: 0; }
+.workaem-winter-scene::after {
+  --winter-step: 204px;
+  right: 0;
+  background-position-y: 71px;
+}
+
+.workaem-winter-swag {
+  position: absolute;
+  top: -1px;
+  left: -1%;
+  width: clamp(92px, 16vw, 220px);
+  height: clamp(10px, 1.7vw, 20px);
+  border-bottom: 1.5px solid #475b4ce0;
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+}
+.workaem-winter-swag + .workaem-winter-swag {
+  left: auto;
+  right: -1%;
+}
+.workaem-winter-bulb {
+  --bulb-color: #ffce7b;
+  position: absolute;
+  left: var(--winter-x);
+  top: var(--winter-y);
+  width: 4px;
+  height: 7px;
+  border-radius: 45% 45% 60% 60%;
+  border-top: 1.5px solid #586258;
+  background: var(--bulb-color);
+  box-shadow: 0 1px 5px var(--bulb-color);
+  transform: translateX(-50%);
+}
+.workaem-winter-bulb:nth-child(3n+2) { --bulb-color: #ee947e; }
+.workaem-winter-bulb:nth-child(3n) { --bulb-color: #8fdac8; }
+
+@keyframes workaem-snow-drift {
+  0% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(4px, calc(var(--winter-step) / 2), 0); }
+  100% { transform: translate3d(0, var(--winter-step), 0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workaem-winter-scene::before { animation: workaem-snow-drift 14s linear infinite; }
+  .workaem-winter-scene::after { animation: workaem-snow-drift 20s linear infinite; }
+  .workaem-winter-scene[data-paused]::before,
+  .workaem-winter-scene[data-paused]::after { animation-play-state: paused; }
+}
+@media (max-width: 520px) {
+  .workaem-winter-scene::before,
+  .workaem-winter-scene::after { width: 24px; opacity: .8; }
+  .workaem-winter-bulb { width: 3px; height: 5px; }
+}
+@media print, (forced-colors: active) {
+  .workaem-winter-scene { display: none; }
+}
