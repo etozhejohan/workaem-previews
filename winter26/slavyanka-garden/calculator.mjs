@@ -38,6 +38,42 @@ function getRates(value) {
   });
 }
 
+function makeAreaDiagram() {
+  const figure = node('figure', 'mc-diagram');
+  const grid = node('div', 'mc-grid');
+  grid.setAttribute('aria-hidden', 'true');
+  const square = node('span', 'mc-square');
+  grid.append(square);
+  const caption = node('figcaption', 'mc-diagram-caption');
+  const area = node('strong', 'mc-diagram-area');
+  const dimension = node('span');
+  const scale = node('span', 'mc-diagram-scale');
+  caption.append(area, dimension, scale);
+  figure.append(grid, caption);
+  function update(squareMetres) {
+    figure.hidden = !(squareMetres > 0);
+    if (figure.hidden) return;
+    // Five grid cells span the drawing. Keep their real-world size readable as the scale changes.
+    const side = Math.sqrt(squareMetres);
+    const order = 10 ** Math.floor(Math.log10(side / 5));
+    const cell = [1, 2, 5, 10].map(n => n * order).find(size => size * 5 >= side) ?? 10 * order;
+    square.style.setProperty('--extent', String(Math.min(1, side / (5 * cell))));
+    area.textContent = `${decimal.format(squareMetres)} м²`;
+    dimension.textContent = `Сторона квадрата такой площади ≈ ${decimal.format(side)} м`;
+    scale.textContent = `Сторона клетки · ${decimal.format(cell)} м`;
+  }
+  return { element: figure, update };
+}
+
+function animateUpdate(element) {
+  if (!element.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (element.getAnimations().length) return;
+  element.animate([
+    { opacity: 0.6, transform: 'translateY(.32rem)' },
+    { opacity: 1, transform: 'translateY(0)' },
+  ], { duration: 230, easing: 'cubic-bezier(.2,.8,.2,1)' });
+}
+
 export function mountCalculator(root, data = {}) {
   if (!root) return;
   const rates = getRates(data.rates);
@@ -128,6 +164,7 @@ export function mountCalculator(root, data = {}) {
   const amount = node('p', 'mc-amount');
   const equation = node('p', 'mc-equation');
   live.append(time, amount, equation);
+  const diagram = makeAreaDiagram();
   const note = node('p', 'mc-note');
   const source = node('a', 'mc-source', 'Посмотреть тариф в архиве');
   source.target = '_blank';
@@ -151,7 +188,7 @@ export function mountCalculator(root, data = {}) {
   manual.rows = 4;
   manual.hidden = true;
   manual.setAttribute('aria-label', 'Готовый текст запроса для копирования');
-  result.append(live, note, source, actions, feedback, manual);
+  result.append(live, diagram.element, note, source, actions, feedback, manual);
   layout.append(controls, result);
   wrap.append(heading, layout);
   panel.append(wrap);
@@ -162,7 +199,10 @@ export function mountCalculator(root, data = {}) {
   let category = 0;
   let draft = '';
   let revision = 0;
+  let activeMode = gardenMode;
   function display() {
+    const oldAmount = amount.textContent;
+    const oldDetail = packageDetail.textContent;
     revision++;
     feedback.textContent = '';
     manual.hidden = true;
@@ -180,6 +220,7 @@ export function mountCalculator(root, data = {}) {
       const valid = floor.validity.valid;
       floor.setAttribute('aria-invalid', String(!valid));
       const footage = Number.isFinite(floor.valueAsNumber) && valid ? `${decimal.format(floor.valueAsNumber)} м²` : '';
+      diagram.update(valid ? floor.valueAsNumber : 0);
       equation.textContent = valid ? [direction, footage].filter(Boolean).join(' · ') : 'Введите площадь от 0,01 до 10 000 000 м² или оставьте поле пустым.';
       note.textContent = 'Добавьте детали, скопируйте запрос и отправьте его удобным способом.';
       const description = task.value.trim();
@@ -191,6 +232,7 @@ export function mountCalculator(root, data = {}) {
       const item = rates[selected];
       const area = areaInput.valueAsNumber;
       const valid = areaInput.validity.valid && Number.isFinite(area);
+      diagram.update(valid ? area * 100 : 0);
       areaInput.setAttribute('aria-invalid', String(!valid));
       packageButtons.forEach((button, index) => button.setAttribute('aria-pressed', String(index === selected)));
       packageDetail.textContent = item.description;
@@ -218,6 +260,12 @@ export function mountCalculator(root, data = {}) {
     }
     copyButton.disabled = !draft;
     if (!gardenMode && !draft) note.textContent = address ? 'Укажите площадь или опишите задачу, чтобы скопировать запрос. Можно также сразу написать Марине в Telegram.' : 'Укажите площадь или опишите задачу, чтобы подготовить текст запроса.';
+    if (revision > 1) {
+      if (activeMode !== gardenMode) animateUpdate(gardenMode ? garden : other);
+      if (oldAmount !== amount.textContent) animateUpdate(amount);
+      if (oldDetail !== packageDetail.textContent && gardenMode) animateUpdate(packageDetail);
+    }
+    activeMode = gardenMode;
   }
 
   gardenButton.addEventListener('click', () => { gardenMode = true; display(); });

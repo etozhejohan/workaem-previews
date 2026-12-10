@@ -24,28 +24,50 @@ function heading(title, intro) {
   return head;
 }
 
-function cover(kind) {
+function journalCovers(projects) {
+  const plans = [];
+  const views = [];
+  const seen = new Set();
+  for (const project of Array.isArray(projects) ? projects : []) {
+    for (const frame of Array.isArray(project?.frames) ? project.frames : []) {
+      const src = mediaUrl(frame?.src);
+      if (!src) continue;
+      const key = src.split('#')[0];
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const label = [frame.caption, frame.alt].filter(Boolean).join(' ');
+      const drawing = /(?:^|[^а-яё])(?:генплан|план|черт[её]ж|схема)(?:$|[^а-яё])/i.test(label)
+        || /(?:^|[-_/])plan\.(?:png|webp|jpe?g)(?:$|[?#])/i.test(src);
+      (drawing ? plans : views).push(src);
+    }
+  }
+  const photo = plans.splice(0, 2);
+  if (!photo.length && views.length) photo.push(views.shift());
+  const video = views.splice(0, 4);
+  photo.push(...views.slice(0, 2 - photo.length));
+  video.push(...plans.slice(0, 4 - video.length));
+  return { photo, video };
+}
+
+function cover(kind, images = []) {
   const art = element('div', 'journal-art journal-art--' + kind);
   art.setAttribute('aria-hidden', 'true');
-  if (kind === 'video') {
-    const fern = element('i', 'journal-fern');
-    for (let n = 0; n < 7; n++) {
-      const leaf = element('i');
-      leaf.style.setProperty('--pos', (8 + n * 12) + '%');
-      leaf.style.setProperty('--size', (25 - n * 2.4) + '%');
-      fern.append(leaf);
+  const strip = element('div', kind === 'video' ? 'journal-film' : 'journal-contact-sheet');
+  const frameCount = kind === 'video' ? 4 : 2;
+  for (let i = 0; i < frameCount; i++) {
+    const frame = element('span', 'journal-frame');
+    if (images[i]) {
+      const image = photo(images[i], '');
+      image.addEventListener('error', () => image.remove(), { once: true });
+      frame.append(image);
     }
-    art.append(element('i', 'journal-sun'), fern, element('i', 'journal-corners'));
-  } else {
-    const plan = element('i', 'journal-plan');
-    plan.append(element('i', 'journal-plan-terrace'), element('i', 'journal-plan-path'));
-    for (let n = 0; n < 4; n++) plan.append(element('i', 'journal-tree journal-tree--' + n));
-    art.append(plan);
+    strip.append(frame);
   }
+  art.append(strip, element('span', 'journal-registration'));
   return art;
 }
 
-function placeholder(kind) {
+function placeholder(kind, images) {
   const card = element('figure', 'journal-card journal-placeholder');
   const caption = element('figcaption', 'journal-caption');
   const photo = kind === 'photo';
@@ -54,9 +76,17 @@ function placeholder(kind) {
     element('h3', '', photo ? 'Детали в кадре' : 'Прогулка по проекту'),
     element('p', '', photo ? 'Здесь появится фотосерия.' : 'Здесь появится первый ролик.')
   );
-  card.append(cover(kind), caption);
+  card.append(cover(kind, images), caption);
   return card;
 }
+
+const revealObserver = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    entry.target.classList.add('journal-entered');
+    revealObserver.unobserve(entry.target);
+  }
+}, { threshold: 0.12 }) : null;
 
 function photo(src, alt) {
   const img = element('img');
@@ -108,6 +138,7 @@ function viewer(items) {
     if (event.key === 'ArrowRight' && index + 1 < items.length) { event.preventDefault(); show(index + 1); }
   });
   function show(position) {
+    stage.style.setProperty('--journal-slide', position < index ? '-1rem' : '1rem');
     index = position;
     const item = items[index];
     title.textContent = item.title;
@@ -143,6 +174,7 @@ function viewer(items) {
 
 export function mountMedia(root, data = {}) {
   if (!root) return;
+  root.querySelectorAll('.journal-card').forEach(card => revealObserver?.unobserve(card));
   root.querySelector('dialog[open]')?.close();
   const wrap = element('div', 'wrap journal-wrap');
   const grid = element('div', 'journal-grid');
@@ -152,7 +184,9 @@ export function mountMedia(root, data = {}) {
     .map(item => ({ ...item, title: item.title || (item.kind === 'photo' ? 'Фотография' : 'Видеоролик'), src: mediaUrl(item.src), poster: mediaUrl(item.poster) }))
     .filter(item => item.src);
   if (!items.length) {
-    grid.append(placeholder('photo'), placeholder('video'));
+    const covers = journalCovers(data.projects);
+    grid.append(placeholder('photo', covers.photo), placeholder('video', covers.video));
+    for (const card of grid.children) revealObserver?.observe(card);
     return;
   }
   const lightbox = viewer(items);
@@ -174,6 +208,7 @@ export function mountMedia(root, data = {}) {
     if (item.description) copy.append(element('p', '', item.description));
     card.append(open, copy);
     grid.append(card);
+    revealObserver?.observe(card);
   });
 }
 
