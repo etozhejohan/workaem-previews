@@ -101,6 +101,8 @@ function renderHero(hero) {
   }
   modePhoto.addEventListener('click',() => showPhoto(true));
   modeModel.addEventListener('click',() => showPhoto(false));
+  modePhoto.disabled = !hero.image;
+  modeModel.disabled = false;
   object.addEventListener('modelstatic',() => { byId('turn-hint').hidden = true; });
   mountHeroObject(object);
 }
