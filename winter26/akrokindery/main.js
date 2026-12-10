@@ -1,14 +1,16 @@
-import { defaults } from './data.js';
-import { loadContent } from './store.js';
+import { defaults } from './data.js?v=flight2';
+import { loadContent } from './store.js?v=flight2';
 import { mountPrograms } from './modules/programs.js';
-import { mountSchedule } from './modules/schedule.js';
-import { mountCalculator } from './modules/calculator.js';
-import { mountMedia } from './modules/media.js';
+import { mountSchedule } from './modules/schedule.js?v=flight2';
+import { mountCalculator } from './modules/calculator.js?v=flight2';
+import { mountMedia } from './modules/media.js?v=flight2';
 import { mountCoach, mountReviews, mountFaq } from './modules/details.js';
-import { mountLegal } from './modules/legal.js';
-import { initSeason } from './modules/season.js';
+import { mountLegal } from './modules/legal.js?v=flight2';
+import { initSeason } from './modules/season.js?v=flight2';
 import { initBrief } from './modules/brief.js';
-import { readEditorPreview } from './modules/preview.js';
+import { readEditorPreview } from './modules/preview.js?v=flight2';
+import { initHeroMotion } from './modules/hero-motion.js';
+import { observePageMotion } from './modules/page-motion.js';
 
 const byId = id => document.getElementById(id);
 function setText(id, value) {
@@ -70,23 +72,9 @@ function render(data) {
     ['faq',mountFaq],['legal',mountLegal],
   ]) mount(byId(id),data);
   initBrief(document.querySelectorAll('[data-brief]'),data);
-  revealSections();
+  observePageMotion();
 }
 
-function revealSections() {
-  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const observer = new IntersectionObserver(entries => {
-    for (const {target, isIntersecting} of entries) {
-      if (!isIntersecting) continue;
-      observer.unobserve(target);
-      target.animate?.([{transform:'translateY(12px)',opacity:.78},{transform:'none',opacity:1}],
-        {duration:420,easing:'cubic-bezier(.2,.7,.25,1)'});
-    }
-  },{threshold:.12});
-  for (const heading of document.querySelectorAll('main section h2')) {
-    if (heading.getBoundingClientRect().top > innerHeight) observer.observe(heading);
-  }
-}
 const menu = byId('main-nav');
 const toggle = byId('menu-toggle');
 function toggleMenu(open) {
@@ -106,14 +94,17 @@ document.addEventListener('pointerdown', event => {
   if (menu.classList.contains('open') && !event.target.closest('.mast')) toggleMenu(false);
 });
 matchMedia('(min-width:761px)').addEventListener('change',() => toggleMenu(false));
+const setHeroMedia = initHeroMotion(document.querySelector('.hero-stage'));
 initSeason(document.querySelector('.season-toggle'));
 const preview = readEditorPreview();
 if (preview) {
   render(preview);
+  setHeroMedia(preview.hero);
 } else {
   render(defaults);
   const published = await loadContent();
   if (JSON.stringify(published) !== JSON.stringify(defaults)) render(published);
+  setHeroMedia(published.hero);
 }
 const legacyTarget = {'#work':'programs','#services':'calculator','#brief':'contact'}[location.hash];
 if (legacyTarget) byId(legacyTarget).scrollIntoView();

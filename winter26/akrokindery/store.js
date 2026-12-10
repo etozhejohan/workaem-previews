@@ -1,4 +1,4 @@
-import { defaults } from './data.js';
+import { defaults } from './data.js?v=flight2';
 import { backendOrigin } from './runtime.js';
 
 export function apiOrigin() {
@@ -7,6 +7,30 @@ export function apiOrigin() {
     return location.origin;
   }
   return backendOrigin ? new URL(backendOrigin).origin : location.origin;
+}
+
+// A custom photo in a pre-video publication stays the owner's chosen cover.
+export function preserveHeroMedia(merged, saved) {
+  if (!saved) return;
+  if (typeof saved.video !== 'string' && typeof saved.image === 'string' && saved.image !== defaults.hero.image) {
+    merged.video = '';
+    merged.videoCredit = '';
+  } else if (typeof saved.video === 'string' && saved.video !== defaults.hero.video && typeof saved.videoCredit !== 'string') {
+    merged.videoCredit = '';
+  }
+}
+
+export function heroVideoUrl(value, pageBase = document.baseURI) {
+  if (typeof value !== 'string' || !value || value.startsWith('//') || /[\\\u0000-\u0020]/.test(value)) return '';
+  try {
+    const assets = new URL('assets/', pageBase);
+    const storage = apiOrigin();
+    const url = new URL(value, value.startsWith('/media/') ? storage : pageBase);
+    if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || !/\.(?:mp4|webm)$/i.test(url.pathname)) return '';
+    const bundled = url.origin === assets.origin && url.pathname.startsWith(assets.pathname);
+    const uploaded = url.origin === storage && /^\/media\/[a-z\d][\w.-]*$/i.test(url.pathname);
+    return bundled || uploaded ? url.href : '';
+  } catch { return ''; }
 }
 
 function isRecord(value) {
@@ -28,7 +52,7 @@ function mergeContent(initial, saved) {
 
 function resolveUploadedMedia(content, origin) {
   const fields = [
-    [content.hero, 'image'], [content.coach, 'image'],
+    [content.hero, 'image'], [content.hero, 'video'], [content.coach, 'image'],
     ...(content.programs || []).map(program => [program, 'image']),
     ...(content.media || []).flatMap(item => [[item, 'url'], [item, 'poster']]),
   ];
@@ -60,5 +84,8 @@ export async function loadContent() {
   } finally {
     clearTimeout(timeout);
   }
-  return resolveUploadedMedia(mergeContent(defaults, saved), apiOrigin());
+  const content = mergeContent(defaults, saved);
+  preserveHeroMedia(content.hero, saved?.hero);
+  if (content.hero.video && !heroVideoUrl(content.hero.video)) content.hero.video = '';
+  return resolveUploadedMedia(content, apiOrigin());
 }

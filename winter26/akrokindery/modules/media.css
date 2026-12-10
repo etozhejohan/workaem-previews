@@ -69,6 +69,7 @@
   gap: 2rem clamp(1rem, 2vw, 1.7rem);
 }
 .ak-media__card { min-width: 0; }
+.ak-media__grid > [hidden] { display: none; }
 .ak-media__visual {
   isolation: isolate;
   display: block;
@@ -94,7 +95,6 @@ button.ak-media__visual { appearance: none; cursor: pointer; }
   object-fit: cover;
   transition: transform .45s cubic-bezier(.2,.7,.2,1);
 }
-button.ak-media__visual:hover .ak-media__thumbnail { transform: scale(1.035); }
 .ak-media__art {
   overflow: hidden;
   color: #faf6ea;
@@ -136,8 +136,11 @@ button.ak-media__visual:hover .ak-media__thumbnail { transform: scale(1.035); }
   width: 75%;
   transform: rotate(calc(5deg + var(--arc) * 1.15deg));
 }
-.ak-media__visual:hover .ak-media__art--photo .ak-media__sculpture { transform: rotate(4deg) translateX(1%); }
-.ak-media__visual:hover .ak-media__art--video .ak-media__sculpture { transform: rotate(-17deg); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="paused"]) button.ak-media__visual:hover .ak-media__thumbnail { transform: scale(1.035); }
+  :root:not([data-motion="paused"]) .ak-media__visual:hover .ak-media__art--photo .ak-media__sculpture { transform: rotate(4deg) translateX(1%); }
+  :root:not([data-motion="paused"]) .ak-media__visual:hover .ak-media__art--video .ak-media__sculpture { transform: rotate(-17deg); }
+}
 .ak-media__type {
   position: absolute;
   bottom: 3%;
@@ -261,4 +264,7 @@ button.ak-media__visual:hover .ak-media__thumbnail { transform: scale(1.035); }
 }
 @media (prefers-reduced-motion: reduce) {
   .ak-media *, .ak-media *::before { transition-duration: 0s !important; }
+  .ak-media__card { translate: none !important; }
 }
+[data-motion="paused"] .ak-media *, [data-motion="paused"] .ak-media *::before { transition-duration: 0s !important; }
+[data-motion="paused"] .ak-media__card { translate: none !important; }

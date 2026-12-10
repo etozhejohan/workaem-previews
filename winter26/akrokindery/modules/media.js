@@ -134,16 +134,55 @@ export function mountMedia(container, data) {
   const announcement = element('p', 'ak-media__sr');
   announcement.setAttribute('role', 'status');
   const buttons = new Map();
+  const entries = cards.map(card => ({ type: card.type, node: makeCard(card) }));
+  const empty = element('p', 'ak-media__empty');
+  const emptyLabels = { all: 'Здесь появятся материалы с тренировок.', photo: 'Фотографий пока нет.', video: 'Видео пока нет.' };
+  const categories = Object.keys(formats);
+  const activeAnimations = new Set();
+  let visible = [];
+  let current = null;
+  grid.append(...entries.map(entry => entry.node), empty);
   function show(category, announce = false) {
-    for (const [id, button] of buttons) button.setAttribute('aria-pressed', String(id === category));
-    const items = category === 'all' ? cards : cards.filter(card => card.type === category);
-    const empty = { all: 'Здесь появятся материалы с тренировок.', photo: 'Фотографий пока нет.', video: 'Видео пока нет.' };
-    grid.replaceChildren(...(items.length ? items.map(makeCard) : [element('p', 'ak-media__empty', empty[category])]));
-    if (announce) announcement.textContent = formats[category] + '. Материалов в подборке — ' + items.length + '.';
+    if (current === category) return;
+    const direction = Math.sign(categories.indexOf(category) - categories.indexOf(current));
+    const motion = current !== null && typeof grid.animate === 'function'
+      && !grid.closest('[data-motion="paused"]') && matchMedia('(prefers-reduced-motion: no-preference)').matches;
+    const oldPositions = new Map();
+    // Animate the leading cards near the controls, even in a large collection.
+    if (motion) for (const { node } of visible.slice(0, 8)) oldPositions.set(node, node.getBoundingClientRect());
+    for (const animation of activeAnimations) animation.cancel();
+    activeAnimations.clear();
+
+    buttons.get(current)?.setAttribute('aria-pressed', 'false');
+    buttons.get(category).setAttribute('aria-pressed', 'true');
+    current = category;
+    visible = category === 'all' ? entries : entries.filter(entry => entry.type === category);
+    for (const entry of entries) {
+      const hide = category !== 'all' && entry.type !== category;
+      if (entry.node.hidden !== hide) entry.node.hidden = hide;
+    }
+    empty.hidden = visible.length > 0;
+    if (!visible.length) empty.textContent = emptyLabels[category];
+    if (announce) announcement.textContent = formats[category] + '. Материалов в подборке — ' + visible.length + '.';
+
+    if (!motion) return;
+    const moving = visible.slice(0, 8).map(({ node }) => ({ node, rect: node.getBoundingClientRect() }));
+    for (const { node, rect } of moving) {
+      if (rect.top >= window.innerHeight || rect.bottom <= 0) continue;
+      const old = oldPositions.get(node);
+      const dx = old ? Math.max(-28, Math.min(28, old.left - rect.left)) : direction * 12;
+      const dy = old ? Math.max(-20, Math.min(20, old.top - rect.top)) : 3;
+      if (Math.abs(dx) + Math.abs(dy) < 1) continue;
+      const animation = node.animate([{ translate: dx + 'px ' + dy + 'px' }, { translate: '0px 0px' }],
+        { duration: 185, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      activeAnimations.add(animation);
+      animation.onfinish = () => activeAnimations.delete(animation);
+    }
   }
   for (const [category, label] of Object.entries(formats)) {
     const button = element('button', 'ak-media__filter', label);
     button.type = 'button';
+    button.setAttribute('aria-pressed', 'false');
     button.addEventListener('click', () => show(category, true));
     filters.append(button);
     buttons.set(category, button);

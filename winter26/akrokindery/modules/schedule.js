@@ -64,11 +64,14 @@ export function mountSchedule(container, data) {
   const programs = new Map((data.programs || []).filter(p => p?.id && p.title).map(p => [p.id, p.title]));
   const sessions = (data.schedule || []).filter(slot => slot && programs.has(slot.programId)
     && Number.isInteger(+slot.weekday) && +slot.weekday >= 1 && +slot.weekday <= 7
-    && /^([01]\d|2[0-3]):[0-5]\d$/.test(slot.time));
+    && /^([01]\d|2[0-3]):[0-5]\d$/.test(slot.time)).sort((a, b) => a.time.localeCompare(b.time));
+  const sessionsByDay = weekdays.map((_, index) => sessions.filter(slot => +slot.weekday === index + 1));
   const isDemo = data.settings?.scheduleDemo !== false;
   let filter = '';
   let selected = nowInKazan().date;
   let week = startOfWeek(selected);
+  let renderedFilter;
+  let renderedToday;
 
   const wrap = node('div', 'ak-schedule');
   const intro = node('div', 'ak-schedule__intro');
@@ -93,7 +96,9 @@ export function mountSchedule(container, data) {
   selectWrap.append(filterLabel, filterSelect);
   toolbar.append(weekGroup, selectWrap);
 
+  const strip = node('div', 'ak-schedule__strip');
   const days = node('div', 'ak-schedule__days');
+  strip.append(days);
   days.setAttribute('role', 'group');
   days.setAttribute('aria-label', 'Дни выбранной недели');
   const dayButtons = weekdays.map((day, i) => {
@@ -125,7 +130,7 @@ export function mountSchedule(container, data) {
   const live = node('div', 'ak-schedule__sr');
   live.setAttribute('role', 'status');
   body.append(bodyHead, list, live);
-  board.append(toolbar, days, body);
+  board.append(toolbar, strip, body);
   if (isDemo) {
     board.append(node('p', 'ak-schedule__note', 'Пример расписания. Актуальное время занятий подскажет Андрей в Telegram.'));
   }
@@ -133,8 +138,8 @@ export function mountSchedule(container, data) {
   container.replaceChildren(wrap);
 
   function slotsOn(date) {
-    return sessions.filter(slot => +slot.weekday === isoDay(date) && (!filter || slot.programId === filter))
-      .sort((a, b) => a.time.localeCompare(b.time));
+    const slots = sessionsByDay[isoDay(date) - 1];
+    return filter ? slots.filter(slot => slot.programId === filter) : slots;
   }
 
   function closestDay(from) {
@@ -147,9 +152,26 @@ export function mountSchedule(container, data) {
   }
 
   function selectDate(date) {
+    const now = nowInKazan();
+    const firstRender = renderedFilter === undefined;
+    const filterChanged = renderedFilter !== filter;
+    const calendarChanged = renderedToday !== now.date;
+    if (!filterChanged && !calendarChanged && selected === date) return;
+    const nextWeek = startOfWeek(date);
+    const weekChanged = nextWeek !== week;
+    const direction = Math.sign(date - selected);
+    days.toggleAttribute('data-week-turn', weekChanged || firstRender);
+    days.style.setProperty('--selected-day', isoDay(date) - 1);
+    if (!firstRender) {
+      list.dataset.changed = '';
+      list.style.setProperty('--schedule-shift-x', direction * (weekChanged ? 18 : 10) + 'px');
+      list.style.setProperty('--schedule-shift-y', direction ? '0px' : '5px');
+    }
     selected = date;
-    week = startOfWeek(date);
-    refresh();
+    week = nextWeek;
+    renderedFilter = filter;
+    renderedToday = now.date;
+    refresh(now, firstRender || weekChanged || calendarChanged, filterChanged);
   }
 
   function showSession(slot, now) {
@@ -179,21 +201,30 @@ export function mountSchedule(container, data) {
     return row;
   }
 
-  function refresh() {
-    const now = nowInKazan();
-    weekName.textContent = weekRange(week);
-    prev.disabled = week <= startOfWeek(now.date);
+  function refresh(now, datesChanged, filterChanged) {
+    if (datesChanged) {
+      weekName.textContent = weekRange(week);
+      const firstWeek = week <= startOfWeek(now.date);
+      prev.setAttribute('aria-disabled', String(firstWeek));
+      prev.tabIndex = firstWeek ? -1 : 0;
+    }
     dayButtons.forEach(({ btn, number }, i) => {
       const date = week + DAY * i;
       const chosen = date === selected;
-      const hasSlots = slotsOn(date).length > 0;
-      number.textContent = String(new Date(date).getUTCDate()).padStart(2, '0');
-      btn.setAttribute('aria-pressed', String(chosen));
-      btn.setAttribute('aria-label', displayDay.format(date) + (hasSlots ? ', есть занятия' : ', без занятий'));
-      if (date === now.date) btn.setAttribute('aria-current', 'date');
-      else btn.removeAttribute('aria-current');
-      btn.classList.toggle('has-classes', hasSlots);
-      btn.tabIndex = chosen ? 0 : -1;
+      if (datesChanged) {
+        number.textContent = String(new Date(date).getUTCDate()).padStart(2, '0');
+        if (date === now.date) btn.setAttribute('aria-current', 'date');
+        else btn.removeAttribute('aria-current');
+      }
+      if (datesChanged || filterChanged) {
+        const hasSlots = slotsOn(date).length > 0;
+        btn.setAttribute('aria-label', displayDay.format(date) + (hasSlots ? ', есть занятия' : ', без занятий'));
+        btn.classList.toggle('has-classes', hasSlots);
+      }
+      if (btn.getAttribute('aria-pressed') !== String(chosen)) {
+        btn.setAttribute('aria-pressed', String(chosen));
+        btn.tabIndex = chosen ? 0 : -1;
+      }
     });
     heading.textContent = displayDay.format(selected);
     const slots = slotsOn(selected);
@@ -215,7 +246,9 @@ export function mountSchedule(container, data) {
     live.textContent = heading.textContent + '. Занятий в расписании: ' + slots.length + '.';
   }
 
-  prev.addEventListener('click', () => selectDate(selected - 7 * DAY));
+  prev.addEventListener('click', () => {
+    if (week > startOfWeek(nowInKazan().date)) selectDate(selected - 7 * DAY);
+  });
   next.addEventListener('click', () => selectDate(selected + 7 * DAY));
   todayButton.addEventListener('click', () => selectDate(nowInKazan().date));
   filterSelect.addEventListener('change', () => {

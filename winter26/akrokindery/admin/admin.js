@@ -1,7 +1,7 @@
-import { defaults, itemTemplates } from '../data.js';
-import { apiOrigin } from '../store.js';
+import { defaults, itemTemplates } from '../data.js?v=flight2';
+import { apiOrigin, heroVideoUrl, preserveHeroMedia } from '../store.js?v=flight2';
 import { acceptFor, uploadMedia } from './upload.js';
-import { openEditorPreview } from '../modules/preview.js';
+import { openEditorPreview } from '../modules/preview.js?v=flight2';
 
 const sections = [
   ['hero', 'Главный экран', 'Заголовок, фотография и кнопка, с которых начинается знакомство с секцией.'],
@@ -31,13 +31,14 @@ const labels = {
   hours:'Режим работы', terms:'Условия оказания услуг', privacy:'Политика обработки персональных данных',
   scheduleDemo:'Показывать пометку о демонстрационном расписании', ratesDemo:'Показывать пометку о демонстрационных ценах',
   shortAddress:'Адрес в шапке', disciplines:'Дисциплины', format:'Формат занятий', contactTitle:'Заголовок контактов',
+  video:'Видео для первого экрана', videoCredit:'Источник или автор видео',
   mapUrl:'Ссылка на карту', mapLabel:'Текст ссылки на карту', contactCta:'Текст кнопки связи',
 };
 const addLabels = {programs:'Добавить направление',schedule:'Добавить занятие',rates:'Добавить пакет',
   media:'Добавить фото или видео', coverage:'Добавить публикацию', reviews:'Добавить отзыв',faq:'Добавить вопрос'};
 const days = ['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'];
 const longText = new Set(['description','bio','text','answer','terms','privacy']);
-const mediaKeys = new Set(['image','poster','url']);
+const mediaKeys = new Set(['image','poster','url','video']);
 const $ = id => document.getElementById(id);
 let draft, baseline = '', etag = '', token = '', current = 'hero', demo = false;
 let writing = false, uploads = 0, authAttempt = 0, reopening = false;
@@ -67,6 +68,7 @@ function merge(base, saved) {
 }
 function normalize(saved) {
   const result = merge(defaults,saved);
+  preserveHeroMedia(result.hero,saved?.hero);
   for (const [k, template] of Object.entries(itemTemplates)) {
     result[k] = result[k].map(entry => merge(template,entry));
   }
@@ -343,7 +345,7 @@ function titleOf(group,item) {
 }
 function uploadWidget(field,input,object,key,update,gallery) {
   const row = el('div','upload'), hint = el('span',''), progress=el('progress');
-  const type=key==='url' && object.type==='video' ? 'video':'photo';
+  const type=key==='video' || (key==='url' && object.type==='video') ? 'video':'photo';
   const choose=el('input'); choose.type='file'; choose.accept=acceptFor(type);
   const pick=button('Выбрать файл','mini',()=>choose.click());
   hint.textContent = type==='video' ? 'MP4 или WebM, до 48 МиБ' : 'Изображение до 12 МиБ';
@@ -351,7 +353,10 @@ function uploadWidget(field,input,object,key,update,gallery) {
   const media=el(type==='video'?'video':'img','media-preview');
   if (type==='video') {media.controls=true; media.preload='none'} else {media.alt='Предпросмотр изображения'; media.loading='lazy'}
   const refresh = () => {
-    const raw=input.value.trim(), url=gallery && !galleryMedia(raw) ? '' : previewUrl(raw); media.hidden=!url;
+    const raw=input.value.trim();
+    const url=key==='video' && !(demo && localFiles.get(raw)?.contentType.startsWith('video/')) ? heroVideoUrl(raw,new URL('../',location.href)) :
+      gallery && !galleryMedia(raw) ? '' : previewUrl(raw);
+    media.hidden=!url;
     if (url) media.src=url; else media.removeAttribute('src');
   };
   input.addEventListener('change',refresh); refresh();
@@ -403,6 +408,11 @@ function controls(object,path,afterUpdate) {
       if (longText.has(key) || mediaKeys.has(key)) field.classList.add('full');
     }
     const update=()=>{
+      if (key==='video' && object.video!==input.value && object.videoCredit) {
+        object.videoCredit='';
+        const credit=$(fieldId([...path,'videoCredit']));
+        if (credit) credit.value='';
+      }
       if (typeof value==='boolean') object[key]=input.checked;
       else if (numeric) object[key]=input.value===''?null:Number(input.value);
       else object[key]=input.value;
@@ -495,8 +505,11 @@ function checkEntry(object,path) {
     if (['title','author','text','question','answer','name','cta'].includes(key) && !String(value).trim()) return invalid(p,'Заполните поле «'+labelFor(key)+'».');
     if (key==='type' && !['photo','video'].includes(value)) return invalid(p,'Выберите тип материала.');
     if (path[0]==='coverage' && key==='url' && !/^https:\/\/t\.me\/[a-z\d_]+\/\d+\/?$/i.test(value)) return invalid(p,'Укажите ссылку на отдельную публикацию Telegram, например https://t.me/kinderflip_kzn/123.');
+    if (path[0]==='hero' && key==='video' && value && !(demo && localFiles.get(value)?.contentType.startsWith('video/')) && !heroVideoUrl(value,new URL('../',location.href))) {
+      return invalid(p,'Выберите MP4 или WebM из библиотеки, загрузите видео или укажите файл из папки assets на сайте.');
+    }
     if (path[0]==='media' && mediaKeys.has(key) && !galleryMedia(value)) return invalid(p,'Для галереи выберите файл из библиотеки или загрузите его на сайт. Внешние хостинги галерея не поддерживает.');
-    if (mediaKeys.has(key) && !safeMedia(value)) return invalid(p,'Укажите HTTPS-ссылку на файл, выберите файл для загрузки или оставьте поле пустым.');
+    if (mediaKeys.has(key) && key!=='video' && !safeMedia(value)) return invalid(p,'Укажите HTTPS-ссылку на файл, выберите файл для загрузки или оставьте поле пустым.');
     if (['telegramUrl','channelUrl'].includes(key) && value && !/^https:\/\/(?:t\.me|telegram\.me)\/[a-z\d_+/-]+\/?$/i.test(value)) return invalid(p,'Укажите ссылку Telegram с адресом https://t.me/.');
     if (key==='email' && value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return invalid(p,'Проверьте адрес электронной почты.');
     if (key==='inn' && value && !/^\d{10}(?:\d{2})?$/.test(value)) return invalid(p,'ИНН должен состоять из 10 или 12 цифр.');

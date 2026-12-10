@@ -36,6 +36,8 @@ export const defaults = {
     cta: 'Выбрать занятие',
     image: 'assets/hero.webp',
     imageAlt: 'Спортсмен в оранжевой футболке выполняет прыжок в группировке. Постановочная иллюстрация.',
+    video: 'assets/flight-film.mp4',
+    videoCredit: 'Иллюстративная съёмка · ArtHouse Studio',
   },
   contact: {
     city: 'Казань',

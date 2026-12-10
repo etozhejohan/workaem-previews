@@ -1,0 +1,109 @@
+/* The unenhanced and paused states use the original, fully visible layout. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="paused"]) .ak-motion-enter {
+    --ak-enter-delay: 0ms;
+    --ak-enter-distance: 14px;
+    --ak-enter-opacity: .83;
+    --ak-enter-curve: cubic-bezier(.16,.76,.25,1);
+    animation: ak-page-arrival 720ms var(--ak-enter-curve) var(--ak-enter-delay) backwards;
+  }
+
+  :root:not([data-motion="paused"]) .akp-card.ak-motion-enter .akp-picture { position: relative; }
+  :root:not([data-motion="paused"]) .akp-card.ak-motion-enter .akp-picture::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0 -12% 0 0;
+    background: linear-gradient(105deg, var(--programs-bg, #f6f5f0) 0 84%, #ff582f 84% 90%, transparent 90%);
+    animation: ak-page-wipe 490ms var(--ak-enter-curve) var(--ak-enter-delay) both;
+  }
+
+  :root:not([data-motion="paused"]) .akd-poster.ak-motion-enter {
+    --ak-enter-opacity: .96;
+    --ak-enter-distance: 5px;
+  }
+  :root:not([data-motion="paused"]) .akd-poster.ak-motion-enter .akd-initials {
+    animation: ak-page-monogram 670ms cubic-bezier(.2,.82,.22,1) both;
+  }
+  :root:not([data-motion="paused"]) .akd-poster.ak-motion-enter::before {
+    animation: ak-page-track 610ms var(--ak-enter-curve) both;
+  }
+
+  :root:not([data-motion="paused"]) .ak-media__card.ak-motion-enter .ak-media__visual::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: -2% auto -2% 0;
+    width: 52%;
+    background: linear-gradient(110deg, transparent 4%, #fff2 46%, #fff4 76%, transparent 77%);
+    animation: ak-page-glint 590ms var(--ak-enter-curve) var(--ak-enter-delay) both;
+  }
+
+  :root:not([data-motion="paused"]) .akd-question.ak-motion-enter {
+    position: relative;
+    --ak-enter-distance: 6px;
+    --ak-enter-opacity: .88;
+  }
+  :root:not([data-motion="paused"]) .akd-question.ak-motion-enter::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 2px;
+    background: var(--akd-accent, #ff582f);
+    transform-origin: left center;
+    animation: ak-page-rule 540ms var(--ak-enter-curve) var(--ak-enter-delay) both;
+  }
+
+  :root:not([data-motion="paused"]) .visit-copy.ak-motion-enter h2 {
+    animation: ak-page-headline 550ms var(--ak-enter-curve) both;
+  }
+  :root:not([data-motion="paused"]) .visit address.ak-motion-enter {
+    --ak-enter-distance: 9px;
+    --ak-enter-delay: 70ms;
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) and (min-width: 48.01rem) {
+  :root:not([data-motion="paused"]) .akp-card.ak-motion-enter:nth-child(3n + 2) { --ak-enter-delay: 65ms; }
+  :root:not([data-motion="paused"]) .akp-card.ak-motion-enter:nth-child(3n) { --ak-enter-delay: 130ms; }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) and (min-width: 35.01rem) and (max-width: 48rem) {
+  :root:not([data-motion="paused"]) .akp-card.ak-motion-enter:nth-child(even) { --ak-enter-delay: 65ms; }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) and (min-width: 621px) {
+  :root:not([data-motion="paused"]) .ak-media__card.ak-motion-enter:nth-child(even) { --ak-enter-delay: 65ms; }
+}
+
+@keyframes ak-page-arrival {
+  from { opacity: var(--ak-enter-opacity); translate: 0 var(--ak-enter-distance); }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes ak-page-wipe {
+  from { transform: translateX(0); }
+  to { transform: translateX(-105%); }
+}
+@keyframes ak-page-monogram {
+  0% { opacity: .7; translate: -5% 17%; rotate: 12deg; scale: .88; }
+  74% { opacity: 1; translate: 0 -1%; rotate: -1deg; scale: 1.015; }
+  100% { opacity: 1; translate: 0 0; rotate: 0deg; scale: 1; }
+}
+@keyframes ak-page-track {
+  from { opacity: .25; translate: -12% 12%; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes ak-page-glint {
+  from { transform: translateX(-115%); }
+  to { transform: translateX(210%); }
+}
+@keyframes ak-page-rule {
+  0% { opacity: .9; transform: scaleX(0); }
+  65% { opacity: .75; transform: scaleX(1); }
+  100% { opacity: 0; transform: scaleX(1); }
+}
+@keyframes ak-page-headline {
+  from { clip-path: inset(0 0 76% 0); translate: 0 8px; }
+  to { clip-path: inset(-8% -2%); translate: 0 0; }
+}

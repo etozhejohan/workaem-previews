@@ -85,7 +85,7 @@ function addSnow() {
   function syncMotion() {
     window.cancelAnimationFrame(frame)
     lastFrame = 0
-    if (reduced.matches || document.hidden) return
+    if (reduced.matches || document.hidden || document.documentElement.dataset.motion === 'paused') return
     frame = window.requestAnimationFrame(animate)
   }
 
@@ -93,11 +93,13 @@ function addSnow() {
   syncMotion()
   window.addEventListener('resize', size, { passive: true })
   document.addEventListener('visibilitychange', syncMotion)
+  document.addEventListener('akro:motion', syncMotion)
   reduced.addEventListener('change', syncMotion)
   return () => {
     window.cancelAnimationFrame(frame)
     window.removeEventListener('resize', size)
     document.removeEventListener('visibilitychange', syncMotion)
+    document.removeEventListener('akro:motion', syncMotion)
     reduced.removeEventListener('change', syncMotion)
     canvas.remove()
   }

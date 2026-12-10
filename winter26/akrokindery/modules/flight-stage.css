@@ -1,0 +1,19 @@
+.ak-flight {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 68% 47%, #56291d 0%, #33231f 25%, transparent 58%),
+    linear-gradient(118deg, #171819 15%, #242222 68%, #171819);
+}
+.ak-flight canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+:root[data-season="winter"] .ak-flight {
+  background: radial-gradient(ellipse at 68% 47%, #214248, #1d292d 40%, #14191d 82%);
+}

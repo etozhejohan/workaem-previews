@@ -1,4 +1,4 @@
-import { defaults } from '../data.js';
+import { defaults } from '../data.js?v=flight2';
 import { apiOrigin } from '../store.js';
 
 const storagePrefix = 'akrokindery.editor-preview.';
@@ -19,6 +19,7 @@ export function openEditorPreview(draft, demo) {
       }
     }
     prepare(data.hero, 'image', defaults.hero.image);
+    prepare(data.hero, 'video');
     prepare(data.coach, 'image');
     for (const program of data.programs) {
       prepare(program, 'image', defaults.programs.find(item => item.id === program.id)?.image || '');
