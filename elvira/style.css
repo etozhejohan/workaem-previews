@@ -1,0 +1,186 @@
+@font-face {
+  font-family: Cormorant;
+  src: url("fonts/cormorant-normal-latin.woff2") format("woff2");
+  font-style: normal; font-weight: 550; font-display: swap;
+}
+@font-face {
+  font-family: Cormorant;
+  src: url("fonts/cormorant-normal-cyrillic.woff2") format("woff2");
+  font-style: normal; font-weight: 550; font-display: swap;
+  unicode-range: U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
+@font-face {
+  font-family: Cormorant;
+  src: url("fonts/cormorant-italic-latin.woff2") format("woff2");
+  font-style: italic; font-weight: 550; font-display: swap;
+}
+@font-face {
+  font-family: Cormorant;
+  src: url("fonts/cormorant-italic-cyrillic.woff2") format("woff2");
+  font-style: italic; font-weight: 550; font-display: swap;
+  unicode-range: U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
+:root {
+  --paper: #f8f4ef;
+  --ink: #392e35;
+  --soft: #665762;
+  --plum: #6b4057;
+  --wine: #482d40;
+  --line: #cfc3c5;
+  --display: Cormorant, Georgia, "Times New Roman", serif;
+  color: var(--ink); background: var(--paper);
+  font: 16px/1.53 Arial, "Helvetica Neue", sans-serif;
+  scroll-behavior: smooth;
+}
+* , *::before, *::after { box-sizing: border-box }
+body, h1, h2, h3, figure, dl, p, dd { margin: 0 }
+a { color: inherit; text-decoration: none }
+button, a { touch-action: manipulation; -webkit-tap-highlight-color: transparent }
+button { font: inherit; color: inherit; cursor: pointer }
+button:focus-visible, a:focus-visible { outline: 3px solid #993563; outline-offset: 4px }
+.booking :focus-visible, .lightbox :focus-visible { outline-color: #ffe4b9 }
+[hidden] { display: none !important }
+.sr, .skip:not(:focus) { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap }
+.skip:focus { position: fixed; z-index: 20; top: 8px; left: 8px; padding: 10px 14px; background: white; color: var(--ink) }
+.container { width: min(1190px, calc(100% - clamp(40px, 11vw, 170px))); margin-inline: auto }
+.mast { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 76px }
+header { border-bottom: 1px solid #dcd0ce; background: #f8f4ef }
+.identity { display: flex; align-items: center; gap: 13px }
+.monogram { position: relative; display: inline-flex; align-items: center; width: 37px; height: 42px; letter-spacing: -.33em; color: var(--plum); font: 550 2.45rem/.8 var(--display) }
+.monogram i { position: absolute; left: 12px; top: 10px; font-size: .84em }
+.wordmark { font: 550 1.55rem/1 var(--display); letter-spacing: -.035em }
+.mast nav { display: flex; gap: clamp(18px, 2.8vw, 44px) }
+.mast nav a, .foot a { display: inline-flex; align-items: center; min-height: 42px; font-size: .86rem }
+.mast nav a:hover, .foot a:hover, .quiet:hover { color: var(--plum); text-decoration: underline; text-underline-offset: 4px }
+.season { padding: 7px 13px; min-height: 38px; border: 1px solid #bdacb1; border-radius: 30px; background: transparent; font-size: .75rem }
+.season:hover, .season[aria-pressed=true] { border-color: var(--plum); background: #eadddf }
+.hero { position: relative; overflow: hidden; background: radial-gradient(ellipse at 87% 81%, #e8d1d1, transparent 53%), linear-gradient(110deg,#f9f4ed 4%,#f3e8e3 85%) }
+.hero-inner { position: relative; display: grid; grid-template-columns: 1.1fr .9fr; gap: clamp(18px, 4vw, 70px); align-items: center; padding-block: clamp(45px, 6vw, 94px) }
+.hero-copy { position: relative; z-index: 1; padding-bottom: 10px }
+.eyebrow, .hero-work figcaption, .booking address span { font-size: .69rem; letter-spacing: .15em; text-transform: uppercase; font-weight: 650; color: var(--plum) }
+.eyebrow { display: flex; align-items: center; gap: 9px }
+.marker { width: 23px; height: 1px; background: #976b7a }
+h1, h2, h3 { font-family: var(--display); font-weight: 550 }
+.hero h1 { font-size: clamp(5rem, 8.6vw, 8.8rem); line-height: .80; letter-spacing: -.062em; margin: clamp(28px, 3.35vw, 51px) 0 clamp(25px, 2.8vw, 42px) }
+em { font-weight: inherit }
+.hero h1 em { color: var(--plum) }
+.specialty { color: var(--ink); font-size: clamp(1.05rem, 1.75vw, 1.55rem); line-height: 1.2; letter-spacing: -.035em }
+.summary { max-width: 35ch; color: var(--soft); margin-top: 9px; font-size: .97rem; line-height: 1.5 }
+.hero-actions, .booking-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 11px 22px; margin-top: 24px }
+.primary { display: inline-flex; align-items: center; justify-content: center; gap: 25px; padding: 12px 19px; min-height: 47px; border-radius: 35px; background: var(--plum); color: #fff; font-size: .88rem; font-weight: 600; transition: background .2s, transform .2s }
+.primary:hover { background: var(--wine); transform: translateY(-2px) }
+.primary span, .quiet span, .telegram span { font-size: 1.05rem }
+.quiet, .telegram { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; font-size: .86rem }
+.hero-work { position: relative; width: min(100% - 33px, 405px); justify-self: center }
+.portrait-wrap { position: relative; isolation: isolate }
+.portrait { position: relative; overflow: hidden; aspect-ratio: .94; background: #cba7a0; border-radius: 52% 48% 6% 6% / 43% 43% 5% 5%; border: 4px solid #faf5ee; box-shadow: 0 15px 32px #76566026 }
+.portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 65% }
+.orbit { position: absolute; z-index: -1; inset: -10px -18px 5px -5px; pointer-events: none; }
+.orbit i { position: absolute; inset: 0; border: 1px solid #ab828d; border-radius: 50% 50% 13% 13% / 46% 43% 9% 9%; transform: rotate(7deg); }
+.orbit i:nth-child(2) { border-color: #a9798466; transform: rotate(11deg) translate(3px,-2px) }
+.orbit i:nth-child(3) { border-color: #bb8e9855; transform: rotate(15deg) translate(5px,-3px) }
+.hero-work figcaption { display: flex; justify-content: space-between; gap: 10px; margin-top: 20px; letter-spacing: .075em; font-size: .62rem }
+.hero-work figcaption span:last-child { color: #6b5b63; text-transform: none; font-weight: 400; letter-spacing: normal; font-size: .75rem; }
+.work-section { padding-block: clamp(50px, 7vw, 104px); background: #fbf8f4 }
+.section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 30px; margin-bottom: clamp(22px, 3vw, 45px) }
+h2 { color: var(--ink); font-size: clamp(3rem, 5.2vw, 5.45rem); letter-spacing: -.058em; line-height: .98 }
+.section-head p { color: var(--soft); max-width: 35ch; font-size: .9rem; line-height: 1.5 }
+.folio { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(14px, 2.8vw, 42px) }
+.sample-link { display: block }
+.sample-photo { position: relative; aspect-ratio: .98; overflow: hidden; border-radius: 3px; background: #dac2bb }
+.sample-photo img { width: 100%; height: 100%; display: block; object-fit: cover; transition: transform .6s ease }
+.sample-photo.powder img { object-position: 50% 68% }
+.sample-photo.hair img { object-position: 50% 65% }
+.sample-photo.lip img { object-position: 50% 51% }
+.sample-link:hover img { transform: scale(1.035) }
+.zoom { position: absolute; bottom: 10px; right: 10px; display: grid; place-items: center; width: 34px; height: 34px; background: #fcf8f0f3; color: var(--wine); border-radius: 50%; font: 1.2rem/1 Arial,sans-serif }
+.sample h3 { margin-top: 14px; font-size: clamp(1.65rem, 2.45vw, 2.45rem); letter-spacing: -.035em; line-height: 1.04 }
+.sample > p { color: var(--soft); font-size: .85rem; max-width: 38ch; margin-top: 6px }
+.services { padding-block: clamp(54px, 7vw, 105px); background: #eee5e3 }
+.service-layout { display: grid; grid-template-columns: .7fr 1.3fr; align-items: start; gap: clamp(30px, 7vw, 112px) }
+.service-lead h2 em { color: var(--plum) }
+.service-lead p { max-width: 28ch; color: var(--soft); font-size: .91rem; margin-top: 18px }
+.source, .light-foot a { display: inline-flex; width: fit-content; min-height: 44px; align-items: center; color: var(--plum); font-size: .8rem; text-decoration: underline; text-underline-offset: 4px }
+.zones { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 17px }
+.zones button { background: transparent; border: 1px solid #bba8ae; border-radius: 40px; min-height: 38px; font-size: .81rem; padding: 6px 13px }
+.zones button:hover { border-color: var(--plum) }
+.zones button[aria-pressed="true"] { color: white; background: var(--plum); border-color: var(--plum) }
+.rates { border-top: 1px solid #c1aeb5 }
+.rates div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 4px 16px; border-bottom: 1px solid #c1aeb5; padding-block: 18px }
+.rates dt { font-weight: 600; font-size: .98rem; letter-spacing: -.02em }
+.value { color: var(--wine); font: 550 clamp(1.45rem, 2.05vw, 2.05rem)/1 var(--display); letter-spacing: -.035em; white-space: nowrap }
+.detail { grid-column: 1/-1; color: var(--soft); font-size: .81rem }
+.booking { padding-block: clamp(55px, 7vw, 106px); background: var(--wine); color: #fff2ec }
+.booking-grid { display: grid; grid-template-columns: 1.2fr .8fr; align-items: end; gap: clamp(36px, 7vw, 112px) }
+.booking h2 { color: inherit }.booking h2 em { color: #ecc4ce }
+.booking p { margin-top: 21px; max-width: 43ch; font-size: .94rem; color: #e9d8de }
+.primary.pale { background: #f2dce0; color: var(--wine) }
+.primary.pale:hover { background: white }
+.telegram { color: #f6e5ec; text-decoration: underline; text-underline-offset: 4px }
+.booking address { align-self: stretch; display: flex; flex-direction: column; justify-content: center; border-left: 1px solid #a87e9588; padding-left: 35px; font-style: normal; gap: 7px }
+.booking address span { color: #e6c6d0; letter-spacing: .09em }
+.booking address strong { font: 550 clamp(1.6rem, 2.7vw, 2.7rem)/1.02 var(--display); }
+.booking address a { font-size: .85rem; display: inline-flex; align-items: center; min-height: 39px; width: fit-content; text-decoration: underline; text-underline-offset: 5px }
+.foot { display: flex; justify-content: space-between; align-items: center; min-height: 70px; gap: 20px; color: var(--soft); font-size: .74rem }
+.lightbox { inset: 0; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: clamp(12px, 3vw, 32px); background: #2f252c; color: #f9f2ee; border: 0 }
+.lightbox::backdrop { background: #2f252c }
+body:has(.lightbox[open]) { overflow: hidden }
+.light-layout { display: grid; grid-template-rows: auto minmax(0,1fr) auto; gap: 10px; margin: auto; height: 100%; max-width: 940px }
+.light-top, .light-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px }
+.light-top span { color: #edcedb; font-size: .82rem }
+.lightbox button { background: #352a32e8; color: white; border: 1px solid #927883; border-radius: 26px; min-height: 42px }
+.close-gallery { padding: 7px 15px; font-size: .85rem }
+.light-stage { position: relative; min-height: 0; display: grid; place-items: center }
+.light-stage img { width: 100%; height: 100%; object-fit: contain; display: block }
+.light-stage button { position: absolute; z-index: 1; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; font-size: 1.9rem; line-height: 1 }
+.light-stage .prev { left: 0 }.light-stage .next { right: 0 }
+.lightbox button:hover { background: #62485a }
+.light-foot h2 { color: #fff3ef; font-size: clamp(1.65rem, 3vw, 2.65rem) }
+.light-foot p { margin-top: 5px; color: #ded0d8; font-size: .82rem; max-width: 55ch }
+.light-foot a { color: #f0c4d2; flex-shrink: 0 }
+@media (min-width: 700px) and (prefers-reduced-motion: no-preference) {
+  .hero-copy { animation: ink-settle .75s ease-out both }
+  .portrait { animation: ink-settle .9s .03s cubic-bezier(.16,.76,.32,1) both }
+  .orbit i { animation: trace .95s .1s ease-out both }
+  .orbit i:nth-child(2) { animation-delay: .22s }.orbit i:nth-child(3) { animation-delay: .34s }
+  @keyframes ink-settle { from { opacity: 0; translate: 0 10px } }
+  @keyframes trace { from { opacity: 0; clip-path: inset(0 100% 0 0) } to { opacity: 1; clip-path: inset(-10%) } }
+}
+@media (max-width: 850px) {
+  .container { width: calc(100% - 48px) }.hero-inner { gap: 20px }
+  .hero-work { width: min(100% - 22px, 345px) }.orbit { inset: -4px -10px 5px -3px }
+  .rates div { gap: 4px 12px }.booking address { padding-left: 20px }
+}
+@media (max-width: 680px) {
+  .container { width: calc(100% - 36px) }
+  .mast { flex-wrap: wrap; min-height: auto; gap: 0 8px; padding-top: 9px }
+  .identity { gap: 5px }.wordmark { font-size: 1.25rem }.monogram { width: 33px; height: 38px; font-size: 2rem }
+  .mast nav { order: 3; width: 100%; gap: 23px; margin-top: 1px }
+  .mast nav a { min-height: 35px; font-size: .78rem }
+  .season { margin-left: auto; padding: 5px 10px; min-height: 35px; font-size: .69rem }
+  .hero-inner { grid-template-columns: 1fr; gap: 25px; padding-block: 29px 35px }
+  .hero-copy { padding: 0 }.eyebrow { font-size: .63rem; letter-spacing: .11em }
+  .hero h1 { font-size: clamp(4.5rem, 16.3vw, 6.05rem); margin-block: 23px }
+  .summary { margin-top: 6px; font-size: .92rem }
+  .hero-actions { margin-top: 16px; gap: 12px }.primary { padding: 10px 16px; min-height: 44px }
+  .hero-work { width: min(83%, 340px) }.portrait { aspect-ratio: 1.32 }
+  .hero-work figcaption { margin-top: 11px }
+  .section-head { flex-direction: column; align-items: start; gap: 12px }
+  .folio { gap: 26px; grid-template-columns: 1fr }
+  .sample-photo { aspect-ratio: 1.4 }.sample h3 { margin-top: 8px }
+  .sample > p { margin-top: 3px; max-width: 50ch }
+  .service-layout, .booking-grid { grid-template-columns: 1fr; gap: 22px }
+  .service-lead h2 br { display: none }.service-lead h2 em::before { content: " " }
+  .service-lead p { max-width: 40ch; margin-top: 10px }
+  .service-lead .source { min-height: 32px }.zones { margin-bottom: 10px }.zones button { min-height: 38px }
+  .booking address { border-left: 0; border-top: 1px solid #a87e9588; padding: 19px 0 0 }
+  .foot { min-height: 63px }.foot span { max-width: 33ch }
+  .light-foot { align-items: start; flex-direction: column; gap: 0 }.light-foot a { min-height: 34px }
+}
+@media (max-width: 355px) {
+  .container { width: calc(100% - 28px) }.hero-actions, .booking-actions { gap: 7px 12px }.quiet, .telegram { font-size: .78rem }
+  .rates dt { font-size: .87rem }.zones button { padding-inline: 9px }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important }
+}
