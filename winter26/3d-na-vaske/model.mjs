@@ -88,6 +88,7 @@ class Mesh {
   edges = new Map();
   parents = [];
   signedVolumes = [];
+  faceAreas = [];
   faceVertices = [];
   minimum = [Infinity, Infinity, Infinity];
   maximum = [-Infinity, -Infinity, -Infinity];
@@ -142,6 +143,7 @@ class Mesh {
     }
     this.origin ??= a;
     this.area += doubleArea / 2;
+    this.faceAreas.push(doubleArea / 2);
     this.parents.push(face);
     this.signedVolumes.push(dot(subtract(a, this.origin), normal) / 6);
     this.faceVertices.push(aId, bId, cId);
@@ -194,10 +196,11 @@ class Mesh {
       const component = this.root(i);
       if (!shells.has(component)) {
         if (shells.size >= 256) fail('Для расчёта этой сборки загрузите детали по отдельности.');
-        shells.set(component, { volume: 0, min: [...this.maximum], max: [...this.minimum] });
+        shells.set(component, { volume: 0, area: 0, min: [...this.maximum], max: [...this.minimum] });
       }
       const shell = shells.get(component);
       shell.volume += this.signedVolumes[i];
+      shell.area += this.faceAreas[i];
       for (let v = 0; v < 3; v++) {
         const point = this.points[this.faceVertices[i * 3 + v]];
         for (let axis = 0; axis < 3; axis++) {
@@ -224,6 +227,7 @@ class Mesh {
       dimensions,
       volumeCm3: volume / 1000,
       areaCm2: this.area / 100,
+      parts: components.map(part => ({volumeCm3: Math.abs(part.volume) / 1000, areaCm2: part.area / 100})),
       triangles: this.parents.length,
       preview: makePreview(this.faceVertices, this.points, this.minimum, dimensions),
     };
@@ -312,7 +316,7 @@ export async function analyzeModel(file, { signal } = {}) {
   const buffer = await file.arrayBuffer();
   signal?.throwIfAborted();
   if (buffer.byteLength < 128 * 1024 || typeof Worker !== 'function') return analyzeBuffer(buffer, extension);
-  const worker = new Worker(new URL('./model-worker.mjs?v=582a63da2d3a0deb', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('./model-worker.mjs?v=151fba9778bddca8', import.meta.url), { type: 'module' });
   let onAbort;
   try {
     return await new Promise((resolve, reject) => {

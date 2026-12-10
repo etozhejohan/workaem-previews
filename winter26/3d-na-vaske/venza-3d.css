@@ -1,0 +1,23 @@
+.v3d-view {
+  position: absolute; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: .16rem;
+  padding: clamp(.55rem,1.5vw,1.05rem); overflow: hidden; color: #233437;
+  background: radial-gradient(ellipse at 32% 21%,#faf9ef 0,#e4ebe4 50%,#b7c9c4 100%);
+}
+.v3d-title { position: relative; z-index: 1; width: fit-content; margin: 0; font: 600 .77rem/1.35 var(--sans,Arial,sans-serif); }
+.v3d-surface { position: relative; min-height: 0; overflow: hidden; cursor: grab; touch-action: pan-y pinch-zoom; border-radius: .55rem; }
+.v3d-surface:focus-visible, .v3d-controls button:focus-visible { outline: 3px solid #12667b; outline-offset: -3px; }
+.v3d-surface[data-dragging] { cursor: grabbing }
+.v3d-surface::before { content:""; position:absolute; inset: 72% 21% 5%; pointer-events:none; background:radial-gradient(ellipse closest-side,#38474145,transparent); transform:rotate(-4deg); }
+.v3d-surface canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.v3d-surface canvas[hidden] { display: none; }
+.v3d-toolbar { position: relative; display: flex; flex-wrap: wrap; align-items:center; justify-content:space-between; gap:.3rem .6rem; }
+.v3d-help { font: 500 .78rem/1.35 var(--sans,Arial,sans-serif); }
+.v3d-controls { display:inline-flex; flex-wrap:wrap; gap:.22rem; }
+.v3d-controls button { border:1px solid #9faeaa; border-radius:.4rem; background:#f6f7f0; color:#263636; padding:.35rem .58rem; min-height:2.05rem; font:600 .82rem/1.17 var(--sans,Arial,sans-serif); cursor:pointer; }
+.v3d-controls button:hover { border-color:#476261 }
+.v3d-controls [aria-pressed=true] { border-color:#263e3a; background:#263e3a; color:white; }
+.v3d-print { flex:none; min-height:2.05rem; padding:.35rem .62rem; border:1px solid #76513c; border-radius:.4rem; background:#f9e6d5; color:#4e2d17; font:600 .82rem/1.17 var(--sans,Arial,sans-serif); cursor:pointer; }
+.v3d-print:hover,.v3d-print[aria-pressed=true] { background:#704124; color:white; }
+.v3d-print:focus-visible { outline:3px solid #12667b; outline-offset:2px; }
+@media (max-width:36rem) { .v3d-toolbar {align-items:start} .v3d-help {width:100%;font-size:.75rem} .v3d-controls button{min-height:1.9rem} }
+@media (max-width:24rem) { .v3d-toolbar {justify-content:start;column-gap:.25rem} .v3d-controls {gap:.15rem} .v3d-controls button,.v3d-print {padding-inline:.39rem;font-size:.78rem} }

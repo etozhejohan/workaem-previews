@@ -33,10 +33,21 @@ function sourceLink(value) {
 }
 
 const asset = name => new URL('./assets/' + name + '.webp', import.meta.url).href
+const albumCovers = [
+  ['studio-a2','studio-a2'], ['wheelchair','wheelchair'],
+  ...['architecture','keyring','instrument-case','giraffe','map','hairclip','relief','statuette']
+    .map(name => ['work-' + name,name]),
+]
 const workPreviews = new Map([
-  [asset('panther'), {style:'sage', src:asset('panther-cutout')}],
-  [asset('venza'), {style:'honey', src:asset('venza-cutout')}],
-  ...['work-giraffe','work-map','work-statuette'].map(name => [asset(name), {style:'full'}]),
+  [asset('panther'), {style:'panther', src:asset('panther-cutout')}],
+  [asset('venza'), {style:'venza', src:asset('venza-cutout')}],
+  ...albumCovers.map(([original,cover]) => [asset(original), {style:cover, src:asset('product-cover-' + cover)}]),
+])
+const additionalViews = new Map([
+  ['studio-a2', {label:'Надпись крупно', src:asset('a2-presentation'), background:'sand'}],
+  ['wheelchair', {label:'В использовании', src:asset('product-cover-wheelchair')}],
+  ['keyring', {label:'Другой ракурс', src:asset('product-cover-keyring')}],
+  ['relief', {label:'До покраски', src:asset('product-cover-relief')}],
 ])
 
 function builtInPreview(src) {
@@ -89,7 +100,7 @@ function displayAsset(item, full = false) {
   function onError() {
     if (previewSrc) {
       previewSrc = ''
-      media.closest('.sc-image')?.removeAttribute('data-podium')
+      media.closest('.sc-image')?.removeAttribute('data-frame')
       media.src = item.src
       return
     }
@@ -121,6 +132,18 @@ function makeViewer(contact) {
   const close = button('sc-viewer-close', 'Закрыть просмотр')
   close.textContent = 'Закрыть'
   const visual = element('div', 'sc-viewer-stage')
+  visual.id = 'sc-viewer-image'
+  const views = element('div', 'sc-frame-controls')
+  views.hidden = true
+  views.setAttribute('role','group')
+  views.setAttribute('aria-label','Снимки работы')
+  const original = element('button','sc-frame-option','Исходное фото')
+  const alternate = element('button','sc-frame-option')
+  for (const option of [original,alternate]) {
+    option.type = 'button'
+    option.setAttribute('aria-controls',visual.id)
+    views.append(option)
+  }
   const footer = element('div', 'sc-viewer-footer')
   const copy = element('div', 'sc-viewer-copy')
   const badge = element('p', 'sc-kicker')
@@ -135,18 +158,42 @@ function makeViewer(contact) {
   steps.append(previous, next)
   copy.append(badge, title, detail, source)
   footer.append(copy, steps)
-  dialog.append(head, visual, footer)
+  dialog.append(head, visual, views, footer)
   document.body.append(dialog)
   let items = []
   let index = 0
   let trigger = null
   let overflow = ''
   let locked = false
+  let extra = null
+
+  function showFrame(alternateSelected, announce = false) {
+    const item = items[index]
+    const frame = alternateSelected ? extra : null
+    const image = frame ? {...item, src:frame.src, title:item.title + ' — ' + frame.label} : item
+    visual.querySelector('video')?.pause()
+    visual.replaceChildren(displayAsset(image, true))
+    if (frame?.background) visual.dataset.presentation = frame.background
+    else delete visual.dataset.presentation
+    original.setAttribute('aria-pressed',String(!frame))
+    alternate.setAttribute('aria-pressed',String(Boolean(frame)))
+    if (announce) live.textContent = item.title + '. ' + (frame?.label || original.textContent) + '.'
+  }
+
+  function selectFrame(option) {
+    if (views.hidden || option.getAttribute('aria-pressed') === 'true') return
+    showFrame(option === alternate, true)
+  }
+  original.addEventListener('click', () => selectFrame(original))
+  alternate.addEventListener('click', () => selectFrame(alternate))
 
   function show() {
     const item = items[index]
-    visual.querySelector('video')?.pause()
-    visual.replaceChildren(displayAsset(item, true))
+    extra = item.portfolioWork && item.kind === 'photo' ? additionalViews.get(item.preview?.style) : null
+    views.hidden = !extra
+    visual.toggleAttribute('data-has-views',Boolean(extra))
+    alternate.textContent = extra?.label || ''
+    showFrame(false)
     position.textContent = (index + 1) + ' из ' + items.length
     live.textContent = position.textContent + '. ' + item.title
     badge.textContent = item.category || (item.kind === 'video' ? 'Видео' : 'Фотография')
@@ -171,6 +218,12 @@ function makeViewer(contact) {
     if (event.target.closest('video') || event.altKey || event.ctrlKey || event.metaKey) return
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault()
+      if (views.contains(event.target) && !views.hidden) {
+        const option = event.target === original ? alternate : original
+        selectFrame(option)
+        option.focus()
+        return
+      }
       move(event.key === 'ArrowLeft' ? -1 : 1)
     }
   })
@@ -215,12 +268,14 @@ function makeViewer(contact) {
 
 function card(item, items, viewer, isWork) {
   const node = element('article', 'sc-card' + (item.src ? '' : ' sc-card-queued'))
+  if (['giraffe','map','statuette'].includes(item.preview?.style)) node.classList.add('sc-portrait')
   const visual = item.src ? button('sc-image', 'Открыть «' + item.title + '»') : element('div', 'sc-image')
-  if (item.preview) visual.dataset.podium = item.preview.style
+  if (item.preview) visual.dataset.frame = item.preview.style
   visual.append(displayAsset(item))
   if (item.src) {
     const mark = element('span', item.kind === 'video' ? 'sc-media-action sc-play' : 'sc-media-action sc-zoom')
     mark.setAttribute('aria-hidden', 'true')
+    if (isWork) mark.append(element('span','sc-photo-label','Смотреть фото'))
     visual.append(mark)
     visual.addEventListener('click', () => viewer.open(items, item, visual))
   }
@@ -240,7 +295,7 @@ const plural = new Intl.PluralRules('ru')
 const workNoun = {one:'работу', few:'работы', many:'работ', other:'работы'}
 
 function categoryFilter(categories, onSelect) {
-  if (categories.length > 5) {
+  if (categories.length > 3) {
     const label = element('label', 'sc-category-select', 'Категория')
     const select = element('select')
     for (const category of ['', ...categories]) select.add(new Option(category || 'Все работы', category))
@@ -289,6 +344,7 @@ function gallery(root, items, viewer, isWork) {
   }
   function update(category, announce) {
     selection = category ? items.filter(item => item.category === category) : items
+    if (isWork) grid.dataset.layout = category || items.length < firstWorks ? 'collection' : 'catalog'
     available = selection.filter(item => item.src)
     grid.replaceChildren()
     delete grid.dataset.expanded

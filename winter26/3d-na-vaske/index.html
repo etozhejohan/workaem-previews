@@ -15,15 +15,17 @@
   <title>3D на Ваське — мастерская 3D-печати в Петербурге</title>
   <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="./assets/roboto-condensed-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./studio.css?v=582a63da2d3a0deb">
-  <link rel="stylesheet" href="./showcase.css?v=582a63da2d3a0deb">
-  <link rel="stylesheet" href="./calculator.css?v=582a63da2d3a0deb">
-  <link rel="stylesheet" href="./request-guide.css?v=582a63da2d3a0deb">
-  <link rel="stylesheet" href="./motion.css?v=582a63da2d3a0deb">
-  <link rel="stylesheet" href="./venza-study.css?v=582a63da2d3a0deb">
-  <link rel="stylesheet" href="./holiday.css?v=582a63da2d3a0deb">
-  <link rel="stylesheet" href="./legal.css?v=582a63da2d3a0deb" data-vk-legal-css>
-  <script type="module" src="./studio.mjs?v=582a63da2d3a0deb"></script>
+  <link rel="stylesheet" href="./studio.css?v=151fba9778bddca8">
+  <link rel="stylesheet" href="./showcase.css?v=151fba9778bddca8">
+  <link rel="stylesheet" href="./calculator.css?v=151fba9778bddca8">
+  <link rel="stylesheet" href="./request-guide.css?v=151fba9778bddca8">
+  <link rel="stylesheet" href="./motion.css?v=151fba9778bddca8">
+  <link rel="stylesheet" href="./hero-motion.css?v=151fba9778bddca8">
+  <link rel="stylesheet" href="./venza-study.css?v=151fba9778bddca8">
+  <link rel="stylesheet" href="./venza-3d.css?v=151fba9778bddca8">
+  <link rel="stylesheet" href="./holiday.css?v=151fba9778bddca8">
+  <link rel="stylesheet" href="./legal.css?v=151fba9778bddca8" data-vk-legal-css>
+  <script type="module" src="./studio.mjs?v=151fba9778bddca8"></script>
   <meta name="content-origin" content="https://vaske-print-studio.jeff932389.chatgpt.site">
 </head>
 <body id="top">
@@ -54,13 +56,16 @@
         <div class="case-viewbar">
           <span class="view-label" id="view-label"><i aria-hidden="true"></i>Работа мастерской</span>
           <div class="view-control" aria-label="Вид работы" role="group">
-            <button type="button" id="photo-mode" aria-pressed="true" disabled>Фото</button><button type="button" id="model-mode" aria-pressed="false" disabled>Контур</button>
+            <button type="button" id="photo-mode" aria-controls="hero-photo" aria-pressed="true" disabled>Фото</button>
+            <button type="button" id="model-mode" aria-controls="hero-object" aria-pressed="false" disabled>Контур</button>
+            <button type="button" id="three-mode" aria-controls="hero-three" aria-pressed="false" disabled>3D</button>
           </div>
         </div>
         <div class="specimen-stage">
           <div class="stage-grid" aria-hidden="true"></div>
           <img id="hero-photo" src="./assets/venza-cutout.webp" width="667" height="800" alt="Крышки омывателя Toyota Venza, внешняя сторона и крепления" fetchpriority="high">
           <div id="hero-object" hidden></div>
+          <div id="hero-three" hidden></div>
           <i class="axis-mark axis-left" aria-hidden="true"></i><i class="axis-mark axis-right" aria-hidden="true"></i>
         </div>
         <figcaption class="specimen-caption"><div><span class="caption-over" id="hero-over">Восстановление по образцу</span><strong id="specimen-name">Крышки омывателя фар Toyota Venza</strong></div><a id="case-link" class="case-link" href="https://t.me/pe4at_na_Vaske/126" target="_blank" rel="noopener noreferrer">О работе</a></figcaption>

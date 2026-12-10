@@ -1,0 +1,45 @@
+.hm-pass {
+  --hm-stroke: #7d411d;
+  --hm-light: #ffe8ac;
+  --hm-hot: #ff9a42;
+  position: absolute; z-index: 3; inset: 0;
+  overflow: hidden; contain: paint; pointer-events: none; user-select: none;
+}
+.hm-pass[hidden],.hm-silhouette[hidden] { display: none }
+.hm-pass[data-kind="contour"],.hm-pass[data-kind="three"] {
+  --hm-stroke: #224751; --hm-light: #ddfffa; --hm-hot: #71ded7;
+  inset: 1.75rem 0 3.65rem;
+}
+body[data-holiday="on"] .hm-pass { --hm-stroke: #264961; --hm-light: #e8ffff; --hm-hot: #82e5fc }
+.hm-silhouette,.hm-carriage,.hm-shuttle { position: absolute; inset: 0 }
+.hm-silhouette {
+  mask: var(--hm-shape) center / contain no-repeat;
+  transform: rotate(27deg) scale(1.08);
+}
+.hm-trail {
+  position: absolute; inset: -50%; opacity: 0; transform: rotate(-27deg) scale(.926);
+  background: repeating-linear-gradient(0deg, transparent 0 3px, var(--hm-light) 3px 4px, transparent 4px 5px);
+}
+.hm-carriage { opacity: 0 }
+.hm-rail {
+  position: absolute; top: 0; left: 5%; right: 5%; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--hm-stroke) 6%, var(--hm-light) 26% 74%, var(--hm-stroke) 94%, transparent);
+  box-shadow: 0 1px 2px #46301d50;
+}
+.hm-rail::before,.hm-rail::after {
+  content: ''; position: absolute; top: -3px; width: 7px; height: 7px;
+  border: 1px solid var(--hm-stroke); border-radius: 50%; background: var(--hm-light);
+}
+.hm-rail::before { left: 0 }.hm-rail::after { right: 0 }
+.hm-head {
+  position: absolute; top: 1px; width: clamp(24px, 2.3vw, 35px); aspect-ratio: 34/30;
+  transform: translate(-50%,-88%); filter: drop-shadow(0 2px 2px #31241d60);
+}
+.hm-head svg { display: block; width: 100%; height: 100% }
+.hm-machine { fill: var(--hm-light); stroke: var(--hm-stroke); stroke-width: 1.6; stroke-linejoin: round }
+.hm-fins { fill: none; stroke: var(--hm-stroke); stroke-width: 1.7; stroke-linecap: round }
+.hm-head::after {
+  content: ''; position: absolute; bottom: 1%; left: calc(50% - 2px); width: 4px; height: 4px;
+  border-radius: 50%; background: var(--hm-light); box-shadow: 0 0 4px 2px var(--hm-hot);
+}
+@media (prefers-reduced-motion: reduce), print { .hm-pass { display: none !important } }

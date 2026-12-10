@@ -1,8 +1,8 @@
 const instances = new WeakMap();
-const reveal = [
-  '.section-head', '.services-head', '#faq > div:first-child', '.contact-section > div:first-child',
-  '.sc-works > .sc-card:nth-child(-n+4)', '.sc-media > .sc-card:nth-child(-n+2)',
-  '.sc-review-grid > .sc-review:nth-child(-n+2)'
+const revealTargets = [
+  '.tech-strip', '.section-head', '.services-head', '#faq > div:first-child',
+  '.contact-section > div:first-child', '.sc-works > .sc-card:nth-child(-n+4)',
+  '.sc-media > .sc-card:nth-child(-n+2)', '.sc-review-grid > .sc-review:nth-child(-n+2)',
 ].join(',');
 
 export function mountMotion(root = document) {
@@ -11,62 +11,103 @@ export function mountMotion(root = document) {
   const doc = host.ownerDocument;
   const view = doc.defaultView;
   const preference = view.matchMedia('(prefers-reduced-motion: reduce)');
-  const seen = new WeakSet();
-  let observer;
-  const pending = new Set();
+  const calculator = host.querySelector('#calculator-body');
+  const played = new WeakSet();
+  const active = new Map();
+  let viewport;
+  let priceChanges;
+  let previousPrice = '';
   host.setAttribute('data-studio-motion', '');
 
-  function clearEntering() {
-    host.querySelectorAll('.studio-enter').forEach(element => element.classList.remove('studio-enter'));
+  function isVisible(element) {
+    if (!element || doc.hidden || preference.matches) return false;
+    const box = element.getBoundingClientRect();
+    return box.bottom > 0 && box.top < view.innerHeight && box.height > 0;
+  }
+  function finish(element) {
+    const effect = active.get(element);
+    if (!effect) return;
+    view.clearTimeout(effect.timer);
+    element.classList.remove(effect.className);
+    active.delete(element);
+    viewport?.unobserve(element);
+  }
+  function play(element, className, duration) {
+    if (!viewport || active.has(element) || !isVisible(element)) return;
+    if (className === 'studio-enter' && element.contains(doc.activeElement)) return;
+    element.classList.add(className);
+    active.set(element, {className, timer:view.setTimeout(() => finish(element), duration)});
+    viewport.observe(element);
+  }
+
+  function watchQuote(visible) {
+    priceChanges?.disconnect();
+    priceChanges = undefined;
+    if (!visible || !calculator || !view.MutationObserver) return;
+    previousPrice = calculator.querySelector('[data-c="total"]')?.textContent || '';
+    priceChanges = new view.MutationObserver(() => {
+      const total = calculator.querySelector('[data-c="total"]');
+      const price = total?.textContent || '';
+      if (price === previousPrice) return;
+      if (previousPrice && price.includes('₽')) play(total.closest('.vcalc-quote'), 'studio-quote-update', 720);
+      previousPrice = price;
+    });
+    priceChanges.observe(calculator,{childList:true, characterData:true, subtree:true});
   }
   function configure() {
-    observer?.disconnect();
-    pending.clear();
-    clearEntering();
-    if (preference.matches || !view.IntersectionObserver) return;
-    const targets = [...host.querySelectorAll(reveal)].filter(element =>
-      !seen.has(element) && !element.closest('[hidden]'));
-    if (!targets.length) return;
-    observer = new view.IntersectionObserver((entries, current) => {
-      if (current !== observer) return;
+    viewport?.disconnect();
+    viewport = undefined;
+    watchQuote(false);
+    for (const element of [...active.keys()]) finish(element);
+    if (preference.matches || doc.hidden || !view.IntersectionObserver) return;
+    viewport = new view.IntersectionObserver((entries, current) => {
+      if (current !== viewport) return;
       for (const {isIntersecting,target} of entries) {
-        if (!isIntersecting || !pending.delete(target)) continue;
-        observer.unobserve(target);
-        seen.add(target);
-        if (!target.contains(doc.activeElement) && !doc.hidden) target.classList.add('studio-enter');
+        if (target === calculator) { watchQuote(isIntersecting); continue; }
+        if (!isIntersecting) { finish(target); continue; }
+        if (active.has(target)) continue;
+        if (!played.has(target) && target.matches(revealTargets)) {
+          played.add(target);
+          play(target, 'studio-enter', 1050);
+          if (!active.has(target)) viewport.unobserve(target);
+        }
       }
-      if (!pending.size) observer.disconnect();
-    }, {rootMargin:'0px 0px -8px 0px'});
-    targets.forEach(target => { pending.add(target); observer.observe(target); });
+    });
+    host.querySelectorAll(revealTargets).forEach(element => {
+      if (!played.has(element) && !element.closest('[hidden]')) viewport.observe(element);
+    });
+    if (calculator) viewport.observe(calculator);
   }
-  function onAnimationEnd(event) {
-    if (event.animationName === 'studio-rise') event.target.classList.remove('studio-enter');
+  function onToggle(event) {
+    const details = event.target;
+    if (details.open && details.matches('.service-row,.sc-faq,.request-guide,.vcalc-breakdown')) {
+      finish(details);
+      play(details, 'studio-disclose', 510);
+    } else finish(details);
   }
   function onFilterClick(event) {
     const filter = event.target.closest?.('.sc-filter');
-    if (!filter || preference.matches) return;
-    filter.closest('#works-body')?.querySelector('.sc-works')?.setAttribute('data-refiltered','');
-    for (const target of pending) {
-      if (target.isConnected) continue;
-      observer.unobserve(target);
-      pending.delete(target);
+    if (!filter) return;
+    const grid = filter.closest('#works-body')?.querySelector('.sc-works');
+    if (grid) {
+      finish(grid);
+      play(grid,'studio-refilter',420);
     }
-    if (!pending.size) observer?.disconnect();
   }
-  host.addEventListener('animationend',onAnimationEnd);
-  host.addEventListener('animationcancel',onAnimationEnd);
+  host.addEventListener('toggle',onToggle,true);
   host.addEventListener('click',onFilterClick);
+  doc.addEventListener('visibilitychange',configure);
   preference.addEventListener('change',configure);
   configure();
   function cleanup() {
     if (instances.get(host) !== cleanup) return;
-    observer?.disconnect();
-    preference.removeEventListener('change',configure);
-    host.removeEventListener('animationend',onAnimationEnd);
-    host.removeEventListener('animationcancel',onAnimationEnd);
+    viewport?.disconnect();
+    watchQuote(false);
+    for (const element of [...active.keys()]) finish(element);
+    host.removeEventListener('toggle',onToggle,true);
     host.removeEventListener('click',onFilterClick);
-    clearEntering();
-    host.querySelectorAll('.sc-works[data-refiltered]').forEach(grid => grid.removeAttribute('data-refiltered'));
+    doc.removeEventListener('visibilitychange',configure);
+    preference.removeEventListener('change',configure);
     host.removeAttribute('data-studio-motion');
     instances.delete(host);
   }

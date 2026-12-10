@@ -20,17 +20,24 @@ function bounded(value, min, max, label) {
   return value;
 }
 
+function volumeWithInfill(part, wallCm, infill) {
+  const volume = part?.volumeCm3;
+  const area = part?.areaCm2;
+  if (!Number.isFinite(volume) || volume <= 0 || !Number.isFinite(area) || area <= 0) {
+    throw new RangeError("Для расчёта нужна замкнутая модель с положительным объёмом.");
+  }
+  // The inset approximation is exact for a cube or a sphere of uniform wall depth.
+  const depthFraction = Math.min(1, area / volume * wallCm / 3);
+  const shellFraction = depthFraction * (3 - 3 * depthFraction + depthFraction ** 2);
+  return volume * (shellFraction + (1 - shellFraction) * infill);
+}
+
 /**
  * Estimate an entire FDM order, including setup once. Units: cm³, cm²,
  * g/cm³, mm (wall), effective cm³/h (flow), RUB. Supports, design and
  * finishing require inspection by the workshop.
  */
 export function estimate(model, options, pricing = defaultPricing) {
-  const volume = model?.volumeCm3;
-  const area = model?.areaCm2;
-  if (!Number.isFinite(volume) || volume <= 0 || !Number.isFinite(area) || area <= 0) {
-    throw new RangeError("Для расчёта нужна замкнутая модель с положительным объёмом.");
-  }
   const infill = bounded(options?.infill, 0, 100, "Заполнение") / 100;
   const quantity = bounded(options?.quantity, 1, 100, "Количество");
   if (!Number.isInteger(quantity)) throw new RangeError("Количество должно быть целым числом.");
@@ -51,12 +58,11 @@ export function estimate(model, options, pricing = defaultPricing) {
   const setup = bounded(pricing.setup, 0, 1000000, "Подготовка заказа");
   const minimum = bounded(pricing.minimum, 0, 1000000, "Минимум заказа");
 
-  // Approximate an inset shell by a uniformly shrinking solid. Its initial
-  // volume loss is area * thickness, and its core cannot go below zero.
-  // The interpolation is exact for a cube and a sphere of uniform wall depth.
-  const depthFraction = Math.min(1, area / volume * wallCm / 3);
-  const shellFraction = depthFraction * (3 - 3 * depthFraction + depthFraction ** 2);
-  const printedVolume = volume * (shellFraction + (1 - shellFraction) * infill) * quantity;
+  // Each separate body gets its own perimeter. Older callers provide one body directly.
+  const parts = model?.parts ?? [model];
+  if (!Array.isArray(parts) || !parts.length) throw new RangeError("Для расчёта нужна геометрия детали.");
+  const volumePerCopy = parts.reduce((sum, part) => sum + volumeWithInfill(part, wallCm, infill), 0);
+  const printedVolume = volumePerCopy * quantity;
   const massGrams = printedVolume * density;
   const hours = printedVolume / flow;
   const machineCost = hours * hourly;

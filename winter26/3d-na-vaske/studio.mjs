@@ -1,10 +1,12 @@
-import { initHoliday } from './holiday.mjs?v=582a63da2d3a0deb';
-import { mountShowcase, openWorkPhoto } from './showcase.mjs?v=582a63da2d3a0deb';
-import { mountCalculatorWhenNeeded } from './calculator-boot.mjs?v=582a63da2d3a0deb';
-import { mountRequestGuide } from './request-guide.mjs?v=582a63da2d3a0deb';
-import { mountMotion } from './motion.mjs?v=582a63da2d3a0deb';
-import { defaultEditorial } from './editorial.mjs?v=582a63da2d3a0deb';
-import { loadPublicContent } from './source.mjs?v=582a63da2d3a0deb';
+import { initHoliday } from './holiday.mjs?v=151fba9778bddca8';
+import { mountShowcase, openWorkPhoto } from './showcase.mjs?v=151fba9778bddca8';
+import { mountCalculatorWhenNeeded } from './calculator-boot.mjs?v=151fba9778bddca8';
+import { mountRequestGuide } from './request-guide.mjs?v=151fba9778bddca8';
+import { mountMotion } from './motion.mjs?v=151fba9778bddca8';
+import { mountCaseViews } from './case-views.mjs?v=151fba9778bddca8';
+import { mountHeroMotion } from './hero-motion.mjs?v=151fba9778bddca8';
+import { defaultEditorial } from './editorial.mjs?v=151fba9778bddca8';
+import { loadPublicContent } from './source.mjs?v=151fba9778bddca8';
 
 const byId = id => document.getElementById(id);
 const make = (tag, className, value) => {
@@ -86,8 +88,8 @@ function renderHero(hero, works) {
   byId('hero-title-main').textContent = hero.title;
   byId('hero-accent').textContent = hero.accent;
   byId('hero-description').textContent = hero.description;
-  const photo = byId('hero-photo'), object = byId('hero-object');
-  const modePhoto = byId('photo-mode'), modeModel = byId('model-mode');
+  const photo = byId('hero-photo');
+  const modePhoto = byId('photo-mode');
   const figure = photo.closest('figure');
   if (!hero.image) { figure.hidden = true; return; }
   const source = new URL(hero.image,document.baseURI).href;
@@ -109,31 +111,7 @@ function renderHero(hero, works) {
     });
   }
   modePhoto.parentElement.hidden = !isVenza;
-  if (!isVenza) return;
-  let mounted = false;
-  let load;
-  function setView(study) {
-    object.hidden = !study; photo.hidden = study;
-    figure.dataset.view = study ? 'contour' : 'photo';
-    modePhoto.setAttribute('aria-pressed',String(!study));
-    modeModel.setAttribute('aria-pressed',String(study));
-  }
-  modePhoto.addEventListener('click',() => setView(false));
-  modeModel.addEventListener('click',async () => {
-    setView(true);
-    if (mounted) return;
-    object.setAttribute('aria-busy','true');
-    try {
-      load ??= import('./venza-study.mjs?v=582a63da2d3a0deb');
-      const {mountVenzaStudy} = await load;
-      if (!mounted) { mountVenzaStudy(object); mounted = true; }
-    } catch {
-      load = undefined;
-      object.textContent = 'Не удалось загрузить контур. Можно вернуться к фото или повторно открыть контур.';
-    } finally { object.removeAttribute('aria-busy'); }
-  });
-  modePhoto.disabled = false;
-  modeModel.disabled = false;
+  if (isVenza) mountCaseViews(figure);
 }
 
 function renderContact(contact, legal) {
@@ -180,12 +158,14 @@ async function start() {
     catalogNotice.append(' ',link);
   });
   const demo = new URLSearchParams(location.search).get('demo') === '1';
-  const content = demo ? await (await import('./demo-admin.mjs?v=582a63da2d3a0deb')).loadDemoContent() : await loadPublicContent();
+  const content = demo ? await (await import('./demo-admin.mjs?v=151fba9778bddca8')).loadDemoContent() : await loadPublicContent();
   const copy = {...defaultEditorial,...content.editorial};
   for (const field of document.querySelectorAll('[data-copy]')) field.textContent = copy[field.dataset.copy] || '';
   for (const brand of document.querySelectorAll('[data-brand]')) brand.textContent = content.brand;
   document.title = content.brand + ' — мастерская 3D-печати';
   renderHero(content.hero,content.works);
+  const releaseHeroMotion = mountHeroMotion(document.querySelector('.hero'));
+  window.addEventListener('pagehide',event => { if (!event.persisted) releaseHeroMotion(); });
   renderServices(content.services);
   renderContact(content.contact,content.legal);
   mountShowcase(content);
@@ -195,7 +175,7 @@ async function start() {
   for (const button of document.querySelectorAll('[data-legal]')) {
     button.addEventListener('click',async () => {
       try {
-        const {mountLegal} = await import('./legal.mjs?v=582a63da2d3a0deb');
+        const {mountLegal} = await import('./legal.mjs?v=151fba9778bddca8');
         if (!byId('legal-root').querySelector('dialog[open]')) mountLegal(byId('legal-root'),content,button.dataset.legal);
       } catch {
         const error = byId('startup-error');

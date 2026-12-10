@@ -1,53 +1,105 @@
 @keyframes studio-rise {
-  from { opacity: .73; transform: translateY(min(.65rem,1.3vh)) }
-  to { opacity: 1; transform: translateY(0) }
+  from { opacity: .70; transform: translateY(.85rem) }
+  to { opacity: 1; transform: none }
 }
-@keyframes studio-line {
-  from { transform: scaleX(.24) }
+@keyframes studio-draw {
+  from { transform: scaleX(.04) }
   to { transform: scaleX(1) }
 }
+@keyframes studio-trace {
+  0% { opacity: .92; transform: scaleX(.02) }
+  62% { opacity: .8; transform: scaleX(1) }
+  100% { opacity: 0; transform: scaleX(1) }
+}
+@keyframes studio-strip-icon {
+  0% { opacity: .48; transform: translateY(.5rem) scale(.86) rotate(-8deg) }
+  65% { opacity: 1; transform: translateY(-.1rem) scale(1.05) rotate(2deg) }
+  100% { opacity: 1; transform: none }
+}
 @keyframes studio-develop {
-  from { opacity: .75; transform: translateY(.22rem) }
+  from { opacity: .67; transform: translateY(-.4rem) }
   to { opacity: 1; transform: none }
 }
 @keyframes studio-image {
-  from { opacity: .79; transform: scale(.991) }
+  from { opacity: .8; transform: scale(.991) }
   to { opacity: 1; transform: none }
 }
+@keyframes studio-price {
+  0% { color: #fff3d4 }
+  65% { color: #d3f0ff }
+  100% { color: #a5e5ff }
+}
+@keyframes studio-cta-light {
+  0% { transform: translateX(-140%) skewX(-18deg); opacity: 0 }
+  28%, 72% { opacity: .7 }
+  100% { transform: translateX(350%) skewX(-18deg); opacity: 0 }
+}
+
 @media screen and (prefers-reduced-motion: no-preference) {
-  [data-studio-motion] .studio-enter:not(:focus-within) {
-    animation: studio-rise .43s cubic-bezier(.15,.72,.28,1);
+  [data-studio-motion] .studio-enter:not(.tech-strip):not(:focus-within) {
+    animation: studio-rise .53s cubic-bezier(.15,.72,.24,1) both;
   }
   [data-studio-motion] .studio-enter .kicker-line {
     transform-origin: left center;
-    animation: studio-line .38s cubic-bezier(.17,.8,.25,1);
+    animation: studio-draw .60s cubic-bezier(.14,.83,.33,1);
   }
-  [data-studio-motion] .sc-works[data-refiltered] > .sc-card:nth-child(-n+4):not(:focus-within),
-  [data-studio-motion] :is(.service-row,.sc-faq)[open] > p,
+  [data-studio-motion] .section-head.studio-enter,
+  [data-studio-motion] .tech-item,
+  [data-studio-motion] .vcalc-quote { position: relative; }
+  [data-studio-motion] .section-head.studio-enter::after,
+  [data-studio-motion] .tech-strip.studio-enter .tech-item::after,
+  [data-studio-motion] .studio-quote-update::before {
+    content: ''; pointer-events: none; position: absolute; left: 0; right: 0;
+    height: 2px; background: linear-gradient(90deg, var(--signal,#ef6023), transparent);
+    transform-origin: left; animation: studio-trace .74s cubic-bezier(.16,.66,.28,1) both;
+  }
+  [data-studio-motion] .section-head.studio-enter::after {
+    bottom: -.75rem; right: auto; width: clamp(5rem,21%,16rem);
+  }
+  [data-studio-motion] .tech-strip.studio-enter .tech-item { --tech-delay: 0s; }
+  [data-studio-motion] .tech-strip.studio-enter .tech-item:nth-child(2) { --tech-delay: .075s; }
+  [data-studio-motion] .tech-strip.studio-enter .tech-item:nth-child(3) { --tech-delay: .15s; }
+  [data-studio-motion] .tech-strip.studio-enter .tech-item:nth-child(4) { --tech-delay: .225s; }
+  [data-studio-motion] .tech-strip.studio-enter .tech-item svg {
+    animation: studio-strip-icon .53s var(--tech-delay) cubic-bezier(.19,.73,.28,1) both;
+  }
+  [data-studio-motion] .tech-strip.studio-enter .tech-item span {
+    animation: studio-rise .40s var(--tech-delay) cubic-bezier(.2,.72,.25,1) both;
+  }
+  [data-studio-motion] .tech-strip.studio-enter .tech-item::after {
+    bottom: -1px; animation-delay: var(--tech-delay);
+    background: linear-gradient(90deg, transparent, var(--signal,#ef6023) 35%, var(--signal,#ef6023) 90%, transparent);
+  }
+  [data-studio-motion] .studio-quote-update::before {
+    top: -1px; right: 8%; background: linear-gradient(90deg,#ffbf78,#8ddfff 74%,transparent); animation-duration: .64s;
+  }
+  [data-studio-motion] .studio-quote-update .vcalc-total { animation: studio-price .6s ease-out; }
+  [data-studio-motion] .studio-refilter > .sc-card:nth-child(-n+4):not(:focus-within),
+  [data-studio-motion] .studio-disclose[open] > :is(p,dl,.request-guide__body),
   [data-studio-motion] .sc-dialog[open] .sc-viewer-footer {
-    animation: studio-develop .21s ease-out;
+    animation: studio-develop .32s cubic-bezier(.15,.7,.25,1);
   }
-  [data-studio-motion] .sc-dialog[open] .sc-viewer-stage > img,
-  [data-studio-motion] #hero-photo:not([hidden]) {
+  [data-studio-motion] :is(.service-row,.sc-faq).studio-disclose summary { position: relative; }
+  [data-studio-motion] :is(.service-row,.sc-faq).studio-disclose summary::before {
+    content: ''; pointer-events: none; position: absolute; left: 0; bottom: .4rem;
+    height: 2px; width: min(10rem,55%); background: linear-gradient(90deg,var(--signal,#ef6023),transparent);
+    transform-origin: left; animation: studio-trace .47s ease-out both;
+  }
+  [data-studio-motion] .sc-dialog[open] .sc-viewer-stage > img {
     animation: studio-image .24s cubic-bezier(.2,.8,.35,1);
   }
-  [data-studio-motion] .hero-actions .button,
-  [data-studio-motion] .contact-section .button { position: relative }
-  [data-studio-motion] :is(.hero-actions,.contact-section) .button::after {
-    content: "";
-    pointer-events: none;
-    position: absolute;
-    bottom: .28rem;
-    left: .72rem;
-    width: 1.55rem;
-    height: 2px;
-    background: var(--signal,#ef6023);
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform .18s ease-out;
+  [data-studio-motion] .contact-section .button { position: relative; isolation: isolate; overflow: hidden; }
+  [data-studio-motion] .contact-section .button::before {
+    content: ''; position: absolute; inset: -3px auto -3px 0; width: 40%; pointer-events: none;
+    opacity: 0; background: linear-gradient(90deg,transparent 15%,#f89d583b 50%,transparent 85%);
   }
-  [data-studio-motion] :is(.hero-actions,.contact-section) .button:is(:focus-visible,:active)::after { transform: scaleX(1) }
+  [data-studio-motion] .contact-section .studio-enter .button::before {
+    animation: studio-cta-light .60s .18s ease-out both;
+  }
+  [data-studio-motion] .contact-section .button:is(:focus-visible,:active)::before {
+    animation: studio-cta-light .52s ease-out;
+  }
 }
 @media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  [data-studio-motion] :is(.hero-actions,.contact-section) .button:hover::after { transform: scaleX(1) }
+  [data-studio-motion] .contact-section .button:hover::before { animation: studio-cta-light .52s ease-out; }
 }
