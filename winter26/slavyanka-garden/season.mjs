@@ -165,13 +165,64 @@ export function mountSeason(button) {
   const exposure = document.createElement('span');
   exposure.className = 'season-exposure';
   exposure.setAttribute('aria-hidden', 'true');
+  const reflection = document.createElement('span');
+  reflection.className = 'season-reflection';
+  exposure.append(reflection);
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+  let canSeeStage = true;
+  let tracking = false;
+  let reflectionFrame = 0;
+  let cursorX = 0;
+  let cursorY = 0;
   let enabled = false;
   let frame = 0;
   let previousTime = 0;
   let time = 0;
   let drawSnow;
   try { enabled = localStorage.getItem(storageKey) === 'on'; } catch {}
+
+  function moveReflection() {
+    reflectionFrame = 0;
+    const box = stage.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    const u = Math.max(-1, Math.min(1, (cursorX - box.left) * 2 / box.width - 1));
+    const v = Math.max(-1, Math.min(1, (cursorY - box.top) * 2 / box.height - 1));
+    const x = Math.round(u * Math.min(68, box.width * .075));
+    const y = Math.round(v * Math.min(28, box.height * .065));
+    reflection.style.transform = `translate(${x}px, ${y}px)`;
+  }
+
+  function restReflection() {
+    cancelAnimationFrame(reflectionFrame);
+    reflectionFrame = 0;
+    reflection.style.removeProperty('transform');
+  }
+
+  function trackPointer(event) {
+    if (event.pointerType === 'touch' || event.buttons) return;
+    cursorX = event.clientX;
+    cursorY = event.clientY;
+    if (!reflectionFrame) reflectionFrame = requestAnimationFrame(moveReflection);
+  }
+
+  function updateLight() {
+    const active = enabled && canSeeStage && !document.hidden && !motion.matches;
+    lights.style.animationPlayState = active ? 'running' : 'paused';
+    const next = Boolean(stage && active && finePointer.matches);
+    if (tracking === next) return;
+    tracking = next;
+    if (tracking) {
+      stage.addEventListener('pointermove', trackPointer, {passive: true});
+      stage.addEventListener('pointerleave', restReflection);
+      stage.addEventListener('pointerdown', restReflection, {passive: true});
+    } else {
+      stage.removeEventListener('pointermove', trackPointer);
+      stage.removeEventListener('pointerleave', restReflection);
+      stage.removeEventListener('pointerdown', restReflection);
+      restReflection();
+    }
+  }
 
   function animate(now) {
     frame = 0;
@@ -189,6 +240,7 @@ export function mountSeason(button) {
     cancelAnimationFrame(frame);
     frame = 0;
     previousTime = 0;
+    updateLight();
     if (!enabled || document.hidden) return;
     if (hero) lightGarland(lights);
     if (stage) etchFrost(frost);
@@ -200,7 +252,7 @@ export function mountSeason(button) {
   function render() {
     document.documentElement.classList.toggle('winter', enabled);
     button.setAttribute('aria-pressed', String(enabled));
-    if (label) label.textContent = 'Зимний режим';
+    if (label && !label.textContent.trim()) label.textContent = 'Зимний режим';
     button.title = enabled ? 'Выключить новогоднее оформление' : 'Включить новогоднее оформление';
     if (enabled) {
       document.body.append(snow);
@@ -235,15 +287,26 @@ export function mountSeason(button) {
       })
     : null;
   stageObserver?.observe(stage);
+  const visibilityObserver = stage && typeof IntersectionObserver !== 'undefined'
+    ? new IntersectionObserver(([entry]) => {
+        canSeeStage = entry.isIntersecting;
+        updateLight();
+      })
+    : null;
+  visibilityObserver?.observe(stage);
   button.addEventListener('click', toggle);
   window.addEventListener('resize', refresh, { passive: true });
   window.addEventListener('storage', sync);
   document.addEventListener('visibilitychange', refresh);
   motion.addEventListener('change', refresh);
+  finePointer.addEventListener('change', updateLight);
   render();
   function unmount() {
     cancelAnimationFrame(frame);
     stageObserver?.disconnect();
+    visibilityObserver?.disconnect();
+    enabled = false;
+    updateLight();
     snow.remove();
     lights.remove();
     frost.remove();
@@ -255,6 +318,7 @@ export function mountSeason(button) {
     window.removeEventListener('storage', sync);
     document.removeEventListener('visibilitychange', refresh);
     motion.removeEventListener('change', refresh);
+    finePointer.removeEventListener('change', updateLight);
     mounts.delete(button);
   }
   mounts.set(button, unmount);

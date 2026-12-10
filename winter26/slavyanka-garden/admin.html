@@ -4,25 +4,27 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
-  <meta name="theme-color" content="#242621">
+  <meta name="theme-color" content="#f4f3ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#181b18" media="(prefers-color-scheme: dark)">
   <title>Редактор сайта · Марина Васецькая</title>
   <link rel="icon" href="assets/favicon.svg?v=atelier2" type="image/svg+xml">
   <link rel="stylesheet" href="fonts.css">
-  <link rel="stylesheet" href="admin.css?v=atelier2">
-  <script type="module" src="admin.mjs?v=atelier3"></script>
+  <link rel="stylesheet" href="admin.css?v=atelier4">
+  <link rel="stylesheet" href="admin-overview.css?v=atelier4">
+  <script type="module" src="admin.mjs?v=atelier4"></script>
 </head>
 <body>
   <main class="login-panel" id="login-panel">
     <figure class="login-photo">
-      <img src="assets/repola-plan.webp" alt="Проектный план сада в посёлке Репола" width="800" height="457">
-      <figcaption class="photo-caption"><span class="monogram" aria-hidden="true"></span><span>Марина Васецькая</span></figcaption>
+      <img src="assets/case-frame.webp" alt="" width="900" height="600">
+      <figcaption class="photo-caption"><span class="monogram" aria-hidden="true"></span><span>Марина<br>Васецькая</span></figcaption>
     </figure>
     <section class="login-side" aria-labelledby="login-title">
       <a class="quiet-link return-link" href="./">На сайт</a>
       <div class="login-content">
-        <p class="eyebrow"><span aria-hidden="true"></span> Редактор сайта</p>
-        <h1 id="login-title">Вход в мастерскую</h1>
-        <p class="login-intro">Здесь вы можете обновить портфолио, добавить фотографии и настроить расчёт стоимости.</p>
+        <p class="eyebrow">Редактор сайта</p>
+        <h1 id="login-title">Вход в студию</h1>
+        <p class="login-intro">Введите пароль владельца, чтобы редактировать и публиковать материалы.</p>
         <form id="login-form" method="post">
           <label class="field" for="password"><span class="field-label">Пароль владельца</span>
             <input id="password" type="password" autocomplete="current-password" required>
@@ -30,7 +32,7 @@
           <p id="login-error" class="login-error" role="alert"></p>
           <button type="submit" class="btn primary">Войти в редактор</button>
         </form>
-        <a class="quiet-link demo-entry" href="admin.html?demo=1">Опробовать демоверсию</a>
+        <a class="quiet-link demo-entry" href="admin.html?demo=1">Открыть демоверсию</a>
       </div>
     </section>
   </main>
@@ -38,27 +40,30 @@
   <div id="workspace" class="workspace" hidden>
     <a class="skip" href="#page-title">К редактированию</a>
     <aside class="sidebar">
-      <div class="studio-ident">
+      <div class="studio-ident" aria-label="Студия Марины Васецькой">
         <span class="monogram" aria-hidden="true"></span>
-        <div><p>Марина Васецькая</p><span>Редактор сайта</span></div>
+        <p>Марина Васецькая</p>
       </div>
       <nav id="admin-nav" aria-label="Разделы редактора"></nav>
       <div class="sidebar-foot">
-        <button type="button" id="logout" class="exit-btn">Выйти из редактора</button>
+        <button type="button" id="logout" class="exit-btn" title="Выйти из редактора" aria-label="Выйти из редактора">Выйти</button>
       </div>
     </aside>
     <main class="work-main">
       <header class="workbar">
-        <span class="mode-label" id="mode-label">Рабочая панель</span>
+        <div class="workspace-ident"><strong>Студия Марины Васецькой</strong><span class="mode-label" id="mode-label">Рабочая панель</span></div>
         <div class="workbar-actions">
-          <span id="unsaved" class="unsaved" hidden>Есть изменения</span>
-          <a href="./" target="_blank" rel="noopener" id="view-site" class="btn secondary">Открыть сайт</a>
+          <div class="save-state" data-state="saved"><span id="unsaved" class="unsaved" hidden>Есть изменения</span><span id="saved-indicator">Сохранено</span></div>
+          <a href="./" target="_blank" rel="noopener" id="view-site" class="btn secondary" aria-label="Открыть сайт"><span class="view-full">Открыть сайт</span><span class="view-short" aria-hidden="true">Сайт</span></a>
+          <button type="button" id="preview-draft" class="btn secondary" title="Предпросмотр черновика" aria-label="Предпросмотр черновика">Черновик</button>
           <button type="button" id="save" class="btn primary">Сохранить</button>
         </div>
       </header>
       <div class="work-content">
-        <p id="demo-note" class="demo-note" hidden>Демоверсия сохраняет изменения в этом браузере. Откройте сайт кнопкой сверху, чтобы увидеть результат.</p>
-        <h1 id="page-title" tabindex="-1">Редактор сайта</h1>
+        <div class="work-heading">
+          <h1 id="page-title" tabindex="-1">Редактор сайта</h1>
+          <details id="demo-note" class="demo-note" hidden><summary>О демоверсии</summary><p>Изменения сохраняются в этом браузере. Нажмите «Открыть сайт», чтобы увидеть сохранённую версию.</p></details>
+        </div>
         <div id="editor"></div>
       </div>
     </main>

@@ -1,14 +1,28 @@
-import {readContent, mediaUrl} from './store.mjs?v=atelier3';
+import {readContent, mediaUrl, isDemo} from './store.mjs?v=atelier4';
+import {previewMode, readDraftPreview} from './draft-preview.mjs?v=atelier4';
+import {mountShowcase} from './showcase.mjs?v=atelier4';
 import {telegramProfile} from './contact.mjs';
 import {mountPractice} from './practice.mjs?v=atelier2';
-import {mountPortfolio} from './portfolio.mjs?v=atelier3';
+import {mountPortfolio} from './portfolio.mjs?v=atelier4';
 import {mountMedia, mountReviews} from './media.mjs?v=atelier3';
-import {mountCalculator} from './calculator.mjs?v=atelier3';
+import {mountCalculator} from './calculator.mjs?v=atelier4';
 import {mountLegal} from './legal.mjs?v=atelier3';
-import {mountSeason} from './season.mjs?v=atelier2';
+import {mountSeason} from './season.mjs?v=atelier4';
 import {mountProof} from './proof.mjs';
 
 const byId = id => document.getElementById(id);
+if (previewMode) {
+  document.documentElement.classList.add('draft-view');
+  byId('draft-notice').hidden = false;
+  byId('return-to-editor').addEventListener('click', () => {
+    if (window.opener && !window.opener.closed) {
+      window.opener.focus();
+      window.close();
+    } else {
+      location.replace(isDemo ? 'admin.html?demo=1' : 'admin.html');
+    }
+  });
+}
 const nav = byId('primary-nav');
 const toggle = byId('menu-toggle');
 const labels = [...document.querySelectorAll('[data-label]')].map(element => ({
@@ -18,6 +32,26 @@ function setMenu(open) {
   nav.classList.toggle('is-open', open);
   toggle.setAttribute('aria-expanded', String(open));
   toggle.setAttribute('aria-label', open ? 'Закрыть меню' : 'Открыть меню');
+}
+const navTargets = new Map([
+  ['featured', 'projects'], ['practice', 'practice'], ['projects', 'projects'],
+  ['calculator', 'calculator'], ['contact', 'contact'],
+]);
+function updateNavLocation() {
+  const marker = Math.max(byId('top').offsetHeight + 8, innerHeight * .24);
+  let current;
+  for (const [section, key] of navTargets) {
+    const bounds = byId(section).getBoundingClientRect();
+    if (bounds.top <= marker && marker < bounds.bottom) current = key;
+  }
+  for (const link of nav.querySelectorAll('a[href^="#"]')) {
+    if (link.hash.slice(1) === current) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
+}
+if ('IntersectionObserver' in window) {
+  const trackSection = new IntersectionObserver(updateNavLocation, {rootMargin:'-23% 0px -75% 0px'});
+  for (const section of navTargets.keys()) trackSection.observe(byId(section));
 }
 toggle.addEventListener('click', () => setMenu(toggle.getAttribute('aria-expanded') === 'false'));
 nav.addEventListener('click', () => setMenu(false));
@@ -94,12 +128,16 @@ async function showContent(data) {
     byId('contact-action').removeAttribute('href');
   }
   byId('contact').hidden = false;
+  const featured = byId('featured');
+  mountShowcase(featured, data);
+  document.querySelector('[data-label="heroPrimaryAction"]').href = featured.hidden ? '#projects' : '#featured';
   mountPractice(byId('practice'), data);
   mountPortfolio(byId('projects'), data);
   mountCalculator(byId('calculator'), data);
   mountMedia(byId('journal'), data);
   mountReviews(byId('reviews'), data);
   mountLegal(byId('legal'), data);
+  updateNavLocation();
   document.querySelectorAll('main section h2:not(.motion-enter)').forEach(heading => reveal?.observe(heading));
 }
 const editionStatus = byId('edition-status');
@@ -109,21 +147,25 @@ async function loadEdition() {
   if (loading) return;
   loading = true;
   retry.hidden = true;
-  byId('edition-message').textContent = 'Загружаем проекты и тарифы…';
+  byId('edition-message').textContent = previewMode ? 'Открываем черновик…' : 'Загружаем проекты и тарифы…';
   const timer = setTimeout(() => { editionStatus.hidden = false; }, 700);
   try {
-    const data = await readContent();
+    const data = previewMode ? await readDraftPreview() : await readContent();
     await showContent(data);
     document.documentElement.classList.remove('edition-unavailable');
     editionStatus.hidden = true;
     const section = document.getElementById(location.hash.slice(1));
-    if (section && section.tagName === 'SECTION') section.scrollIntoView({behavior: 'instant'});
-  } catch {
+    if (section && (section.tagName === 'SECTION' || section.id === 'project-detail')) {
+      section.scrollIntoView({behavior: 'instant'});
+    }
+  } catch (error) {
     document.documentElement.classList.add('edition-unavailable');
     document.title = 'Не удалось загрузить сайт';
     setMenu(false);
     editionStatus.hidden = false;
-    byId('edition-message').textContent = 'Не удалось загрузить опубликованные проекты и тарифы.';
+    byId('edition-message').textContent = previewMode
+      ? error?.message || 'Откройте предпросмотр заново из редактора.'
+      : 'Не удалось загрузить опубликованные проекты и тарифы.';
     retry.hidden = false;
   } finally {
     clearTimeout(timer);

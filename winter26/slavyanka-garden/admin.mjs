@@ -1,4 +1,7 @@
-import { openEditor, login, logout, saveContent, uploadMedia, mediaUrl, isDemo } from './store.mjs?v=atelier3';
+import { openEditor, login, logout, saveContent, uploadMedia, mediaUrl, isDemo } from './store.mjs?v=atelier4';
+import { closeDraftPreview, openDraftPreview } from './draft-preview.mjs?v=atelier4';
+import { mountAdminOverview } from './admin-overview.mjs?v=atelier4';
+import { selectFeaturedProjects } from './showcase.mjs?v=atelier4';
 import { telegramProfile } from './contact.mjs';
 
 const byId = id => document.getElementById(id);
@@ -7,7 +10,9 @@ const editor = byId('editor');
 const loginPanel = byId('login-panel');
 const workspace = byId('workspace');
 const save = byId('save');
+const previewDraft = byId('preview-draft');
 const sections = {
+  overview: ['Обзор', ''],
   profile: ['Главная', 'Имя, заголовок и фотография на первом экране.'],
   navigation: ['Меню и кнопки', 'Подписи в основном меню, на первом экране, в контактах и подвале сайта.'],
   practice: ['О практике', 'Представление автора и направления проектирования.'],
@@ -34,7 +39,7 @@ const labels = {
   interiorTitle: 'Название направления интерьеров', interiorText: 'Описание направления интерьеров',
   interiorUrl: 'Ссылка на проект интерьера', landscapeTitle: 'Название ландшафтного направления',
   landscapeText: 'Описание ландшафтного направления', landscapeUrl: 'Ссылка на ландшафтный проект',
-  projectsTitle: 'Заголовок портфолио', projectsIntro: 'Вступление',
+  projectsTitle: 'Заголовок портфолио', projectsIntro: 'Вступление', featuredTitle: 'Заголовок избранных проектов',
   calculatorTitle: 'Заголовок калькулятора', calculatorIntro: 'Описание калькулятора', calculatorPeriod: 'Период действия цен',
   mediaTitle: 'Заголовок галереи', mediaIntro: 'Описание галереи', reviewsTitle: 'Заголовок отзывов',
   contactTitle: 'Заголовок раздела', contactIntro: 'Приглашение к общению', telegram: 'Ссылка на Telegram',
@@ -59,6 +64,7 @@ const selectOptions = {
 const practiceKey = key => /^(about|landscape|architecture|interior)/u.test(key);
 const copySection = key => {
   if (Object.hasOwn(navDefaults,key)) return 'navigation';
+  if (key === 'featuredTitle') return 'projects';
   for (const [prefix, tab] of [['projects','projects'], ['calculator','rates'], ['media','media'], ['reviews','reviews'], ['contact','contact']]) {
     if (key.startsWith(prefix)) return tab;
   }
@@ -66,9 +72,10 @@ const copySection = key => {
 };
 const numeric = new Set(['rate', 'minimum']);
 const objectIds = new WeakMap();
+const foldedDetails = new WeakSet();
 let sequence = 0;
-let draft, revision, dirty = false, busy = false, conflict = false;
-let current = Object.hasOwn(sections, location.hash.slice(1)) ? location.hash.slice(1) : 'profile';
+let draft, revision, dirty = false, busy = '', conflict = false;
+let current = Object.hasOwn(sections, location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
 let statusTimer;
 let schemaPromise;
 
@@ -96,14 +103,28 @@ function status(text, tone = 'success') {
   if (tone === 'success') statusTimer = setTimeout(() => { output.textContent = ''; }, 6500);
 }
 function controls() {
-  const showingLogin = !loginPanel.hidden;
-  save.disabled = busy || !dirty || conflict;
-  editor.inert = busy;
-  nav.inert = busy;
-  byId('logout').disabled = busy;
-  byId('login-form').querySelector('button').disabled = busy && showingLogin;
-  byId('unsaved').hidden = !dirty;
-  editor.setAttribute('aria-busy', String(busy));
+  const pending = Boolean(busy);
+  save.disabled = pending || !dirty || conflict;
+  previewDraft.disabled = pending || !draft;
+  editor.inert = pending;
+  nav.inert = pending;
+  byId('logout').disabled = pending;
+  byId('login-form').querySelector('button').disabled = pending && !loginPanel.hidden;
+  editor.setAttribute('aria-busy', String(pending));
+  const state = busy || (conflict ? 'conflict' : dirty ? 'dirty' : 'saved');
+  const unsaved = byId('unsaved');
+  const savedIndicator = byId('saved-indicator');
+  savedIndicator.closest('.save-state').dataset.state = state;
+  unsaved.hidden = state !== 'dirty' && state !== 'conflict';
+  savedIndicator.hidden = !unsaved.hidden;
+  const output = unsaved.hidden ? savedIndicator : unsaved;
+  const text = {saving:'Сохраняем…', uploading:'Загружаем…', previewing:'Открываем черновик…', loading:'Загрузка…',
+    saved:'Сохранено', dirty:'Есть изменения', conflict:'Конфликт версий'}[state];
+  if (output.textContent !== text) output.textContent = text;
+}
+function setBusy(next = '') {
+  busy = next;
+  controls();
 }
 function markChanged() {
   dirty = true;
@@ -113,12 +134,19 @@ function activate(tab, focus = false) {
   current = tab;
   history.replaceState(null, '', '#' + tab);
   for (const item of nav.children) {
-    if (item.dataset.section === tab) item.setAttribute('aria-current', 'page');
-    else item.removeAttribute('aria-current');
+    if (item.dataset.section === tab) {
+      item.setAttribute('aria-current', 'page');
+      if (nav.scrollWidth > nav.clientWidth) {
+        const viewport = nav.getBoundingClientRect();
+        const selected = item.getBoundingClientRect();
+        if (selected.left < viewport.left) nav.scrollLeft += selected.left - viewport.left - 12;
+        else if (selected.right > viewport.right) nav.scrollLeft += selected.right - viewport.right + 12;
+      }
+    } else item.removeAttribute('aria-current');
   }
   byId('page-title').textContent = sections[tab][0];
   render();
-  if (focus) byId('page-title').focus({preventScroll: true});
+  if (focus) byId('page-title').focus();
 }
 function enterWorkspace() {
   loginPanel.hidden = true;
@@ -148,7 +176,7 @@ async function loadResult(result) {
   const shape = await readShape();
   const content = structuredClone(result.content);
   const defaults = {
-    profile:{brandLogo:'assets/favicon.svg'}, copy:{...navDefaults, calculatorTariffStatus:'archive', calculatorDefaultArea:'10'},
+    profile:{brandLogo:'assets/favicon.svg'}, copy:{...navDefaults, calculatorTariffStatus:'archive', calculatorDefaultArea:'10', featuredTitle:'Избранные проекты'},
     contact:{}, legal:{},
   };
   for (const [group, values] of Object.entries(defaults)) {
@@ -237,6 +265,19 @@ function field(object, key, name = labels[key] || key, onChange = null) {
   return label;
 }
 function fieldGrid() { return node('div', 'field-grid'); }
+function detailsGroup(item, name, ...fields) {
+  const details = node('details', 'field--wide editor-details');
+  details.open = !foldedDetails.has(item);
+  const grid = fieldGrid();
+  grid.append(...fields);
+  details.append(node('summary','',name),grid);
+  details.addEventListener('toggle', () => {
+    if (!details.isConnected) return;
+    if (details.open) foldedDetails.delete(item);
+    else foldedDetails.add(item);
+  });
+  return details;
+}
 
 function priceType(item) {
   const label = node('label','field');
@@ -254,7 +295,7 @@ function priceType(item) {
   return label;
 }
 
-function uploadField(object, key, kind, name = labels[key]) {
+function uploadField(object, key, kind, name = labels[key], fallback = '') {
   const box = node('div', 'media-field field--wide');
   const preview = node('div', 'media-preview');
   const label = node('label', 'field');
@@ -265,23 +306,29 @@ function uploadField(object, key, kind, name = labels[key]) {
   input.accept = kind === 'video' ? 'video/mp4,video/webm' : 'image/jpeg,image/png,image/webp';
   const refresh = async () => {
     preview.replaceChildren();
-    const raw = object[key];
+    const raw = object[key] || fallback;
     if (!raw) return;
     try {
       const url = await mediaUrl(raw);
-      if (!url || raw !== object[key]) return;
+      if (!url || raw !== (object[key] || fallback)) return;
       const candidate = new URL(url, location.href);
       if (!['https:','blob:'].includes(candidate.protocol) && candidate.origin !== location.origin) return;
       const picture = node(kind === 'video' ? 'video' : 'img');
-      if (kind === 'video') { picture.controls = true; picture.preload = 'metadata'; }
+      if (kind === 'video') {
+        picture.controls = true;
+        picture.preload = 'metadata';
+        if (object.poster) picture.poster = await mediaUrl(object.poster) || '';
+      }
       else { picture.alt = 'Предпросмотр изображения'; picture.loading = 'lazy'; }
+      picture.addEventListener('error', () => { preview.textContent = 'Предпросмотр файла недоступен.'; }, {once:true});
       picture.src = candidate.href;
       preview.replaceChildren(picture);
     } catch { preview.textContent = 'Предпросмотр файла недоступен.'; }
   };
   void refresh();
   label.append(node('span', 'field-label', name), input);
-  const hint = node('small', 'field-hint', kind === 'video' ? 'Видео MP4 или WebM, до 64 МиБ.' : 'Изображение JPG, PNG или WebP, до 12 МиБ.');
+  const fallbackMessage = fallback && !object[key] ? 'Для обложки выбран первый кадр. ' : '';
+  const hint = node('small', 'field-hint', fallbackMessage + (kind === 'video' ? 'Видео MP4 или WebM, до 64 МиБ.' : 'Изображение JPG, PNG или WebP, до 12 МиБ.'));
   box.append(preview, label, hint);
   if (object[key]) box.append(button('Убрать файл', 'btn-small remove-button', () => {
     object[key] = ''; markChanged(); render();
@@ -295,8 +342,7 @@ function uploadField(object, key, kind, name = labels[key]) {
       status(kind === 'video' ? 'Выберите видеофайл.' : 'Выберите файл изображения.', 'error');
       return;
     }
-    busy = true;
-    controls();
+    setBusy('uploading');
     status('Загружаем файл…', 'wait');
     try {
       const src = await uploadMedia(file);
@@ -307,7 +353,7 @@ function uploadField(object, key, kind, name = labels[key]) {
     } catch (error) {
       input.value = '';
       errorStatus(error);
-    } finally { busy = false; controls(); }
+    } finally { setBusy(); }
   });
   return box;
 }
@@ -335,12 +381,49 @@ function listName(key, item, i) {
 function firstControl(key, item) {
   return idFor(item, ({projects:'title',frames:'src',rates:'name',media:'kind',reviews:'name'})[key]);
 }
-function buildRow(key, item, titleChanged) {
+function setFeaturedState(input, hint, selected, count) {
+  input.checked = selected;
+  input.disabled = !selected && count >= 3;
+  hint.hidden = !input.disabled;
+  if (input.disabled) input.setAttribute('aria-describedby',hint.id);
+  else input.removeAttribute('aria-describedby');
+}
+function refreshFeaturedFields() {
+  const selected = selectFeaturedProjects(draft.projects);
+  for (const project of draft.projects) {
+    const input = byId(idFor(project,'featured'));
+    if (input) setFeaturedState(input,byId(input.id + '-hint'),selected.includes(project),selected.length);
+  }
+}
+function featuredField(project, featured) {
+  const field = node('div','field');
+  const label = node('label','featured-field');
+  const input = node('input');
+  input.type = 'checkbox';
+  input.id = idFor(project,'featured');
+  label.htmlFor = input.id;
+  label.append(input, node('span','field-label','На главной'));
+  const hint = node('small','field-hint','Выбрано три проекта. Чтобы добавить этот, снимите отметку у одного из выбранных.');
+  hint.id = input.id + '-hint';
+  setFeaturedState(input,hint,featured.includes(project),featured.length);
+  field.append(label,hint);
+  input.addEventListener('change', () => {
+    const currentSelection = selectFeaturedProjects(draft.projects);
+    for (const other of draft.projects) other.featured = currentSelection.includes(other);
+    project.featured = input.checked;
+    markChanged();
+    refreshFeaturedFields();
+  });
+  return field;
+}
+function buildRow(key, item, titleChanged, featured) {
   const grid = fieldGrid();
   switch (key) {
     case 'projects':
-      grid.append(field(item, 'title', 'Название проекта', titleChanged), field(item, 'category'), field(item, 'location'),
-        field(item, 'description'), field(item, 'source'), uploadField(item,'cover','photo'), field(item,'coverAlt'));
+      grid.append(field(item, 'title', 'Название проекта', titleChanged), field(item, 'category', labels.category, refreshFeaturedFields),
+        field(item, 'location'), featuredField(item,featured),
+        field(item, 'description'), uploadField(item,'cover','photo',labels.cover,item.frames?.find(frame => frame.src)?.src),
+        detailsGroup(item,'Источник и описание обложки', field(item,'source'),field(item,'coverAlt')));
       break;
     case 'frames':
       grid.append(uploadField(item, 'src', 'photo', 'Изображение кадра'), field(item,'kind'), field(item, 'caption', labels.caption, titleChanged), field(item, 'alt'));
@@ -378,25 +461,31 @@ function buildRow(key, item, titleChanged) {
       label.append(node('span','field-label','Тип материала'),select);
       grid.append(label, field(item, 'title', 'Название материала', titleChanged), field(item, 'description'),
         uploadField(item, 'src', item.kind, item.kind === 'video' ? 'Видеофайл' : 'Фотография'));
-      if (item.kind === 'video') grid.append(uploadField(item, 'poster', 'photo', 'Обложка видео'));
+      if (item.kind === 'video') grid.append(detailsGroup(item,'Обложка видео',uploadField(item,'poster','photo','Обложка видео')));
       break;
     }
   }
   return grid;
 }
+function addItem(key, items, tab = current) {
+  const item = lists[key].create();
+  if (key === 'projects' && items.some(project => typeof project.featured === 'boolean')) item.featured = false;
+  items.push(item);
+  markChanged();
+  if (current === tab) render();
+  else activate(tab);
+  document.getElementById(firstControl(key, item))?.focus();
+}
 function listView(key, items) {
   const config = lists[key];
   const group = node('section', 'collection');
   const top = node('div', 'card-head');
-  const add = button(config.add, 'btn-small add-button', () => {
-    const item = config.create();
-    items.push(item); markChanged(); render();
-    document.getElementById(firstControl(key, item))?.focus();
-  });
+  const add = button(config.add, 'btn-small add-button', () => addItem(key,items));
   add.id = idFor(items,'add');
   top.append(node('h2','card-title',config.heading), add);
   group.append(top);
   const list = node('div','collection-list');
+  const featured = key === 'projects' ? selectFeaturedProjects(items) : [];
   if (!items.length) list.append(node('p','empty-note',config.empty));
   items.forEach((item, index) => {
     const card = node('article','editor-card');
@@ -422,7 +511,7 @@ function listView(key, items) {
     }
     actions.append(remove);
     header.append(name, actions);
-    card.append(header, buildRow(key, item, () => { name.textContent = listName(key,item,index); }));
+    card.append(header, buildRow(key, item, () => { name.textContent = listName(key,item,index); }, featured));
     if (key === 'projects') card.append(listView('frames', item.frames ??= []));
     list.append(card);
   });
@@ -431,7 +520,19 @@ function listView(key, items) {
 }
 function render() {
   const content = node('section','editor-section');
-  content.append(node('p','editor-intro',sections[current][1]));
+  if (current === 'overview') {
+    mountAdminOverview(content,draft,{
+      navigate: section => activate(section,true),
+      create: section => addItem(section,draft[section],section),
+      editProject: index => {
+        const project = draft.projects[index];
+        if (!project) return;
+        activate('projects');
+        document.getElementById(firstControl('projects',project))?.focus();
+      },
+      mediaUrl,
+    });
+  } else content.append(node('p','editor-intro',sections[current][1]));
   if (current === 'profile' || current === 'practice') renderObject(content, draft.profile, key => practiceKey(key) === (current === 'practice'));
   renderObject(content, draft.copy, key => copySection(key) === current);
   if (current === 'contact' || current === 'legal') renderObject(content, draft[current]);
@@ -449,10 +550,10 @@ function conflictTools(area) {
   });
   const reload = button('Открыть свежую версию','btn-small',async () => {
     if (!confirm('Заменить текущий черновик опубликованной версией?')) return;
-    busy = true; controls();
+    setBusy('loading');
     try { await loadResult(await openEditor()); enterWorkspace(); status('Открыта последняя сохранённая версия.'); }
     catch (error) { errorStatus(error); }
-    finally { busy = false; controls(); }
+    finally { setBusy(); }
   });
   actions.append(node('p','field-hint','Кто-то уже обновил сайт. Сохраните копию своих изменений перед открытием свежей версии.'), download, reload);
   area.prepend(actions);
@@ -477,6 +578,8 @@ function validateDraft() {
     if (!message) return true;
     activate(section);
     const input = document.getElementById(idFor(object,key));
+    const details = input?.closest('details');
+    if (details) details.open = true;
     input?.setCustomValidity(message); input?.focus(); input?.reportValidity();
     status(message,'error');
     return false;
@@ -499,25 +602,36 @@ function validateDraft() {
 for (const [key,[title]] of Object.entries(sections)) {
   const item = button(title,'admin-nav-item',() => activate(key,true));
   item.dataset.section = key;
+  item.title = title;
   nav.append(item);
 }
+previewDraft.addEventListener('click', async () => {
+  if (busy || !draft) return;
+  setBusy('previewing');
+  try {
+    await openDraftPreview(draft);
+    status('Черновик открыт в отдельной вкладке.');
+  } catch (error) {
+    status(error?.message || 'Не удалось открыть предпросмотр.', 'error');
+  } finally { setBusy(); }
+});
 save.addEventListener('click', async () => {
   if (busy || !dirty || conflict || !validateDraft()) return;
-  busy = true; controls();
+  setBusy('saving');
   status('Сохраняем изменения…','wait');
   try {
     await loadResult(await saveContent(draft, revision));
     render();
     status(isDemo ? 'Изменения сохранены в этом браузере. Откройте сайт для просмотра.' : 'Изменения опубликованы.');
   } catch (error) { errorStatus(error); }
-  finally { busy = false; controls(); }
+  finally { setBusy(); }
 });
 byId('login-form').addEventListener('submit',async event => {
   event.preventDefault();
   if (busy) return;
   const password = byId('password');
   byId('login-error').textContent = '';
-  busy = true; controls();
+  setBusy('loading');
   try {
     await login(password.value);
     password.value = '';
@@ -525,11 +639,12 @@ byId('login-form').addEventListener('submit',async event => {
     enterWorkspace();
     if (dirty) status('Вход выполнен. Можно снова сохранить изменения.');
   } catch (error) { showLogin(error?.message || 'Не удалось войти.'); }
-  finally { busy = false; controls(); }
+  finally { setBusy(); }
 });
 byId('logout').addEventListener('click',async () => {
   if (busy || dirty && !confirm('Выйти из редактора и отказаться от несохранённых изменений?')) return;
-  busy = true; controls();
+  setBusy('loading');
+  closeDraftPreview();
   try {
     await logout();
     draft = undefined; dirty = false; conflict = false;
@@ -537,17 +652,17 @@ byId('logout').addEventListener('click',async () => {
     status('');
     showLogin();
   } catch (error) { errorStatus(error); }
-  finally { busy = false; controls(); }
+  finally { setBusy(); }
 });
 window.addEventListener('beforeunload',event => {
   if (!dirty && !busy) return;
   event.preventDefault(); event.returnValue = '';
 });
 if (isDemo) loginPanel.hidden = true;
-busy = true; controls();
+setBusy('loading');
 try {
   await loadResult(await openEditor());
   enterWorkspace();
 } catch (error) {
   showLogin(error?.status === 401 ? '' : error?.message || 'Не удалось открыть редактор.');
-} finally { busy = false; controls(); }
+} finally { setBusy(); }

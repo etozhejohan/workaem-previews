@@ -1,4 +1,5 @@
 import { telegramProfile } from './contact.mjs';
+import { printEstimate } from './calculator-print.mjs';
 
 const currency = new Intl.NumberFormat('ru-RU', {
   style: 'currency', currency: 'RUB', minimumFractionDigits: 0, maximumFractionDigits: 2,
@@ -134,12 +135,15 @@ function makeAreaDiagram() {
   const grid = node('div', 'mc-grid');
   grid.setAttribute('aria-hidden', 'true');
   const square = node('span', 'mc-square');
-  grid.append(square);
+  const dimensionLine = node('span', 'mc-measure-line');
+  const sizeLabel = node('span', 'mc-measure-value');
+  dimensionLine.append(sizeLabel);
+  grid.append(node('span', 'mc-projection-x'), node('span', 'mc-projection-y'), square, dimensionLine);
   const caption = node('figcaption', 'mc-diagram-caption');
   const area = node('strong', 'mc-diagram-area');
   const dimension = node('span');
   const scale = node('span', 'mc-diagram-scale');
-  caption.append(area, dimension, scale);
+  caption.append(node('span', 'mc-diagram-label', 'Условный квадрат'), area, dimension, scale);
   figure.append(grid, caption);
   function update(squareMetres) {
     figure.hidden = !(squareMetres > 0);
@@ -148,9 +152,10 @@ function makeAreaDiagram() {
     const side = Math.sqrt(squareMetres);
     const order = 10 ** Math.floor(Math.log10(side / 5));
     const cell = [1, 2, 5, 10].map(n => n * order).find(size => size * 5 >= side) ?? 10 * order;
-    square.style.setProperty('--extent', String(Math.min(1, side / (5 * cell))));
+    grid.style.setProperty('--extent', `${Math.min(100, side / (5 * cell) * 100)}%`);
     area.textContent = `${decimal.format(squareMetres)} м²`;
-    dimension.textContent = `Сторона квадрата такой площади ≈ ${decimal.format(side)} м`;
+    sizeLabel.textContent = `${decimal.format(side)} м`;
+    dimension.textContent = `При такой площади сторона квадрата ≈ ${decimal.format(side)} м. Контур объекта может отличаться.`;
     scale.textContent = `Сторона клетки · ${decimal.format(cell)} м`;
   }
   return { element: figure, update };
@@ -167,7 +172,9 @@ function animateUpdate(element) {
 
 export function mountCalculator(root, data = {}) {
   if (!root) return;
-  const previous = mounted.get(root)?.();
+  const oldMount = mounted.get(root);
+  const previous = oldMount?.snapshot();
+  oldMount?.listeners.abort();
   const id = root.id || 'garden-calculator';
   const rates = getRates(data.rates);
   const copy = data.copy || {};
@@ -185,6 +192,12 @@ export function mountCalculator(root, data = {}) {
 
   const layout = node('div', 'mc-layout');
   const controls = node('div', 'mc-controls');
+  const projectReference = node('div', 'mc-project-reference');
+  const referenceTitle = node('span');
+  const clearReference = node('button', 'mc-reference-clear', 'Убрать');
+  clearReference.type = 'button';
+  clearReference.setAttribute('aria-label', 'Убрать проект-ориентир');
+  projectReference.append(referenceTitle, clearReference);
   const modes = node('div', 'mc-modes');
   modes.setAttribute('role', 'group');
   modes.setAttribute('aria-label', 'Тип запроса');
@@ -249,7 +262,7 @@ export function mountCalculator(root, data = {}) {
   task.placeholder = 'Опишите задачу, желаемый результат и сроки';
   taskLabel.append(task);
   other.append(categorySet, floorLabel, taskLabel);
-  controls.append(modes, garden, other);
+  controls.append(projectReference, modes, garden, other);
 
   const result = node('div', 'mc-result');
   result.tabIndex = -1;
@@ -270,6 +283,9 @@ export function mountCalculator(root, data = {}) {
   const actions = node('div', 'mc-actions');
   const copyButton = node('button', 'mc-copy', 'Скопировать запрос');
   copyButton.type = 'button';
+  const printButton = node('button', 'mc-print', 'Распечатать расчёт');
+  printButton.type = 'button';
+  printButton.title = 'Открыть печать или сохранить расчёт в PDF средствами браузера';
   const link = node('a', 'mc-telegram', 'Открыть Telegram');
   const address = telegramProfile(data.contact?.telegram);
   if (address) {
@@ -277,7 +293,7 @@ export function mountCalculator(root, data = {}) {
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
   }
-  actions.append(copyButton);
+  actions.append(copyButton, printButton);
   if (address) actions.append(link);
   const feedback = node('p', 'mc-feedback');
   feedback.setAttribute('role', 'status');
@@ -300,16 +316,18 @@ export function mountCalculator(root, data = {}) {
   let gardenMode = Boolean(rates.length) && (previous?.gardenMode ?? true);
   let selected = Math.max(0, rates.findIndex(rate => previous?.rateId && rate.id ? rate.id === previous.rateId : rate.name === previous?.rateName));
   let category = previous?.category ?? 0;
+  let projectTitle = previous?.projectTitle ?? '';
   let customArea = previous?.customArea;
-  for (const [element, key] of [[areaInput, 'area'], [range, 'range'], [floor, 'floor'], [task, 'task'], [gardenButton, 'garden'], [otherButton, 'other'], [copyButton, 'copy'], [toCompare, 'compare'], [toEstimate, 'estimate']]) {
+  for (const [element, key] of [[areaInput, 'area'], [range, 'range'], [floor, 'floor'], [task, 'task'], [gardenButton, 'garden'], [otherButton, 'other'], [copyButton, 'copy'], [printButton, 'print'], [toCompare, 'compare'], [toEstimate, 'estimate']]) {
     element.dataset.mcControl = key;
   }
   categoryButtons.forEach((element, index) => { element.dataset.mcControl = `category-${index}`; });
-  mounted.set(root, () => ({
+  const listeners = new AbortController();
+  mounted.set(root, { listeners, snapshot: () => ({
     customArea, floor: floor.value, task: task.value, rateId: rates[selected]?.id, rateName: rates[selected]?.name,
-    category, gardenMode, focus: panel.contains(document.activeElement) ? document.activeElement.dataset.mcControl : null,
+    category, gardenMode, projectTitle, focus: panel.contains(document.activeElement) ? document.activeElement.dataset.mcControl : null,
     caret: document.activeElement === task ? [task.selectionStart, task.selectionEnd] : null,
-  }));
+  }) });
   let draft = '';
   let revision = 0;
   let activeMode = gardenMode;
@@ -318,6 +336,9 @@ export function mountCalculator(root, data = {}) {
     const oldDetail = packageDetail.textContent;
     revision++;
     feedback.textContent = '';
+    const reference = projectTitle ? `Ориентир — ${projectTitle}` : '';
+    projectReference.hidden = !reference;
+    referenceTitle.textContent = reference;
     manual.hidden = true;
     garden.hidden = !gardenMode;
     other.hidden = gardenMode;
@@ -340,9 +361,9 @@ export function mountCalculator(root, data = {}) {
       equation.textContent = valid ? [direction, footage].filter(Boolean).join(' · ') : 'Введите площадь от 0,01 до 10 000 000 м² или оставьте поле пустым.';
       note.textContent = 'Добавьте детали, скопируйте запрос и отправьте его удобным способом.';
       const description = task.value.trim();
-      draft = valid && (description || footage) ? [
+      draft = valid && (description || footage || reference) ? [
         [recipient, 'Добрый день! Хочу обсудить проект.'].filter(Boolean).join('\n'), `Направление: ${direction}.`,
-        footage && `Площадь: ${footage}.`, description, 'Подскажите, пожалуйста, какой состав работ подойдёт и как рассчитать стоимость?',
+        reference, footage && `Площадь: ${footage}.`, description, 'Подскажите, пожалуйста, какой состав работ подойдёт и как рассчитать стоимость?',
       ].filter(Boolean).join('\n') : '';
     } else {
       const item = rates[selected];
@@ -365,7 +386,7 @@ export function mountCalculator(root, data = {}) {
         const quote = estimate(item, area);
         amount.textContent = quote.displayTotal;
         equation.textContent = quote.minimumApplies ? `${quote.calculation}. Действует минимум ${currency.format(item.minimum)}.` : quote.calculation;
-        draft = [recipient, `Добрый день! Хочу обсудить проект сада площадью ${decimal.format(area)} сот. Интересует пакет ${item.name}.`, `${tariffLabel}. В калькуляторе получилось ${quote.displayTotal}.`, 'Подскажите, пожалуйста, какой состав работ и стоимость актуальны для моего участка?'].filter(Boolean).join('\n');
+        draft = [recipient, `Добрый день! Хочу обсудить проект сада площадью ${decimal.format(area)} сот. Интересует пакет ${item.name}.`, reference, `${tariffLabel}. В калькуляторе получилось ${quote.displayTotal}.`, 'Подскажите, пожалуйста, какой состав работ и стоимость актуальны для моего участка?'].filter(Boolean).join('\n');
         if (area > Number(range.max)) range.max = String(Math.ceil(area));
         range.value = String(area);
         lastMark.textContent = `${decimal.format(Number(range.max))} сот.`;
@@ -376,6 +397,8 @@ export function mountCalculator(root, data = {}) {
       }
     }
     copyButton.disabled = !draft;
+    printButton.hidden = !gardenMode;
+    printButton.disabled = !gardenMode || !areaInput.validity.valid;
     if (!gardenMode && !draft) note.textContent = address ? 'Укажите площадь или опишите задачу, чтобы скопировать запрос. Можно также сразу написать в Telegram.' : 'Укажите площадь или опишите задачу, чтобы подготовить текст запроса.';
     if (revision > 1) {
       if (activeMode !== gardenMode) animateUpdate(gardenMode ? garden : other);
@@ -392,6 +415,36 @@ export function mountCalculator(root, data = {}) {
   areaInput.addEventListener('input', () => { customArea = areaInput.value; display(); });
   task.addEventListener('input', display);
   floor.addEventListener('input', display);
+  document.addEventListener('studio:estimate', event => {
+    const detail = event.detail;
+    if (typeof detail?.projectTitle !== 'string' || !detail.projectTitle.trim()) return;
+    projectTitle = detail.projectTitle.trim();
+    gardenMode = detail.category === 'landscape' && Boolean(rates.length);
+    if (!gardenMode) category = detail.category === 'architecture' ? 0 : detail.category === 'interior' ? 1 : 2;
+    display();
+  }, { signal: listeners.signal });
+  clearReference.addEventListener('click', () => {
+    projectTitle = '';
+    display();
+    (gardenMode ? areaInput : task).focus({ preventScroll: true });
+  });
+  printButton.addEventListener('click', () => {
+    if (!gardenMode || !areaInput.validity.valid) return;
+    const item = rates[selected];
+    const area = areaInput.valueAsNumber;
+    const quote = estimate(item, area);
+    const minimum = item.minimum ? `${currency.format(item.minimum)}${quote.minimumApplies ? ' · применяется к этому расчёту' : ''}` : 'В тарифе не указан минимум.';
+    try {
+      printEstimate({
+        owner: ownerName, status: tariffLabel, name: item.name,
+        area: `${decimal.format(area)} сот. (${decimal.format(area * 100)} м²)`,
+        calculation: quote.calculation, minimum, total: quote.displayTotal,
+        description: item.description, source: item.source, note: note.textContent, projectTitle,
+      });
+    } catch {
+      feedback.textContent = 'Браузер не открыл окно печати. Можно скопировать расчёт кнопкой рядом.';
+    }
+  });
   copyButton.addEventListener('click', async () => {
     if (!draft) return;
     const copiedRevision = revision;

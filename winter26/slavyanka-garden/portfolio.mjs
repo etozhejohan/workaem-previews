@@ -100,9 +100,13 @@ function sourceLink(project, className, label) {
   return link;
 }
 
+function isEditorialCover(url) {
+  return editorialCovers.some(name => new URL('assets/' + name, document.baseURI).href === url.split(/[?#]/)[0]);
+}
+
 function coverCard(project) {
   const card = el('div', 'pr-external-card');
-  const editorial = editorialCovers.some(name => new URL('assets/' + name, document.baseURI).href === project.cover.split(/[?#]/)[0]);
+  const editorial = isEditorialCover(project.cover);
   const fallbackCaption = project.source ? 'Материалы в публикации автора' : 'Изображения проекта появятся здесь.';
   const caption = el('p', 'pr-external-caption', project.cover ? (editorial ? 'Редакционная иллюстрация' : 'Обложка проекта') : fallbackCaption);
   const note = el('div', 'pr-external-note');
@@ -255,7 +259,8 @@ export function mountPortfolio(root, data = {}) {
   let frameIndex = 0;
   let viewIndex = -1;
   let planIndex = -1;
-  let comparing = false;
+  let compareMode = 'single';
+  let curtainPosition = 50;
   let modalIndex = 0;
   let opener = null;
   const categories = [...categoryNames.keys()].filter(key => projects.some(project => project.category === key));
@@ -269,17 +274,26 @@ export function mountPortfolio(root, data = {}) {
   projectChooser.setAttribute('role', 'group');
   projectChooser.setAttribute('aria-label', 'Выбор проекта');
   const layout = el('div', 'pr-layout');
+  layout.id = 'project-detail';
+  layout.tabIndex = -1;
+  layout.setAttribute('role', 'region');
+  layout.setAttribute('aria-labelledby', 'project-detail-title');
   const figure = el('figure', 'pr-figure');
   const frameArea = el('div', 'pr-frame');
   const legend = el('div', 'pr-caption');
   legend.setAttribute('aria-live', 'polite');
-  const compare = button('pr-compare', 'План рядом', () => {
-    comparing = !comparing;
+  function toggleMode(mode) {
+    compareMode = compareMode === mode ? 'single' : mode;
     chooseFrame(frameIndex);
-  });
-  compare.setAttribute('aria-pressed', 'false');
+  }
+  const compare = button('pr-compare', 'План рядом', () => toggleMode('paired'));
+  const curtain = button('pr-curtain-toggle', 'Шторка', () => toggleMode('curtain'));
+  const modes = el('div', 'pr-tools-modes');
+  modes.setAttribute('role', 'group');
+  modes.setAttribute('aria-label', 'Сравнить вид и план');
+  modes.append(compare, curtain);
   const figureTools = el('figcaption', 'pr-figure-tools');
-  figureTools.append(legend, compare);
+  figureTools.append(legend, modes);
   figure.append(frameArea, figureTools);
   const details = el('div', 'pr-details');
   const projectInfo = el('div', 'pr-info');
@@ -373,6 +387,59 @@ export function mountPortfolio(root, data = {}) {
     return open;
   }
 
+  function curtainStage(project) {
+    const stage = el('div', 'pr-curtain-stage');
+    const rule = el('span', 'pr-curtain-rule');
+    rule.setAttribute('aria-hidden', 'true');
+    const slider = el('input', 'pr-curtain-range');
+    slider.type = 'range';
+    slider.min = '0';
+    slider.max = '100';
+    slider.step = '1';
+    slider.value = String(curtainPosition);
+    slider.setAttribute('aria-label', 'Положение шторки между планом и видом');
+    function update() {
+      curtainPosition = slider.valueAsNumber;
+      stage.style.setProperty('--pr-split', curtainPosition + '%');
+      slider.setAttribute('aria-valuetext', 'План ' + curtainPosition + ' %, вид ' + (100 - curtainPosition) + ' %');
+    }
+    slider.addEventListener('input', update);
+    function slideAt(event) {
+      const bounds = stage.getBoundingClientRect();
+      if (!bounds.width) return;
+      slider.value = String(Math.round((event.clientX - bounds.left) * 100 / bounds.width));
+      slider.dispatchEvent(new Event('input', {bubbles:true}));
+    }
+    slider.addEventListener('pointerdown', event => {
+      if (!event.isPrimary || event.button !== 0) return;
+      event.preventDefault();
+      slider.focus({preventScroll:true});
+      slider.setPointerCapture(event.pointerId);
+      slideAt(event);
+    });
+    slider.addEventListener('pointermove', event => {
+      if (slider.hasPointerCapture(event.pointerId)) slideAt(event);
+    });
+    const zooms = [];
+    for (const [kind, index] of [['view', viewIndex], ['plan', planIndex]]) {
+      const frame = project.frames[index];
+      const layer = el('div', 'pr-curtain-' + kind);
+      const zoom = button('pr-curtain-zoom', kind === 'plan' ? 'План крупно' : 'Вид крупно', event => openViewer(event, index));
+      zoom.dataset.kind = kind;
+      const img = picture(frame, failed => {
+        failed.replaceWith(el('span', 'pr-error', 'Изображение недоступно'));
+        zoom.disabled = true;
+      });
+      img.draggable = false;
+      layer.append(img);
+      stage.append(layer);
+      zooms.push(zoom);
+    }
+    stage.append(rule, slider, ...zooms);
+    update();
+    return stage;
+  }
+
   function chooseFrame(index, direction = index < frameIndex ? 'previous' : 'next') {
     frameIndex = index;
     const project = projects[projectIndex];
@@ -387,12 +454,20 @@ export function mountPortfolio(root, data = {}) {
     }
     if (drawing(frame)) planIndex = index;
     else viewIndex = index;
-    frameArea.classList.toggle('pr-paired', comparing);
-    compare.setAttribute('aria-pressed', String(comparing));
-    const selected = comparing ? [viewIndex, planIndex] : [index];
-    frameArea.replaceChildren(...selected.map(i => imageButton(project.frames[i], i, comparing)));
+    const paired = compareMode === 'paired';
+    const curtained = compareMode === 'curtain';
+    frameArea.classList.toggle('pr-paired', paired);
+    frameArea.classList.toggle('pr-curtained', curtained);
+    compare.setAttribute('aria-pressed', String(paired));
+    curtain.setAttribute('aria-pressed', String(curtained));
+    if (curtained) frameArea.replaceChildren(curtainStage(project));
+    else {
+      const selected = paired ? [viewIndex, planIndex] : [index];
+      frameArea.replaceChildren(...selected.map(i => imageButton(project.frames[i], i, paired)));
+    }
+    const caption = curtained ? 'План слева, вид справа' : paired ? 'Вид и план' : frame.caption || project.title;
     legend.replaceChildren(el('span', 'pr-count', (index + 1) + ' / ' + project.frames.length),
-      el('span', 'pr-caption-text', comparing ? 'Вид и план' : frame.caption || project.title));
+      el('span', 'pr-caption-text', caption));
   }
 
   function chooseProject(index, restore) {
@@ -401,22 +476,35 @@ export function mountPortfolio(root, data = {}) {
     const project = projects[index];
     viewIndex = project.frames.findIndex(frame => !drawing(frame));
     planIndex = project.frames.findIndex(drawing);
-    compare.hidden = viewIndex < 0 || planIndex < 0;
+    modes.hidden = viewIndex < 0 || planIndex < 0;
     if (restore) {
       const savedView = matchingIndex(project.frames, restore.view, ['src', 'caption']);
       const savedPlan = matchingIndex(project.frames, restore.plan, ['src', 'caption']);
       if (savedView >= 0 && !drawing(project.frames[savedView])) viewIndex = savedView;
       if (savedPlan >= 0 && drawing(project.frames[savedPlan])) planIndex = savedPlan;
     }
-    comparing = Boolean(restore?.comparing && !compare.hidden);
-    frameArea.classList.remove('pr-paired');
+    compareMode = modes.hidden ? 'single' : restore?.compareMode || 'single';
+    curtainPosition = restore?.curtainPosition ?? 50;
+    frameArea.classList.remove('pr-paired', 'pr-curtained');
     compare.setAttribute('aria-pressed', 'false');
+    curtain.setAttribute('aria-pressed', 'false');
     Array.from(projectChooser.children).forEach((item, i) => item.setAttribute('aria-pressed', String(i === index)));
     projectInfo.replaceChildren();
     if (project.location) projectInfo.append(el('p', 'pr-location', project.location));
-    projectInfo.append(el('h3', 'pr-title', project.title));
+    const title = el('h3', 'pr-title', project.title);
+    title.id = 'project-detail-title';
+    projectInfo.append(title);
     if (project.description) projectInfo.append(el('p', 'pr-description', project.description));
-    if (project.source && project.frames.length) projectInfo.append(sourceLink(project, 'pr-source', 'Публикация автора'));
+    const actions = el('div', 'pr-project-actions');
+    if (project.source && project.frames.length) actions.append(sourceLink(project, 'pr-source', 'Публикация автора'));
+    const estimate = el('a', 'pr-estimate-action', project.category === 'landscape' ? 'Рассчитать проект сада' : 'Обсудить похожий проект');
+    estimate.href = '#calculator';
+    estimate.addEventListener('click', event => {
+      if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey || event.button > 0) return;
+      document.dispatchEvent(new CustomEvent('studio:estimate', {detail:{projectTitle:project.title, category:project.category}}));
+    });
+    actions.append(estimate);
+    projectInfo.append(actions);
     thumbs.replaceChildren();
     project.frames.forEach((frame, i) => {
       const thumb = button('pr-thumb', '', () => chooseFrame(i));
@@ -444,8 +532,12 @@ export function mountPortfolio(root, data = {}) {
     visibleProjects = [];
     Array.from(projectChooser.children).forEach((tab, i) => {
       tab.hidden = filter !== 'all' && projects[i].category !== filter;
-      if (!tab.hidden) visibleProjects.push(i);
+      if (!tab.hidden) {
+        visibleProjects.push(i);
+        tab.dataset.position = String(visibleProjects.length);
+      }
     });
+    projectChooser.dataset.count = String(visibleProjects.length);
     for (const option of filters.children) option.setAttribute('aria-pressed', String(option.dataset.category === filter));
   }
 
@@ -459,12 +551,25 @@ export function mountPortfolio(root, data = {}) {
     filters.append(option);
   }
 
+  function revealProject(index) {
+    if (!visibleProjects.includes(index)) setFilter('all');
+    if (dialog.open) {
+      opener = null;
+      dialog.close();
+    }
+    if (index !== projectIndex) chooseProject(index);
+    layout.focus({preventScroll:true});
+    layout.scrollIntoView({block:'start', behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+  }
+
   projects.forEach((project, i) => {
-    const tab = button('pr-project', '', () => chooseProject(i));
+    const tab = button('pr-project', '', () => revealProject(i));
+    tab.setAttribute('aria-controls', layout.id);
     const cover = el('span', 'pr-cover');
     if (project.cover || project.frames.length) {
       const source = project.cover ? {src:project.cover, alt:''} : project.frames[0];
       const img = picture(source, failed => {
+        cover.querySelector('.pr-cover-credit')?.remove();
         if (project.cover && project.frames[0] && project.frames[0].src !== project.cover) {
           const firstFrame = picture(project.frames[0], missing => missing.replaceWith(diagram(project.category)));
           firstFrame.alt = '';
@@ -473,9 +578,13 @@ export function mountPortfolio(root, data = {}) {
       });
       img.alt = '';
       cover.append(img);
+      if (isEditorialCover(project.cover)) cover.append(el('span', 'pr-cover-credit', 'Редакционная иллюстрация'));
     } else cover.append(diagram(project.category));
     const copy = el('span', 'pr-cover-copy');
-    copy.append(el('span', 'pr-cover-title', project.title), el('span', 'pr-cover-type', categoryNames.get(project.category)));
+    const meta = el('span', 'pr-cover-meta');
+    meta.append(el('span', 'pr-cover-type', categoryNames.get(project.category)));
+    if (project.location) meta.append(' · ', el('span', 'pr-cover-location', project.location));
+    copy.append(el('span', 'pr-cover-title', project.title), meta);
     tab.append(cover, copy);
     tab.addEventListener('keydown', event => {
       const offset = keyIndex(event, visibleProjects.indexOf(i), visibleProjects.length);
@@ -497,18 +606,27 @@ export function mountPortfolio(root, data = {}) {
   const project = projects[projectIndex];
   const selectedModal = matchingIndex(project.frames, restore?.modalFrame, ['src', 'caption']);
   if (selectedModal >= 0) {
-    opener = frameArea.querySelector(restore.planOpener && comparing ? '.pr-drawing' : '.pr-open');
+    if (compareMode === 'curtain') opener = frameArea.querySelector(restore.planOpener ? '[data-kind=plan]' : '[data-kind=view]');
+    else opener = frameArea.querySelector(restore.planOpener && compareMode === 'paired' ? '.pr-drawing' : '.pr-open');
     modalIndex = selectedModal;
     showInDialog('next', restore.zoomState);
     dialog.showModal();
   }
+  function selectFromPage(event) {
+    const source = safeUrl(event.detail?.source);
+    const bySource = source ? matchingIndex(projects, {source}, ['source']) : -1;
+    const index = bySource >= 0 ? bySource : event.detail?.index;
+    if (Number.isInteger(index) && projects[index] && root.isConnected) revealProject(index);
+  }
+  document.addEventListener('studio:project', selectFromPage);
   selections.set(root, () => {
     const active = projects[projectIndex];
     magnifier.disconnect();
+    document.removeEventListener('studio:project', selectFromPage);
     return {
       project: active, filter, frame: active.frames[frameIndex], view: active.frames[viewIndex],
-      plan: active.frames[planIndex], comparing, modalFrame: dialog.open ? active.frames[modalIndex] : null,
-      planOpener: opener?.classList.contains('pr-drawing'), zoomState: magnifier.state()
+      plan: active.frames[planIndex], compareMode, curtainPosition, modalFrame: dialog.open ? active.frames[modalIndex] : null,
+      planOpener: opener?.dataset.kind === 'plan' || opener?.classList.contains('pr-drawing'), zoomState: magnifier.state()
     };
   });
 }

@@ -9,20 +9,22 @@
   <meta property="og:type" content="website">
   <meta property="og:title" content="Марина Васецькая · Дома, интерьеры и сады">
   <meta property="og:description" content="Рассмотрите проекты, откройте чертежи и подберите состав работ.">
-  <meta property="og:image" content="https://etozhejohan.github.io/workaem-previews/winter26/slavyanka-garden/assets/share.jpg?v=atelier2">
+  <meta property="og:image" content="https://etozhejohan.github.io/workaem-previews/winter26/slavyanka-garden/assets/share.jpg?v=atelier4">
   <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
   <title>Марина Васецькая · Дома, интерьеры и сады</title>
   <link rel="icon" href="assets/favicon.svg?v=atelier2" type="image/svg+xml">
   <link rel="stylesheet" href="fonts.css">
-  <link rel="stylesheet" href="site.css?v=atelier3">
+  <link rel="stylesheet" href="site.css?v=atelier4">
   <link rel="stylesheet" href="proof.css">
   <link rel="stylesheet" href="practice.css?v=atelier2">
-  <link rel="stylesheet" href="portfolio.css?v=atelier3">
-  <link rel="stylesheet" href="calculator.css?v=atelier3">
+  <link rel="stylesheet" href="hero-editorial.css?v=atelier4">
+  <link rel="stylesheet" href="showcase.css?v=atelier4">
+  <link rel="stylesheet" href="portfolio.css?v=atelier4">
+  <link rel="stylesheet" href="calculator.css?v=atelier4">
   <link rel="stylesheet" href="media.css?v=atelier2">
-  <link rel="stylesheet" href="season.css?v=atelier2">
+  <link rel="stylesheet" href="season.css?v=atelier4">
   <link rel="stylesheet" href="legal.css?v=atelier2">
-  <script type="module" src="main.mjs?v=atelier3"></script>
+  <script type="module" src="main.mjs?v=atelier4"></script>
 </head>
 <body>
   <a class="skip-main" href="#main">К содержанию</a>
@@ -43,7 +45,7 @@
           <div class="eyebrow"><span class="registration-mark" aria-hidden="true"></span><span id="cover-role">Архитектура · Интерьер · Ландшафт</span></div>
           <h1 id="cover-title"><span class="title-mask"><span id="headline">Жилое</span></span><span class="title-mask"><span id="accent">пространство<span class="ink-stop">.</span></span></span></h1>
           <p id="lead">Архитектура частных домов, интерьеры и сады. От планировки комнат до тихого места под деревьями.</p>
-          <div class="cover-links"><a class="ink-button" data-label="heroPrimaryAction" href="#practice">Смотреть работы</a><a class="rule-link" data-label="heroSecondaryAction" href="#calculator">Рассчитать проект</a></div>
+          <div class="cover-links"><a class="ink-button" data-label="heroPrimaryAction" href="#featured">Смотреть работы</a><a class="rule-link" data-label="heroSecondaryAction" href="#calculator">Рассчитать проект</a></div>
         </div>
         <figure class="cover-print">
           <div class="print-frame">
@@ -59,6 +61,7 @@
       <span role="status" id="edition-message"></span>
       <button type="button" id="edition-retry" hidden>Повторить загрузку</button>
     </div>
+    <section id="featured" hidden></section>
     <section id="practice"></section>
     <section id="projects"></section>
     <section id="calculator"></section>
@@ -67,6 +70,10 @@
     <section id="contact" class="contact-section" hidden><div class="wrap contact-inner"><div><h2 id="contact-title">Обсудим ваш проект</h2><p id="contact-intro"></p></div><a id="contact-action" data-label="contactAction" class="ink-button" target="_blank" rel="noopener noreferrer" hidden>Написать в Telegram</a></div></section>
     <noscript><p class="wrap">Чтобы открыть калькулятор и чертежи, включите JavaScript. <a href="https://flatica.ru/pro/webuser-190487782">Посмотреть портфолио Марины</a></p></noscript>
   </main>
+  <aside class="preview-strip" id="draft-notice" aria-label="Режим просмотра" hidden>
+    <span>Предпросмотр черновика</span>
+    <button type="button" id="return-to-editor">В редактор</button>
+  </aside>
   <footer class="page-footer"><div class="wrap footer-inner"><a class="footer-name" href="#top" data-name>Марина Васецькая</a><div id="legal"></div><a class="footer-admin" data-label="footerEditorLabel" href="admin.html?demo=1">Демо редактора</a></div></footer>
 </body>
 </html>

@@ -1,0 +1,145 @@
+const iconPaths = {
+  projects: 'M3 7h6l2 2h10v10H3z M4 7V5h7l2 2h6v2',
+  rates: 'M6 3.5h12v17H6z M8.7 7h6.6 M9 11h1m4 0h1m-6 3h1m4 0h1m-6 3h1m4 0h1',
+  media: 'M3.5 6.5h17v13h-17z M7 6.5l1-2h6l1 2 M15.5 13a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0',
+  plus: 'M12 5v14 M5 12h14',
+  upload: 'M12 16V4 M7.5 8.5 12 4l4.5 4.5 M4 14v5h16v-5',
+  edit: 'M5 19l3.6-.7L19 7.9 16.1 5 5.7 15.4 5 19z M14.5 6.6l2.9 2.9',
+}
+
+function icon(name) {
+  const ns = 'http://www.w3.org/2000/svg'
+  const svg = document.createElementNS(ns, 'svg')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('fill', 'none')
+  svg.setAttribute('stroke', 'currentColor')
+  svg.setAttribute('stroke-width', '1.6')
+  svg.setAttribute('stroke-linecap', 'round')
+  svg.setAttribute('stroke-linejoin', 'round')
+  svg.setAttribute('aria-hidden', 'true')
+  const path = document.createElementNS(ns, 'path')
+  path.setAttribute('d', iconPaths[name])
+  svg.append(path)
+  return svg
+}
+
+function element(tag, className, value = '') {
+  const node = document.createElement(tag)
+  node.className = className
+  node.textContent = value
+  return node
+}
+
+function button(className, text, glyph, click) {
+  const control = element('button', className)
+  control.type = 'button'
+  control.append(icon(glyph), document.createTextNode(text))
+  control.addEventListener('click', click)
+  return control
+}
+
+function photo(src, alt, mediaUrl, description) {
+  const container = element('div', 'overview-photo')
+  const message = element('span', 'overview-photo-note', description)
+  container.append(message)
+  if (!src) return container
+  void (async () => {
+    try {
+      const location = await mediaUrl(src)
+      if (!location) return
+      const img = element('img', 'overview-img')
+      img.alt = alt || ''
+      img.decoding = 'async'
+      img.addEventListener('load', () => {
+        container.classList.add('overview-photo-ready')
+        message.hidden = true
+      }, {once:true})
+      img.addEventListener('error', () => img.remove(), {once:true})
+      container.append(img)
+      img.src = location
+    } catch {
+      // The label remains visible if a local preview file is unavailable.
+    }
+  })()
+  return container
+}
+
+function hero(profile, actions) {
+  const card = element('section','overview-hero')
+  card.setAttribute('aria-label','Главная страница')
+  const title = [profile.headline, profile.accent].filter(Boolean).join(' ')
+  const copy = element('div','overview-hero-copy')
+  copy.append(element('p','overview-kicker','Главная страница'))
+  if (title) copy.append(element('h2','overview-title',title))
+  if (profile.role) copy.append(element('p','overview-role',profile.role))
+  copy.append(button('overview-action overview-cover-edit','Редактировать обложку','edit',()=>actions.navigate('profile')))
+  const image = photo(profile.heroImage,profile.heroAlt,actions.mediaUrl,profile.heroImage?'Обложка недоступна':'Обложка не добавлена')
+  card.append(image,copy)
+  return card
+}
+
+function statistics(draft, navigate) {
+  const row = element('div','overview-counts')
+  const metrics = [['projects','Проекты'],['rates','Тарифы'],['media','Фото и видео']]
+  for (const [key,label] of metrics) {
+    const count = Array.isArray(draft[key]) ? draft[key].length : 0
+    const card = element('button','overview-count')
+    card.type = 'button'
+    card.setAttribute('aria-label', label + ' — ' + count + '. Открыть раздел')
+    const head = element('span','overview-count-head')
+    head.append(element('span','overview-count-label',label),icon(key))
+    card.append(head,element('strong','overview-number',String(count)))
+    card.addEventListener('click',()=>navigate(key))
+    row.append(card)
+  }
+  return row
+}
+
+function projectPicker(projects, actions) {
+  const section = element('section', 'overview-pick')
+  const heading = element('h2', 'overview-heading', 'Быстрая правка')
+  section.append(heading)
+  if (!projects.length) {
+    section.append(element('p','overview-empty','Здесь можно выбрать работу из портфолио и открыть её для редактирования.'))
+    return section
+  }
+  const picker = element('label','overview-selector')
+  picker.append(element('span','overview-selector-label','Проект для редактирования'))
+  const choices = element('select','overview-select')
+  choices.setAttribute('aria-label', 'Проект для редактирования')
+  projects.forEach((project,index)=>{
+    const option = element('option','',project.title || 'Проект без названия · ' + (index + 1))
+    option.value = String(index)
+    choices.append(option)
+  })
+  picker.append(choices)
+  const body = element('div','overview-selected')
+  function show(index) {
+    const project = projects[index]
+    const frame = project.frames?.find(frame=>frame?.src)
+    const source = project.cover || frame?.src
+    const alt = project.cover ? project.coverAlt : frame?.alt
+    const preview = photo(source,alt,actions.mediaUrl,source?'Изображение недоступно':'Без изображения')
+    const info = element('div','overview-project-info')
+    if (project.location) info.append(element('p','overview-location',project.location))
+    info.append(element('h3','overview-project-name',project.title || 'Проект без названия'))
+    if (project.description) info.append(element('p','overview-description',project.description))
+    info.append(button('overview-action overview-edit','Редактировать проект','edit',()=>actions.editProject(index)))
+    body.replaceChildren(preview,info)
+  }
+  choices.addEventListener('change',()=>show(choices.selectedIndex))
+  show(0)
+  section.append(picker,body)
+  return section
+}
+
+export function mountAdminOverview(root,draft,actions) {
+  const overview = element('div','studio-overview')
+  const quick = element('div','overview-quick')
+  quick.append(
+    button('overview-action overview-create','Создать проект','plus',()=>actions.create('projects')),
+    button('overview-action overview-upload','Загрузить материал','upload',()=>actions.create('media'))
+  )
+  overview.append(hero(draft.profile || {},actions),quick,statistics(draft,actions.navigate),projectPicker(draft.projects || [],actions))
+  root.replaceChildren(overview)
+}

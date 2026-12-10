@@ -285,7 +285,31 @@ export async function mediaUrl(src) {
   return previews.get(src);
 }
 
-export async function resolveContentMedia(content) {
+// A draft may reference a new file which only its editor can read. Return the
+// Blob itself so the preview creates an object URL in its own document.
+export async function draftMedia(src, signal) {
+  const resolved = await mediaUrl(src);
+  if (!resolved) throw failure('Файл черновика недоступен. Выберите его в редакторе ещё раз.', 404);
+  const url = new URL(resolved, site);
+  const options = {signal, credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', redirect: 'error'};
+  if (url.protocol === 'blob:' && url.origin === site.origin) {
+    const response = await fetch(url, options);
+    if (!response.ok) throw failure('Не удалось открыть загруженный файл.', 404);
+    return response.blob();
+  }
+  // Public assets stay as normal URLs. A previously uploaded private R2 object
+  // can be retrieved only from this site's exact media endpoint.
+  if (!token || !API_ORIGIN || url.origin !== new URL(API_ORIGIN).origin || url.username || url.password ||
+      !/^\/media\/[a-f0-9]{64}\.(?:jpg|png|webp|mp4|webm)$/.test(url.pathname) || url.search || url.hash) return resolved;
+  const probe = await fetch(url, {...options, method: 'HEAD'});
+  if (probe.ok) return resolved;
+  const response = await fetch(url, {...options, headers: {Authorization: 'Bearer ' + token}});
+  const type = (response.headers.get('Content-Type') || '').split(';')[0];
+  if (!response.ok || !formats.has(type)) throw failure('Не удалось загрузить файл для предпросмотра.', response.status);
+  return response.blob();
+}
+
+export async function resolveContentMedia(content, resolve = mediaUrl) {
   const copy = structuredClone(content);
   const fields = [[copy.profile, 'heroImage'], [copy.profile, 'brandLogo']];
   for (const project of copy.projects || []) {
@@ -294,7 +318,7 @@ export async function resolveContentMedia(content) {
   }
   for (const item of copy.media || []) fields.push([item, 'src'], [item, 'poster']);
   await Promise.all(fields.map(async ([item, key]) => {
-    if (item?.[key]) item[key] = await mediaUrl(item[key]);
+    if (item?.[key]) item[key] = await resolve(item[key]);
   }));
   return copy;
 }
