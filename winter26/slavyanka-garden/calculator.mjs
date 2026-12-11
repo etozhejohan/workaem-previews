@@ -1,4 +1,5 @@
 import { telegramProfile } from './contact.mjs';
+import {telegramDraft} from './inquiry.mjs?v=atelier8';
 import { printEstimate } from './calculator-print.mjs';
 import { animateEstimateTransfer, cancelEstimateTransfer } from './estimate-transition.mjs?v=atelier7';
 import { isVideoFrame, projectImages } from './project-media.mjs?v=atelier5';
@@ -24,6 +25,7 @@ function studioPage(page, hash, state) {
 function studioProjectHref(project, query) {
   const target = new URL('./projects.html', document.baseURI);
   if (query.get('demo') === '1') target.searchParams.set('demo', '1');
+  if (query.get('edition') === 'start') target.searchParams.set('edition', 'start');
   if (!query.has('draft-preview')) target.hash = project?.returnHref || '#projects';
   return target.href;
 }
@@ -290,7 +292,7 @@ function calculatorMotion(signal) {
   return {play, reveal, price};
 }
 
-export function mountCalculator(root, data = {}) {
+export function mountCalculator(root, data = {}, inquiry = null) {
   if (!root) return;
   const oldMount = mounted.get(root);
   const previous = oldMount?.snapshot();
@@ -470,7 +472,39 @@ export function mountCalculator(root, data = {}) {
   const draftSummary = node('summary', '', 'Текст запроса');
   const draftPreview = node('p', 'mc-draft-preview');
   draftBox.append(draftSummary, draftPreview);
-  result.append(live, equation, packageLabel, packageDetail, toCompare, diagram.element, note, source);
+  const savedBar = node('div', 'mc-selection');
+  savedBar.hidden = true;
+  const pickProjects = node('a', 'mc-selection-pick', 'Выбрать проекты к расчёту');
+  pickProjects.hidden = true;
+  const canPick = studio && inquiry && Array.isArray(data.projects) && data.projects.some(item => item && typeof item === 'object');
+  if (canPick) {
+    pickProjects.href = studioProjectHref(null, query);
+    pickProjects.dataset.mcControl = 'pick-projects';
+    pickProjects.addEventListener('click', event => {
+      if (event.defaultPrevented || event.button || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;
+      event.preventDefault();
+      saveGardenSelection();
+      document.dispatchEvent(new CustomEvent('studio:page', {detail:{page:'projects'}}));
+    });
+  }
+  const attachLabel = node('label', 'mc-attach');
+  const attach = node('input');
+  attach.type = 'checkbox';
+  const attachText = node('span');
+  attachLabel.append(attach, attachText);
+  const review = node('button', 'mc-selection-review');
+  review.type = 'button';
+  review.setAttribute('aria-haspopup', 'dialog');
+  review.setAttribute('aria-label', 'Открыть и изменить подборку');
+  const thumbnails = node('span', 'mc-selection-thumbs');
+  review.append(thumbnails, node('span', '', 'Изменить'));
+  savedBar.append(attachLabel, review);
+  if (inquiry) {
+    attach.addEventListener('change', () => inquiry.setAttached(attach.checked));
+    review.addEventListener('click', () => document.dispatchEvent(new Event('studio:review-selection')));
+  }
+  result.append(live, savedBar, equation, packageLabel, packageDetail, toCompare, diagram.element, note, source);
+  if (canPick) equation.after(pickProjects);
   if (studio) result.append(draftBox);
   result.append(actions, feedback, manual);
   layout.append(controls, result, comparison.section);
@@ -496,8 +530,61 @@ export function mountCalculator(root, data = {}) {
   let revision = 0;
   let activeMode = gardenMode;
   let lastTotal;
+  let projectList;
+  function showMessage({fromCalculator, projects, attached, combined}) {
+    if (draft !== fromCalculator) {
+      revision++;
+      feedback.textContent = '';
+      manual.hidden = true;
+    }
+    draft = fromCalculator;
+    if (projectList !== projects) {
+      projectList = projects;
+      savedBar.hidden = !projects.length;
+      pickProjects.hidden = !canPick || projects.length > 0;
+      attachText.textContent = 'Приложить подборку · ' + projects.length;
+      thumbnails.replaceChildren();
+      for (const work of projects.slice(0, 3)) {
+        if (!work.image) continue;
+        const thumb = node('img');
+        thumb.alt = '';
+        thumb.loading = 'lazy';
+        thumb.src = work.image;
+        thumb.addEventListener('error', () => thumb.remove(), {once:true});
+        thumbnails.append(thumb);
+      }
+    }
+    attach.checked = attached;
+    if (studio) {
+      draftBox.hidden = !draft;
+      draftSummary.textContent = combined ? 'Текст сообщения с подборкой' : 'Текст запроса';
+      draftPreview.textContent = draft;
+    }
+    copyButton.disabled = !draft;
+    if (!address) return;
+    const wantsDraft = publicEdition && (gardenMode || combined) && Boolean(draft);
+    const href = wantsDraft ? telegramDraft(address, draft) : '';
+    link.href = href || address;
+    link.textContent = href ? (combined ? 'В Telegram одним сообщением' : 'Открыть Telegram с расчётом') : 'Открыть Telegram';
+    link.classList.toggle('mc-telegram-quote', Boolean(href));
+    if (href && link.parentElement !== result) result.insertBefore(link, equation);
+    if (!href && link.parentElement !== actions) actions.append(link);
+    if (wantsDraft && !href) feedback.textContent = 'Скопируйте длинное сообщение и вставьте его в чат.';
+  }
+  if (inquiry) {
+    inquiry.subscribe(showMessage, listeners.signal);
+    document.addEventListener('studio:edit-estimate', () => {
+      const target = gardenMode ? areaInput : floor;
+      controls.scrollIntoView({block:'start', behavior:'instant'});
+      target.focus({preventScroll:true});
+      motion.reveal(savedBar);
+    }, {signal:listeners.signal});
+  }
   function display() {
     let total;
+    let request = '';
+    let forSelection = '';
+    let summary = '';
     let nextAmount = '—';
     const oldPackage = selectedName.textContent;
     const oldDetail = packageDetail.textContent;
@@ -542,12 +629,16 @@ export function mountCalculator(root, data = {}) {
       const footage = Number.isFinite(floor.valueAsNumber) && valid ? `${decimal.format(floor.valueAsNumber)} м²` : '';
       diagram.update(valid ? floor.valueAsNumber : 0);
       equation.textContent = valid ? [direction, footage].filter(Boolean).join(' · ') : 'Введите площадь от 0,01 до 10 000 000 м² или оставьте поле пустым.';
-      note.textContent = 'Добавьте детали, скопируйте запрос и отправьте его удобным способом.';
+      note.textContent = studio ? 'Добавьте детали и проверьте текст запроса перед отправкой.' : 'Добавьте детали, скопируйте запрос и отправьте его удобным способом.';
       const description = task.value.trim();
-      draft = valid && (description || footage || reference) ? [
-        [recipient, 'Добрый день! Хочу обсудить проект.'].filter(Boolean).join('\n'), `Направление: ${direction}.`,
-        reference, footage && `Площадь: ${footage}.`, description, 'Подскажите, пожалуйста, какой состав работ подойдёт и как рассчитать стоимость?',
-      ].filter(Boolean).join('\n') : '';
+      if (valid && (description || footage || reference)) {
+        const greeting = 'Добрый день! Хочу обсудить проект.';
+        const details = [footage && `Площадь: ${footage}.`, description,
+          'Подскажите, пожалуйста, какой состав работ подойдёт и как рассчитать стоимость?'];
+        request = [recipient, greeting, `Направление: ${direction}.`, reference, ...details].filter(Boolean).join('\n');
+        forSelection = [greeting, direction, ...details].filter(Boolean).join('\n');
+        summary = [direction, footage].filter(Boolean).join(' · ');
+      }
     } else {
       const item = rates[selected];
       const area = areaInput.valueAsNumber;
@@ -571,13 +662,17 @@ export function mountCalculator(root, data = {}) {
         total = quote.total;
         nextAmount = quote.displayTotal;
         equation.textContent = quote.minimumApplies ? `${quote.calculation}. Действует минимум ${currency.format(item.minimum)}.` : quote.calculation;
-        draft = [recipient, `Добрый день! Хочу обсудить проект сада площадью ${decimal.format(area)} сот. Интересует пакет ${item.name}.`, reference, `${tariffLabel}. В калькуляторе получилось ${quote.displayTotal}.`, 'Подскажите, пожалуйста, какой состав работ и стоимость актуальны для моего участка?'].filter(Boolean).join('\n');
+        const greeting = `Добрый день! Хочу обсудить проект сада площадью ${decimal.format(area)} сот. Интересует пакет ${item.name}.`;
+        const costs = `${tariffLabel}. В калькуляторе получилось ${quote.displayTotal}.`;
+        const question = 'Подскажите, пожалуйста, какой состав работ и стоимость актуальны для моего участка?';
+        request = [recipient, greeting, reference, costs, question].filter(Boolean).join('\n');
+        forSelection = [greeting, costs, question].join('\n');
+        summary = `${decimal.format(area)} сот. · ${item.name} · ${quote.displayTotal}`;
         if (area > Number(range.max)) range.max = String(Math.ceil(area));
         range.value = String(area);
         lastMark.textContent = `${decimal.format(Number(range.max))} сот.`;
       } else {
         equation.textContent = 'Введите площадь от 0,01 до 100 000 соток с точностью до сотой.';
-        draft = '';
       }
     }
     // Only mutate the live region if its spoken content has actually changed.
@@ -586,21 +681,8 @@ export function mountCalculator(root, data = {}) {
     const changed = amount.textContent !== nextAmount;
     if (changed) amount.textContent = nextAmount;
     packageLabel.hidden = !studio || packageDetail.hidden;
-    if (studio) {
-      draftBox.hidden = !draft;
-      draftPreview.textContent = draft;
-    }
-    copyButton.disabled = !draft;
-    if (address) {
-      const withEstimate = Boolean(publicEdition && gardenMode && draft);
-      const target = new URL(address);
-      if (withEstimate) target.searchParams.set('text', draft);
-      link.href = target.href;
-      link.textContent = withEstimate ? 'Открыть Telegram с расчётом' : 'Открыть Telegram';
-      link.classList.toggle('mc-telegram-quote', withEstimate);
-      if (withEstimate && link.parentElement !== result) result.insertBefore(link, equation);
-      if (!withEstimate && link.parentElement !== actions) actions.append(link);
-    }
+    if (inquiry) inquiry.setQuote({text:request, forSelection, summary, caption:status});
+    else showMessage({fromCalculator:request, projects:[], attached:false, combined:false});
     printButton.hidden = !gardenMode;
     printButton.disabled = !gardenMode || !areaInput.validity.valid;
     if (!gardenMode && !draft) note.textContent = address ? 'Укажите площадь или опишите задачу, чтобы скопировать запрос. Можно также сразу написать в Telegram.' : 'Укажите площадь или опишите задачу, чтобы подготовить текст запроса.';
@@ -615,14 +697,25 @@ export function mountCalculator(root, data = {}) {
   }
 
   function gardenSelection() {
-    if (!gardenMode || project?.category !== 'landscape' || !areaInput.validity.valid) return {};
+    if (!gardenMode || (project && project.category !== 'landscape') || !areaInput.validity.valid || !Number.isFinite(areaInput.valueAsNumber)) return {};
     return {gardenArea:areaInput.valueAsNumber, gardenRate:rateKey(rates[selected])};
   }
   function saveGardenSelection() {
-    if (!studio || !project || history.state?.estimateReference !== id || history.state.returnHref !== project.returnHref) return;
+    if (!studio || document.body.dataset.studio !== 'estimate') return;
+    const state = history.state;
+    if (project && (state?.estimateReference !== id || state.returnHref !== project.returnHref)) return;
     const selection = gardenSelection();
-    if (!selection.gardenRate) return;
-    history.replaceState({...history.state, ...selection}, '', location.href);
+    if (!selection.gardenRate || (state?.gardenArea === selection.gardenArea && state?.gardenRate === selection.gardenRate)) return;
+    history.replaceState({...state, ...selection}, '', location.href);
+  }
+  function restoreGardenSelection(state) {
+    // History stores only the numeric area and package key, never the quote or brief.
+    if (!rates.length || typeof state?.gardenArea !== 'number' || typeof state.gardenRate !== 'string') return false;
+    const area = initialArea(state.gardenArea);
+    if (Number(area) !== state.gardenArea) return false;
+    customArea = areaInput.value = area;
+    selected = Math.max(0, rates.findIndex(rate => rateKey(rate) === state.gardenRate));
+    return true;
   }
   gardenButton.addEventListener('click', () => { gardenMode = true; display(); });
   otherButton.addEventListener('click', () => { gardenMode = false; display(); });
@@ -680,9 +773,22 @@ export function mountCalculator(root, data = {}) {
     if (project.image && !referenceImage.hidden) animateEstimateTransfer(detail, referenceImage);
   }, { signal: listeners.signal });
   if (studio) document.addEventListener('studio:route', event => {
-    const {page, hash, restore, state} = event.detail || {};
+    const {page, hash, restore, state, direction} = event.detail || {};
     if (page !== 'estimate') {
       cancelEstimateTransfer();
+      return;
+    }
+    inquiry?.visit();
+    if (!state?.estimateReference) {
+      if (direction && direction !== 'landscape') return;
+      if (restoreGardenSelection(state)) {
+        project = null;
+        gardenMode = true;
+        display();
+      } else if (!project && (customArea !== undefined || selected !== 0)) {
+        // A return via the selection panel creates a new history entry.
+        saveGardenSelection();
+      }
       return;
     }
     if (state?.estimateReference !== id || hash !== `#${id}`) return;
@@ -690,10 +796,7 @@ export function mountCalculator(root, data = {}) {
     if (project?.returnHref !== state.returnHref || project?.frameIndex !== state.frameIndex) {
       project = restoreReference(data.projects, state);
       if (project) applyDirection(project.category);
-      if (project?.category === 'landscape' && gardenMode && typeof state.gardenArea === 'number') {
-        customArea = areaInput.value = initialArea(state.gardenArea);
-        selected = Math.max(0, rates.findIndex(rate => rateKey(rate) === state.gardenRate));
-      }
+      if (project?.category === 'landscape' && gardenMode) restoreGardenSelection(state);
       display();
     }
     if (!project) return;
@@ -728,6 +831,7 @@ export function mountCalculator(root, data = {}) {
     }
     project = null;
     display();
+    saveGardenSelection();
     (gardenMode ? areaInput : task).focus({ preventScroll: true });
   });
   printButton.addEventListener('click', () => {

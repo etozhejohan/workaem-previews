@@ -97,6 +97,42 @@
 .mc-task::placeholder { color: var(--mc-muted); opacity: .9; }
 .mc-result { display: flex; flex-flow: column; align-items: flex-start; align-self: start; position: sticky; top: 1rem; scroll-margin-top: 1.35rem; border: 1px solid var(--mc-line); border-top: 2px solid var(--mc-accent); background: #292e2a; padding: clamp(1.25rem, 2.7vw, 2.35rem); overflow-wrap: anywhere; }
 .mc-result-live { width: 100%; }
+.mc-selection-pick { display: inline-flex; align-items: center; gap: .55rem; min-height: 2.75rem; color: var(--mc-accent); font: 500 .875rem/1.35 var(--sans,sans-serif); text-decoration: underline; text-underline-offset: .2rem; }
+.mc-selection-pick::before { content: ''; flex: none; width: .75rem; height: 1rem; background: currentColor; clip-path: polygon(0 0,100% 0,100% 100%,50% 77%,0 100%,0 0,12% 9%,12% 84%,50% 66%,88% 84%,88% 9%,12% 9%); }
+.mc-selection {
+  display: flex; align-items: center; justify-content: space-between; gap: .4rem;
+  width: 100%; margin: .15rem 0 .6rem; padding-block: .28rem;
+  border-block: 1px solid var(--mc-line);
+  font: 500 .9rem/1.3 var(--sans);
+}
+.mc-selection .mc-attach input { accent-color: var(--mc-accent); }
+.mc-selection-review {
+  display: flex; align-items: center; gap: .65rem; background: transparent; padding: 0;
+  min-height: 44px; border: 0; color: var(--mc-accent);
+  text-decoration: underline; text-underline-offset: .2em;
+}
+.mc-selection-thumbs { display:flex; padding-left: 8px; }
+.mc-selection-thumbs:empty { display: none; }
+.mc-selection-thumbs img { width: 32px; height: 32px; margin-left: -8px; object-fit: cover; border: 2px solid #292e2a; }
+.mc-selection:has(input:not(:checked)) .mc-selection-thumbs { opacity:.55; }
+@media (prefers-reduced-motion: no-preference) {
+  .mc-selection-thumbs { transition: opacity .22s; }
+  .mc-selection-thumbs img { animation: mc-attach-in .32s var(--ease-out) backwards; }
+  .mc-selection-thumbs img:nth-child(2) { animation-delay: .05s; }
+  .mc-selection-thumbs img:nth-child(3) { animation-delay: .1s; }
+  @keyframes mc-attach-in { from { opacity:0; transform:translateX(10px) rotate(5deg); } }
+}
+@media (max-width: 480px) {
+  .mc-selection { font-size: .855rem; }
+  .mc-selection-review { gap: .35rem; }
+  .mc-selection-thumbs img {width: 28px; height: 28px;}
+  .mc-selection-thumbs img:nth-child(n+3) { display:none; }
+  .mc-selection .mc-attach { gap: .45rem; }
+}
+@media (max-width: 365px) {
+  .mc-selection-thumbs { display:none; }
+  .mc-selection { font-size: .795rem; }
+}
 .mc-date { margin: 0; color: var(--mc-accent); font: 500 .875rem/1.4 var(--sans,sans-serif); }
 .mc-amount { margin: .55rem 0 .45rem; color: var(--mc-ink); font: 500 clamp(2.05rem, 4.25vw, 4.1rem)/1.08 var(--display, var(--sans, sans-serif)); font-variant-numeric: tabular-nums; letter-spacing: -.055em; transform-origin: left center; }
 .mc-equation { color: var(--mc-ink); margin: 0; }
@@ -132,6 +168,8 @@
 .mc-feedback:empty { margin: 0; }
 .mc-manual { margin-top: .5rem; }
 body[data-studio] .marina-calculator { min-height: calc(100svh - 5rem); padding-block: clamp(2.5rem, 5vw, 5.25rem); }
+/* Explicitly clear the loading screen's inherited visibility in WebKit. */
+body[data-studio-ready] .marina-calculator { visibility: visible; }
 body[data-studio] .mc-heading { margin-bottom: clamp(2rem, 3.75vw, 3.75rem); }
 body[data-studio] .mc-title { font-style: normal; font-size: clamp(2.6rem, 5.15vw, 5.15rem); line-height: 1.05; max-width: 20ch; overflow-wrap: anywhere; }
 body[data-studio] .mc-result { top: 6rem; }
@@ -150,6 +188,7 @@ body[data-studio] .mc-included-title { font: 600 1rem/1.35 var(--sans,sans-serif
   .mc-copy:not(:disabled):hover { background: #ffb595; }
   .mc-print:not(:disabled):hover { border-color: var(--mc-accent); color: var(--mc-accent); }
   .mc-telegram:hover, .mc-source:hover { color: var(--mc-accent); }
+  .mc-selection-pick:hover { color: var(--mc-ink); }
   .mc-telegram-quote:hover { color: #241e19; background: #ffb595; }
   .mc-offer:hover .mc-offer-label, .mc-offer-source:hover { color: var(--mc-accent); }
 }

@@ -1,5 +1,7 @@
 import {navigateToProject, projectKeys} from './project-link.mjs?v=atelier7';
 import {telegramProfile} from './contact.mjs';
+import {telegramDraft} from './inquiry.mjs?v=atelier8';
+import {mountSheetMotion} from './sheet-motion.mjs?v=atelier8';
 
 function element(tag, name, text) {
   const node = document.createElement(tag);
@@ -40,7 +42,7 @@ function animateSave(source, target) {
   flight.onfinish = flight.oncancel = () => stamp.remove();
 }
 
-export function mountSelection(data, {previewMode, isDemo, closeMenu}) {
+export function mountSelection(data, {previewMode, isDemo, inquiry, closeMenu}) {
   const trigger = document.querySelector('.selection-trigger');
   const cards = [...document.querySelectorAll('.pr-entry .pr-project')];
   if (!trigger || !cards.length) {
@@ -49,7 +51,7 @@ export function mountSelection(data, {previewMode, isDemo, closeMenu}) {
   }
   const catalog = data.projects.filter(work => work && typeof work === 'object');
   const keys = projectKeys(catalog);
-  const titles = catalog.map(item => item.title?.trim() || 'Проект');
+  const titles = catalog.map(item => String(item.title || '').trim() || 'Проект');
   const indexes = new Map(keys.map((key, index) => [key, index]));
   const count = trigger.querySelector('.selection-count');
   const detail = document.getElementById('project-detail');
@@ -80,6 +82,21 @@ export function mountSelection(data, {previewMode, isDemo, closeMenu}) {
   const browse = button('ink-button', 'Смотреть проекты');
   empty.append(element('p', '', 'Отмечайте закладкой проекты, которые хотите обсудить. Они появятся здесь.'), browse);
   const actions = element('div', 'selection-actions');
+  const estimateBox = element('div', 'selection-estimate');
+  estimateBox.hidden = data.copy.showEstimatePage === false;
+  const attach = element('label', 'selection-attach');
+  const include = element('input', '');
+  include.type = 'checkbox';
+  const estimateInfo = element('span', 'selection-quote-info');
+  const estimateTitle = element('strong', '');
+  const estimateNote = element('span', '');
+  estimateInfo.append(estimateTitle, estimateNote);
+  attach.append(include, estimateInfo);
+  const edit = button('selection-estimate-edit', 'Добавить расчёт');
+  estimateBox.append(attach, edit);
+  const preview = element('details', 'selection-preview');
+  const text = element('p', '');
+  preview.append(element('summary', '', 'Текст сообщения'), text);
   const open = element('a', 'ink-button', 'Открыть в Telegram');
   open.target = '_blank';
   open.rel = 'noopener noreferrer';
@@ -90,18 +107,54 @@ export function mountSelection(data, {previewMode, isDemo, closeMenu}) {
   const manual = element('textarea', 'selection-manual');
   manual.readOnly = true;
   manual.setAttribute('aria-label', 'Текст подборки для копирования');
-  actions.append(open, copy, clear, status, manual);
+  actions.append(estimateBox, preview, open, copy, clear, status, manual);
   sheet.append(heading, list, empty, actions);
   document.body.append(sheet);
+  mountSheetMotion(sheet);
 
   let message = '';
+  let latest;
+  function updateMessage(state) {
+    const {active, combined, attached, visited} = state;
+    message = state.fromSelection;
+    manual.hidden = true;
+    status.textContent = '';
+    attach.hidden = !active;
+    include.checked = attached;
+    estimateTitle.textContent = active?.summary || '';
+    estimateNote.textContent = active?.caption || '';
+    edit.textContent = active ? 'Изменить' : visited ? 'Продолжить расчёт' : 'Добавить расчёт';
+    edit.setAttribute('aria-label', active ? 'Изменить расчёт' : edit.textContent);
+    text.textContent = message;
+    copy.textContent = combined ? 'Скопировать сообщение' : 'Скопировать подборку';
+    open.textContent = combined ? 'В Telegram одним сообщением' : 'Открыть в Telegram';
+    const href = telegramDraft(telegram, message);
+    open.hidden = !href;
+    if (href) open.href = href;
+    else open.removeAttribute('href');
+    if (telegram && message && !href) status.textContent = 'Скопируйте длинное сообщение и вставьте его в чат.';
+  }
+  inquiry.subscribe(state => {
+    latest = state;
+    if (sheet.open) updateMessage(state);
+  });
+  include.addEventListener('change', () => inquiry.setAttached(include.checked));
+  edit.addEventListener('click', () => {
+    sheet.close();
+    inquiry.setAttached(true);
+    const directions = new Set(latest.projects.map(project => project.category));
+    const direction = !inquiry.visited && directions.size === 1 ? latest.projects[0]?.category : undefined;
+    if (document.body.dataset.studio !== 'estimate') {
+      document.dispatchEvent(new CustomEvent('studio:page', {detail:{page:'estimate', direction}}));
+    }
+    document.dispatchEvent(new Event('studio:edit-estimate'));
+  });
   function renderSheet() {
     empty.hidden = Boolean(saved.size);
     list.hidden = actions.hidden = !saved.size;
     manual.hidden = true;
     status.textContent = '';
     list.replaceChildren();
-    const lines = [];
     for (const id of saved) {
       const index = indexes.get(id);
       const card = cards[index];
@@ -136,14 +189,7 @@ export function mountSelection(data, {previewMode, isDemo, closeMenu}) {
       });
       row.append(link, remove);
       list.append(row);
-      lines.push(titles[index] + (card.href && !privateView ? '\n' + card.href : ''));
     }
-    message = 'Здравствуйте! Хотелось бы обсудить проект. Мне понравились эти работы.\n\n' + lines.join('\n\n');
-    const href = telegram && telegram + '?text=' + encodeURIComponent(message);
-    open.hidden = !href || href.length > 4000;
-    if (open.hidden) open.removeAttribute('href');
-    else open.href = href;
-    if (href && open.hidden) status.textContent = 'Скопируйте длинную подборку и вставьте её в чат.';
   }
 
   function updateButton(control, index) {
@@ -175,6 +221,14 @@ export function mountSelection(data, {previewMode, isDemo, closeMenu}) {
     trigger.classList.toggle('has-selection', saved.size > 0);
     trigger.setAttribute('aria-label', 'Моя подборка, сохранено ' + saved.size);
     syncCurrent();
+    inquiry.setProjects([...saved].map(key => {
+      const index = indexes.get(key);
+      return {
+        index, title:titles[index], category:catalog[index].category,
+        href:privateView ? '' : cards[index].href,
+        image:cards[index].querySelector('.pr-cover img')?.src,
+      };
+    }));
     if (sheet.open) renderSheet();
   }
   function change(index, source) {
@@ -203,11 +257,17 @@ export function mountSelection(data, {previewMode, isDemo, closeMenu}) {
   });
   trigger.disabled = false;
   refresh();
-  trigger.addEventListener('click', () => {
+  function showSheet() {
+    if (sheet.open) return;
     closeMenu();
+    preview.open = false;
     renderSheet();
+    updateMessage(latest);
     sheet.showModal();
-  });
+    sheet.scrollTop = list.scrollTop = 0;
+  }
+  trigger.addEventListener('click', showSheet);
+  document.addEventListener('studio:review-selection', showSheet);
   close.addEventListener('click', () => sheet.close());
   sheet.addEventListener('click', event => {
     if (event.target !== sheet) return;
@@ -224,7 +284,7 @@ export function mountSelection(data, {previewMode, isDemo, closeMenu}) {
     const text = message;
     try {
       await navigator.clipboard.writeText(text);
-      if (message === text) status.textContent = 'Подборка скопирована';
+      if (message === text) status.textContent = latest.combined ? 'Сообщение скопировано' : 'Подборка скопирована';
     } catch {
       if (!sheet.open || message !== text) return;
       manual.hidden = false;

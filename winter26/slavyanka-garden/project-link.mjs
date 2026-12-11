@@ -1,4 +1,8 @@
-const publishedHome = 'https://etozhejohan.github.io/workaem-previews/winter26/slavyanka-garden/';
+import * as config from './config.mjs';
+
+const publishedHome = config.STUDIO_ORIGIN
+  ? 'https://vasetskaya.ru/'
+  : 'https://etozhejohan.github.io/workaem-previews/winter26/slavyanka-garden/';
 const routePrefix = '#project/';
 const slugPattern = /^[\p{L}\p{N}][\p{L}\p{N}_-]{0,95}$/u;
 let stopWatching;

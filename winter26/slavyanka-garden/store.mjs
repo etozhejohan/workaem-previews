@@ -1,11 +1,13 @@
-import {API_ORIGIN} from './config.mjs';
+import * as config from './config.mjs';
 import {isVideoFrame} from './project-media.mjs?v=atelier5';
 
+const {API_ORIGIN, STUDIO_ORIGIN} = config;
 const site = new URL('./', import.meta.url);
 export const isDemo = new URLSearchParams(location.search).get('demo') === '1';
 const mediaPrefix = './demo-media/';
 const databaseName = 'marina-vasetskaia-editor-v1:' + site.pathname;
 const previews = new Map();
+const uploadedPath = /^\/media\/[a-f0-9]{64}\.(?:jpg|png|webp|mp4|webm)$/;
 const formats = new Map([
   ['image/jpeg', 'jpg'], ['image/png', 'png'], ['image/webp', 'webp'],
   ['video/mp4', 'mp4'], ['video/webm', 'webm'],
@@ -253,8 +255,18 @@ export async function uploadMedia(file) {
     if (!token) throw failure('Войдите в панель для загрузки файлов.', 401);
     const result = await api('/api/media', {method: 'POST', headers: {'Content-Type': file.type}, body: file}, 180000);
     if (typeof result.src !== 'string' || !result.src) throw failure('Сервер не вернул адрес файла.', 502);
-    previews.set(result.src, URL.createObjectURL(file));
-    return result.src;
+    let src = result.src;
+    if (STUDIO_ORIGIN) {
+      // Keep new uploads portable between the www alias and the primary host.
+      const url = new URL(src, STUDIO_ORIGIN);
+      if (url.origin !== STUDIO_ORIGIN || url.username || url.password || url.search || url.hash ||
+          !uploadedPath.test(url.pathname)) {
+        throw failure('Сервер вернул неверный адрес файла.', 502);
+      }
+      src = url.pathname;
+    }
+    previews.set(src, URL.createObjectURL(file));
+    return src;
   }
   const src = mediaPrefix + crypto.randomUUID() + '.' + extension;
   const db = await openDatabase();
@@ -298,10 +310,10 @@ export async function draftMedia(src, signal) {
     if (!response.ok) throw failure('Не удалось открыть загруженный файл.', 404);
     return response.blob();
   }
-  // Public assets stay as normal URLs. A previously uploaded private R2 object
+  // Public assets stay as normal URLs. A previously uploaded private file
   // can be retrieved only from this site's exact media endpoint.
   if (!token || !API_ORIGIN || url.origin !== new URL(API_ORIGIN).origin || url.username || url.password ||
-      !/^\/media\/[a-f0-9]{64}\.(?:jpg|png|webp|mp4|webm)$/.test(url.pathname) || url.search || url.hash) return resolved;
+      !uploadedPath.test(url.pathname) || url.search || url.hash) return resolved;
   const probe = await fetch(url, {...options, method: 'HEAD'});
   if (probe.ok) return resolved;
   const response = await fetch(url, {...options, headers: {Authorization: 'Bearer ' + token}});

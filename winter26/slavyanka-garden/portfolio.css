@@ -204,6 +204,33 @@
 }
 .pr-frame-sheet > img {display:block;width:100%;height:100%;object-fit:cover}
 .pr-frame-sheet.pr-drawing > img {object-fit:contain}
+.pr-swipe {
+  position:absolute;inset:var(--pr-inset,0);z-index:3;overflow:hidden;
+  pointer-events:none;user-select:none;contain:strict;
+}
+.pr-swipe-track,.pr-swipe-pane {
+  display:block;position:absolute;inset:0;width:100%;height:100%;
+}
+.pr-swipe-track {will-change:transform}
+.pr-swipe-pane {
+  display:grid;place-items:center;overflow:hidden;
+  background:#e2e1d7;color:var(--pr-ink);text-align:center;
+}
+.pr-swipe-pane.pr-drawing {background:#e7e6dd}
+.pr-swipe .pr-swipe-pane > img {
+  display:block;width:100%;height:100%;min-width:0;min-height:0;
+  object-fit:cover;animation:none;
+}
+.pr-enlarged .pr-swipe-pane,.pr-swipe-pane.pr-swipe-video {background:#1b201a;color:var(--pr-paper)}
+.pr-enlarged .pr-swipe-pane > img,.pr-swipe-pane.pr-drawing > img {object-fit:contain}
+.pr-swipe-pane.pr-swipe-video {
+  align-content:center;gap:.8rem;padding:1.2rem;box-sizing:border-box;
+  font-size:.95rem;line-height:1.3;
+}
+.pr-swipe-video::before {
+  content:'';width:0;height:0;
+  border:solid transparent;border-width:.8rem 0 .8rem 1.25rem;border-left-color:var(--pr-paper);
+}
 .pr-frame-video {
   display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;
   min-width:0;min-height:0;overflow:hidden;
@@ -561,6 +588,8 @@ body:has(.pr-dialog[open]) {overflow:hidden}
 .pr-modal-title {font-size:clamp(1.25rem,2.6vw,2.8rem);line-height:1.1;letter-spacing:-.035em}
 .pr-enlarged {position:relative;min-width:0;min-height:0;display:grid;place-items:center;overflow:hidden;isolation:isolate}
 .pr-enlarged img {display:block;width:100%;height:100%;min-height:0;object-fit:contain;user-select:none;-webkit-user-drag:none;animation:pr-expose .32s ease-out}
+.pr-enlarged:has(> img):not(.pr-magnified) {touch-action:pan-y pinch-zoom}
+.pr-dialog[open].pr-photo-entry,.pr-enlarged > .pr-photo-arrival {animation:none}
 .pr-enlarged.pr-magnified {touch-action:none;cursor:grab;background:#141812}
 .pr-enlarged.pr-magnified:active,.pr-enlarged.pr-dragging {cursor:grabbing}
 .pr-enlarged.pr-magnified img {animation:none;transform-origin:center}

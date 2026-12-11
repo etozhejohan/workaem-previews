@@ -1,5 +1,5 @@
 import {isVideoFrame, projectImages} from './project-media.mjs?v=atelier5';
-import {projectMotion} from './portfolio-motion.mjs?v=atelier7';
+import {albumSwipe, expandPhoto, projectMotion} from './portfolio-motion.mjs?v=atelier8';
 import {createProjectShare, navigateToProject, projectHash, projectHref} from './project-link.mjs?v=atelier7';
 
 const plain = value => typeof value === 'string' ? value.trim() : '';
@@ -434,7 +434,23 @@ export function mountPortfolio(root, data = {}) {
   viewer.append(toolbar, lightboxImage, magnifier.controls, controls);
   dialog.append(viewer);
 
-  function showInDialog(direction = 'next', zoomState, position = 0) {
+  function swipeAlbum(index) {
+    const frames = projects[projectIndex].frames;
+    if (frames.length < 2) return null;
+    return offset => {
+      const frame = frames[(index + offset + frames.length) % frames.length];
+      return {src:frame.src, caption:frame.caption, plan:drawing(frame), video:isVideoFrame(frame)};
+    };
+  }
+  const resetInlineSwipe = albumSwipe(frameArea, target =>
+    compareMode === 'single' && target.closest('.pr-open') && swipeAlbum(frameIndex),
+    offset => stepFrame(offset, true));
+  const resetViewerSwipe = albumSwipe(lightboxImage, () =>
+    !magnifier.state().zoomed && !lightboxImage.querySelector('video') && swipeAlbum(modalIndex),
+    offset => step(offset, true));
+
+  function showInDialog(direction = 'next', zoomState, position = 0, swiped = false) {
+    if (!swiped) resetViewerSwipe();
     const project = projects[projectIndex];
     const frame = project.frames[modalIndex];
     modalTitle.textContent = project.title;
@@ -449,15 +465,16 @@ export function mountPortfolio(root, data = {}) {
     }
     const img = picture(frame, i => i.replaceWith(el('p', 'pr-error', 'Не удалось загрузить изображение.')));
     img.loading = 'eager';
+    if (swiped) img.classList.add('pr-photo-arrival');
     lightboxImage.replaceChildren(img);
     magnifier.attach(img, zoomState);
   }
 
-  function step(offset) {
+  function step(offset, swiped = false) {
     const n = projects[projectIndex].frames.length;
     if (n < 2) return;
     modalIndex = (modalIndex + offset + n) % n;
-    showInDialog(offset < 0 ? 'previous' : 'next');
+    showInDialog(offset < 0 ? 'previous' : 'next', undefined, 0, swiped);
   }
 
   dialog.addEventListener('keydown', event => {
@@ -474,6 +491,8 @@ export function mountPortfolio(root, data = {}) {
     showInDialog(direction);
   });
   dialog.addEventListener('close', () => {
+    resetViewerSwipe();
+    dialog.classList.remove('pr-photo-entry');
     magnifier.disconnect();
     const modalVideo = lightboxImage.querySelector('video');
     const inline = frameArea.querySelector('video');
@@ -486,6 +505,7 @@ export function mountPortfolio(root, data = {}) {
 
   function openViewer(event, index) {
     if (dialog.open) return;
+    resetInlineSwipe();
     motion?.cancel();
     opener = event.currentTarget;
     modalIndex = index;
@@ -493,6 +513,7 @@ export function mountPortfolio(root, data = {}) {
     stopVideos(frameArea);
     showInDialog('next', undefined, position);
     dialog.showModal();
+    expandPhoto(opener.querySelector('img'), lightboxImage, dialog);
   }
 
   function imageButton(frame, index, paired) {
@@ -511,20 +532,6 @@ export function mountPortfolio(root, data = {}) {
     open.append(img, zoom);
     if (paired) open.append(el('span', 'pr-pane-label', label));
     if (!paired && projects[projectIndex].frames.length > 1) {
-      let touch = null;
-      open.addEventListener('pointerdown', event => {
-        if (event.isPrimary && event.pointerType === 'touch') touch = {id:event.pointerId, x:event.clientX, y:event.clientY};
-      });
-      open.addEventListener('pointercancel', () => { touch = null; });
-      open.addEventListener('pointerup', event => {
-        if (touch?.id !== event.pointerId) return;
-        const dx = event.clientX - touch.x;
-        const dy = event.clientY - touch.y;
-        touch = null;
-        if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
-        event.preventDefault();
-        stepFrame(dx < 0 ? 1 : -1);
-      });
       open.addEventListener('keydown', event => {
         const nextIndex = keyIndex(event, frameIndex, projects[projectIndex].frames.length);
         if (nextIndex < 0) return;
@@ -589,9 +596,9 @@ export function mountPortfolio(root, data = {}) {
     return stage;
   }
 
-  function stepFrame(offset) {
+  function stepFrame(offset, swiped = false) {
     const count = projects[projectIndex].frames.length;
-    if (count > 1) chooseFrame((frameIndex + offset + count) % count, offset < 0 ? 'previous' : 'next');
+    if (count > 1) chooseFrame((frameIndex + offset + count) % count, offset < 0 ? 'previous' : 'next', {swiped});
   }
 
   function estimateImage() {
@@ -619,8 +626,9 @@ export function mountPortfolio(root, data = {}) {
     if (!document.dispatchEvent(new CustomEvent('studio:estimate', {detail, cancelable:true}))) event.preventDefault();
   });
 
-  function chooseFrame(index, direction = index < frameIndex ? 'previous' : 'next', changingProject = false) {
-    const previous = changingProject ? null : motion?.previousImage();
+  function chooseFrame(index, direction = index < frameIndex ? 'previous' : 'next', {changingProject = false, swiped = false} = {}) {
+    if (!swiped) resetInlineSwipe();
+    const previous = changingProject || swiped ? null : motion?.previousImage();
     frameIndex = index;
     const project = projects[projectIndex];
     const frame = project.frames[index];
@@ -743,7 +751,7 @@ export function mountPortfolio(root, data = {}) {
     });
     thumbs.hidden = project.frames.length < 2;
     details.hidden = !projectInfo.childElementCount && thumbs.hidden;
-    chooseFrame(Math.max(0, matchingIndex(project.frames, restore?.frame, ['src', 'caption'])), direction, true);
+    chooseFrame(Math.max(0, matchingIndex(project.frames, restore?.frame, ['src', 'caption'])), direction, {changingProject:true});
   }
 
   function setFilter(category) {
@@ -782,6 +790,8 @@ export function mountPortfolio(root, data = {}) {
   }
 
   function closeMedia() {
+    resetInlineSwipe();
+    resetViewerSwipe();
     motion?.cancel();
     stopVideos(root);
     if (dialog.open) {
@@ -980,6 +990,8 @@ export function mountPortfolio(root, data = {}) {
   document.dispatchEvent(new Event('studio:project-selected'));
   selections.set(root, () => {
     const active = projects[projectIndex];
+    resetInlineSwipe();
+    resetViewerSwipe();
     motion?.destroy();
     magnifier.disconnect();
     stopVideos(root);

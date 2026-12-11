@@ -4,10 +4,11 @@ import {mountShowcase} from './showcase.mjs?v=atelier7';
 import {mountProjectLinks} from './project-link.mjs?v=atelier7';
 import {telegramProfile} from './contact.mjs';
 import {mountPractice} from './practice.mjs?v=atelier7';
-import {mountPortfolio} from './portfolio.mjs?v=atelier7';
+import {mountPortfolio} from './portfolio.mjs?v=atelier8';
 import {mountMedia, mountReviews} from './media.mjs?v=atelier5';
-import {mountCalculator} from './calculator.mjs?v=atelier7';
-import {mountLegal} from './legal.mjs?v=atelier7';
+import {mountCalculator} from './calculator.mjs?v=atelier8';
+import {createInquiry} from './inquiry.mjs?v=atelier8';
+import {mountLegal} from './legal.mjs?v=atelier8';
 import {mountSeason} from './season.mjs?v=atelier7';
 import {mountProof} from './proof.mjs?v=atelier7';
 
@@ -154,14 +155,15 @@ async function showContent(data, pageModules) {
   document.querySelector('[data-label="heroPrimaryAction"]').href = studio ? 'projects.html' : featured.hidden ? '#projects' : '#featured';
   mountPractice(byId('practice'), data);
   mountPortfolio(byId('projects'), data);
-  mountCalculator(byId('calculator'), data);
+  const inquiry = studio ? createInquiry() : null;
+  mountCalculator(byId('calculator'), data, copy.showEstimatePage === false ? null : inquiry);
   if (!studio || data.media?.length) mountMedia(byId('journal'), data);
   mountReviews(byId('reviews'), data);
   if (studio) {
     const [{mountStudio}, {mountPracticePage}, {mountContactPage}, {mountSelection}] = pageModules;
     mountPracticePage(byId('practice'), data);
     mountContactPage(byId('contact'), data);
-    mountSelection(data, {previewMode, isDemo, closeMenu: () => setMenu(false)});
+    mountSelection(data, {previewMode, isDemo, inquiry, closeMenu: () => setMenu(false)});
     byId('journal').hidden = !data.media?.length;
     mountStudio(data, () => setMenu(false));
   }
@@ -185,7 +187,7 @@ async function loadEdition() {
       previewMode ? readDraftPreview() : readContent(),
       studio && Promise.all([
         import('./studio-router.mjs?v=atelier7'), import('./practice-page.mjs?v=atelier7'),
-        import('./contact-page.mjs?v=atelier7'), import('./selection.mjs?v=atelier7'),
+        import('./contact-page.mjs?v=atelier7'), import('./selection.mjs?v=atelier8'),
       ]),
     ]);
     await showContent(data, pageModules);
