@@ -1,0 +1,11 @@
+#calculator .vcalc-stage [data-build-fit] {
+  margin: .6rem 0 1rem;
+  padding-inline-start: .7rem;
+  border-inline-start: 2px solid currentColor;
+  color: #b7efd9;
+  font-size: .9rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+#calculator .vcalc-stage [data-build-fit="rotate"] { color: #b9eaff; }
+#calculator .vcalc-stage [data-build-fit="review"] { color: #ffda9c; }

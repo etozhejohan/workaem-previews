@@ -1,0 +1,22 @@
+.winter-reveal {
+  position: fixed;
+  inset: 0;
+  z-index: 99;
+  overflow: hidden;
+  overflow: clip;
+  contain: strict;
+  pointer-events: none;
+  user-select: none;
+}
+.winter-reveal svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.winter-reveal .wr-bloom,
+.winter-reveal .wr-glint { transform-origin: 0 0; }
+@media (prefers-reduced-motion: reduce), (forced-colors: active), print {
+  .winter-reveal { display: none !important; }
+}

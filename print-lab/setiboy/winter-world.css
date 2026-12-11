@@ -1,0 +1,230 @@
+/* Decorative lighting stays in the margins of the photographs and controls. */
+@media screen and (forced-colors: none) {
+  body[data-holiday="on"] {
+    --paper: #10232c;
+    --ink: #f3f5ef;
+    --muted: #c1d6d9;
+    --line: #486367;
+    --accent: #ffcd8b;
+    --signal: #f2b566;
+    --winter-brass: #f7ce8c;
+    --winter-ice: #b6e0d9;
+    --winter-wire: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22300%22%20height%3D%2227%22%20viewBox%3D%220%200%20300%2027%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22warm%22%3E%3Cstop%20stop-color%3D%22%23ffe4a2%22%20stop-opacity%3D%22.85%22%2F%3E%3Cstop%20offset%3D%22.23%22%20stop-color%3D%22%23ffc46d%22%20stop-opacity%3D%22.52%22%2F%3E%3Cstop%20offset%3D%22.58%22%20stop-color%3D%22%23eda454%22%20stop-opacity%3D%22.13%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23efa85a%22%20stop-opacity%3D%220%22%2F%3E%3C%2FradialGradient%3E%3CradialGradient%20id%3D%22ice%22%3E%3Cstop%20stop-color%3D%22%23dbfff6%22%20stop-opacity%3D%22.85%22%2F%3E%3Cstop%20offset%3D%22.32%22%20stop-color%3D%22%2380cab6%22%20stop-opacity%3D%22.37%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%238adfcf%22%20stop-opacity%3D%220%22%2F%3E%3C%2FradialGradient%3E%3Cg%20id%3D%22bulb%22%3E%3Ccircle%20r%3D%229%22%20fill%3D%22url(%23warm)%22%2F%3E%3Cpath%20d%3D%22M0-5v2%22%20stroke%3D%22%23ad966b%22%2F%3E%3Cellipse%20rx%3D%221.7%22%20ry%3D%222.7%22%20fill%3D%22%23ffe5a8%22%2F%3E%3C%2Fg%3E%3C%2Fdefs%3E%3Cpath%20d%3D%22M0%201Q67%2015%20133%201T270%201Q285%204%20300%201%22%20fill%3D%22none%22%20stroke%3D%22%23ba996b%22%20stroke-opacity%3D%22.53%22%20stroke-width%3D%22.75%22%2F%3E%3Cuse%20href%3D%22%23bulb%22%20x%3D%2222%22%20y%3D%229%22%2F%3E%3Cuse%20href%3D%22%23bulb%22%20x%3D%2290%22%20y%3D%2211%22%2F%3E%3Cuse%20href%3D%22%23bulb%22%20x%3D%22148%22%20y%3D%223%22%2F%3E%3Cuse%20href%3D%22%23bulb%22%20x%3D%22261%22%20y%3D%224%22%2F%3E%3Cg%20transform%3D%22translate(56%2013)%22%3E%3Ccircle%20r%3D%2210%22%20fill%3D%22url(%23ice)%22%2F%3E%3Cellipse%20rx%3D%221.7%22%20ry%3D%222.6%22%20fill%3D%22%23b7e7d5%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(292%207)%22%3E%3Ccircle%20r%3D%227%22%20fill%3D%22url(%23ice)%22%2F%3E%3Cellipse%20rx%3D%221.4%22%20ry%3D%222.2%22%20fill%3D%22%23c8ead9%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+    --winter-crystal: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20180%20180%22%20fill%3D%22none%22%3E%3Cdefs%3E%3Cpath%20id%3D%22arm%22%20d%3D%22M90%2090V8m0%2012L78%2011m12%209%2012-9m-12%2025L71%2022m19%2014%2019-14M90%2053%2060%2033m30%2020%2030-20M90%2070%2068%2055m22%2015%2022-15%22%20stroke%3D%22%239cd0d0%22%20stroke-linecap%3D%22round%22%20stroke-width%3D%221%22%2F%3E%3C%2Fdefs%3E%3Cuse%20href%3D%22%23arm%22%2F%3E%3Cuse%20href%3D%22%23arm%22%20transform%3D%22rotate(60%2090%2090)%22%2F%3E%3Cuse%20href%3D%22%23arm%22%20transform%3D%22rotate(120%2090%2090)%22%2F%3E%3Cuse%20href%3D%22%23arm%22%20transform%3D%22rotate(180%2090%2090)%22%2F%3E%3Cuse%20href%3D%22%23arm%22%20transform%3D%22rotate(240%2090%2090)%22%2F%3E%3Cuse%20href%3D%22%23arm%22%20transform%3D%22rotate(300%2090%2090)%22%2F%3E%3Cpath%20d%3D%22m90%2065%2021.7%2012.5v25L90%20115l-21.7-12.5v-25Z%22%20stroke%3D%22%239cd0d0%22%20stroke-width%3D%22.7%22%2F%3E%3C%2Fsvg%3E");
+    --winter-drift: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20600%2012%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20fill%3D%22%23f3f8f6%22%20d%3D%22M0%200H600v4c-44-2-41%204-72%203s-38-2-58-1-42%205-70%203-37-4-78-4-49%203-86%202-38-2-68%200-48%204-70%202S48%204%200%206Z%22%2F%3E%3Cpath%20fill%3D%22%23aac5cb%22%20d%3D%22M0%205c48-3%2072%203%2098%203s41-1%2067-2c-31%206-61%207-88%204S30%206%200%207Zm390%203c40%203%2054-3%2078-3-41%207-54%208-78%203Z%22%2F%3E%3C%2Fsvg%3E");
+  }
+
+  /* Strings of small lamps run along the cornice, out of the navigation. */
+  body[data-holiday="on"] .mast {
+    background: linear-gradient(103deg,#091c25,#102e31 56%,#112332);
+    border-color: #586661;
+  }
+  body[data-holiday="on"] .mast::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 23px;
+    background: var(--winter-wire) center top / 300px 27px repeat-x;
+    pointer-events: none;
+  }
+  body[data-holiday="on"] .mast .season {
+    color: #ffdda0;
+    background: #193734;
+    border-color: #98845e;
+    box-shadow: inset 0 1px 0 #fce6ae25;
+  }
+  body[data-holiday="on"] .mast .season:hover { background: #29473f; }
+  body[data-holiday="on"] .vaske-winter-sky {
+    background:
+      radial-gradient(ellipse at 38% -9%,#3e756a99,transparent 58%),
+      radial-gradient(ellipse at 90% 24%,#414056a6,transparent 58%),
+      linear-gradient(122deg,#102a37,#142e39 64%,#1d3344);
+  }
+  body[data-holiday="on"] .hero h1 em { color: #ffd495; }
+  body[data-holiday="on"] .hero .kicker { color: #d3e6df; }
+  body[data-holiday="on"] .specimen {
+    border-color: #aec8c4;
+    box-shadow: 0 18px 56px -28px #06131ee6,0 -1px 0 #eff5e7;
+  }
+  body[data-holiday="on"] .specimen-stage {
+    background: radial-gradient(ellipse at 40% 30%,#e0e9df 0,#bbd1cf 53%,#8caeac 100%);
+  }
+  body[data-holiday="on"] :is(.case-viewbar,.specimen-caption) {
+    background: linear-gradient(103deg,#18333c,#193533 58%,#1c3238);
+    border-color: #57716e;
+  }
+  body[data-holiday="on"] :is(.button-dark,.button-light,.sc-discuss,.request-guide__contact) {
+    background: linear-gradient(103deg,#fbd69d,#f5c27c);
+    color: #192924;
+    border-color: #edcc91;
+  }
+  body[data-holiday="on"] :is(.button-dark,.button-light,.sc-discuss,.request-guide__contact):hover {
+    color:#14231d; background:#ffe0a6;
+  }
+
+  /* This narrow snowbank marks the threshold between the street and gallery. */
+  body[data-holiday="on"] .tech-strip {
+    position: relative;
+    border-color: #4a696d;
+    background: linear-gradient(90deg,#172e38,#1d3b3d 58%,#19313b);
+  }
+  body[data-holiday="on"] .tech-strip::before {
+    content: ""; position: absolute; inset: -1px 0 auto; height: 6px;
+    background: var(--winter-drift) center / 600px 100% repeat-x;
+    pointer-events: none;
+  }
+  body[data-holiday="on"] .tech-item { border-color: #4a6665; }
+  body[data-holiday="on"] .tech-item svg { color: #f6cc90; }
+
+  /* The exhibition uses teal velvet and brass labels, leaving each print unfiltered. */
+  body[data-holiday="on"] #works { position: relative; isolation: isolate; }
+  body[data-holiday="on"] #works::before {
+    content: ""; position: absolute; z-index: -1; pointer-events:none;
+    inset: 0 calc((100% - 100vw)/2);
+    background:
+      radial-gradient(ellipse 75% 24% at 20% 4%,#29515477,transparent),
+      linear-gradient(165deg,#112c35,#0f252f 54%,#142e37);
+  }
+  body[data-holiday="on"] #works .section-head { position: relative; }
+  body[data-holiday="on"] .sc-works[data-layout="catalog"] > .sc-card:is(:first-child,:nth-child(4)) {
+    border: 1px solid #6c837b;
+    color: #f5f4e8;
+    background: linear-gradient(128deg,#193d43,#1f4242 58%,#293f3e);
+  }
+  body[data-holiday="on"] .sc-works[data-layout="catalog"] > .sc-card:nth-child(4) {
+    background: linear-gradient(125deg,#2c373e,#343846 70%,#353b43);
+  }
+  body[data-holiday="on"] .sc-works[data-layout="catalog"] > .sc-card:is(:first-child,:nth-child(4)) .sc-card-copy {
+    position: relative;
+    background: linear-gradient(113deg,transparent 45%,#f9d99807);
+  }
+  body[data-holiday="on"] .sc-works[data-layout="catalog"] > .sc-card:is(:first-child,:nth-child(4)) .sc-card-copy::after {
+    content:""; position:absolute; top:.75rem; right:.75rem; width:1.55rem; height:1.55rem;
+    pointer-events:none;
+    background: linear-gradient(135deg,transparent 48%,#b5a37b 49% 51%,transparent 52%) right top / .92rem .92rem no-repeat;
+    border:solid #a69877; border-width:1px 1px 0 0;
+  }
+  body[data-holiday="on"] #works .sc-kicker { color: #b9d8d2; }
+  body[data-holiday="on"] #works .sc-kicker::before { background: #e7b66e; }
+  body[data-holiday="on"] #works .sc-description { color:#cadbd9; }
+  body[data-holiday="on"] #works .sc-source { color: #ffda9d; text-decoration-color:#9c906e; }
+  body[data-holiday="on"] #works .sc-portrait { border-color: #405f65; }
+  body[data-holiday="on"] .sc-more {
+    color:#e4eeea; border-color:#76948d; background:#19363a;
+  }
+  body[data-holiday="on"] .sc-more:hover { color:#fff0d6; background:#294641; }
+  body[data-holiday="on"] .sc-more::before { color:#f5ca91; }
+  body[data-holiday="on"] .sc-category-select { color:#c8dad6; }
+  body[data-holiday="on"] .sc-category-select select {
+    color:#edf1e8; border-color:#749087; background-color:#203a3e;
+    background-image:
+      linear-gradient(45deg,transparent 50%,#f2cd96 51%),
+      linear-gradient(135deg,#f2cd96 50%,transparent 51%);
+  }
+  body[data-holiday="on"] .sc-filter[aria-pressed="true"] { background:#f6cb90; border-color:#f6cb90; color:#152822; }
+
+  /* A frosted brass instrument panel marks the working part of the site. */
+  body[data-holiday="on"] .calc-section {
+    background:
+      radial-gradient(ellipse at 95% 3%,#44706b60,transparent 39%),
+      linear-gradient(135deg,#203741,#18313c 65%,#203a40);
+    border-color:#627b7a;
+  }
+  body[data-holiday="on"] .vcalc {
+    --vc-panel:#172f35; --vc-deep:#0c202a; --vc-well:#254449;
+    --vc-line:#54706d; --vc-muted:#c6d9d6; --vc-accent:#f6ce92;
+    border-color:#8c9b8c; box-shadow:0 12px 36px -26px #0009,inset 0 1px #e6eee336;
+  }
+  body[data-holiday="on"] .vcalc-stage { background:linear-gradient(120deg,#26484a,#17333e); }
+  body[data-holiday="on"] .vcalc-screen { border-color:#70928b; }
+  body[data-holiday="on"] .vcalc-settings { border-color:#516b64; }
+  body[data-holiday="on"] .request-guide { background:#192f34; border-color:#66817a; }
+  body[data-holiday="on"] .request-guide__step { position:relative; border-color:#8a9b82; padding-inline-start:1.1rem; }
+  body[data-holiday="on"] .request-guide__step::before {
+    content:""; position:absolute; left:-4px; top:.35rem; width:6px; height:6px;
+    background:#eac48b; border-radius:50%; box-shadow:0 0 0 3px #294648;
+  }
+  body[data-holiday="on"] .request-guide__address { color:#ffdaa4; }
+
+  /* A deep spruce band surrounds the workshop and its mechanical studies. */
+  body[data-holiday="on"] #services { position:relative; isolation:isolate; }
+  body[data-holiday="on"] #services::before {
+    content:""; position:absolute; z-index:-1; inset:0 calc((100% - 100vw)/2); pointer-events:none;
+    background: radial-gradient(ellipse at 5% 90%,#294c48,transparent 56%),#152d32;
+  }
+  body[data-holiday="on"] :is(#services-body,.service-row) { border-color:#48665e; }
+  body[data-holiday="on"] .service-row[open] .service-title,
+  body[data-holiday="on"] .service-price { color:#f0d7a8; }
+  body[data-holiday="on"] .gear-study { --gear-surface:#193435; --gear-rule:#759187; }
+  body[data-holiday="on"] .gear-study canvas { background:radial-gradient(ellipse at 30% 14%,#3c5754,#162c32 78%); }
+  body[data-holiday="on"] .gallery-section {
+    position:relative;
+    background:
+      radial-gradient(ellipse at 4% 2%,#374a548c,transparent 64%),
+      linear-gradient(112deg,#25333d,#293441 50%,#343946);
+    border-color:#66737b;
+  }
+  body[data-holiday="on"] .gallery-section::before {
+    content:""; position:absolute; pointer-events:none; inset:0 0 auto; height:1px;
+    background:linear-gradient(90deg,transparent,#a3c6c6 23%,#ebddbc 52%,transparent 86%);
+  }
+  body[data-holiday="on"] .sc-media .sc-image { outline:1px solid #78919480; outline-offset:-1px; }
+  body[data-holiday="on"] .sc-media .sc-placeholder {
+    background-color:#203943;
+    background-image:
+      linear-gradient(90deg,#c0d0cc15 1px,transparent 1px),linear-gradient(#c0d0cc15 1px,transparent 1px),
+      radial-gradient(ellipse at 18% 0%,#4a6e70,transparent 78%);
+  }
+  body[data-holiday="on"] .sc-media .sc-placeholder--video { background-color:#333947; }
+  body[data-holiday="on"] .sc-review { padding:1.4rem; border:1px solid #75867d; border-radius:.45rem; background:#213d3e; }
+  body[data-holiday="on"] .sc-review figcaption { color:#f2d4a3; }
+  body[data-holiday="on"] .sc-faq-icon { color:#f0d4a1; border-color:#60796f; }
+  body[data-holiday="on"] .sc-faq[open] .sc-faq-icon { color:#172f30; background:#e2c99a; }
+  body[data-holiday="on"] .contact-wrap {
+    background:radial-gradient(ellipse at 70% 8%,#2b4d52 0,transparent 62%),#112936;
+    border-color:#64797a;
+  }
+  body[data-holiday="on"] #contact-details > div { border-color:#78928a; }
+  body[data-holiday="on"] #contact-details small { color:#d5e0d6; }
+  body[data-holiday="on"] .footer { background:#0b1a23; border-color:#5d6e65; }
+  body[data-holiday="on"] .footer .legal-links button { color:#cdd9d7; text-decoration-color:#85968b; }
+
+  /* The lightbox is part of the gallery even in the native top layer. */
+  body[data-holiday="on"] .sc-dialog {
+    background:#19323a; color:#edf4ee; outline:1px solid #78918a;
+    box-shadow:0 24px 80px #061219bd;
+  }
+  body[data-holiday="on"] .sc-dialog::backdrop { background:#041923dc; }
+  body[data-holiday="on"] .sc-viewer-head { background:linear-gradient(100deg,#193942,#213c39); }
+  body[data-holiday="on"] .sc-viewer-position { color:#c8dbd5; }
+  body[data-holiday="on"] .sc-viewer-copy h3 { color:#f4f4e9; }
+  body[data-holiday="on"] .sc-dialog .sc-kicker { color:#bbd4cc; }
+  body[data-holiday="on"] .sc-dialog .sc-source { color:#ffdc9f; text-decoration-color:#b4996f; }
+  body[data-holiday="on"] .sc-dialog .sc-viewer-detail { color:#d0dfd9; }
+  body[data-holiday="on"] .sc-frame-controls:not([hidden]) { background:#203c3f; border-color:#4f6c68; }
+  body[data-holiday="on"] .sc-dialog .sc-frame-option,
+  body[data-holiday="on"] .sc-dialog .sc-step {
+    color:#e7efe8; background:#203b3d; border-color:#81968b;
+  }
+  body[data-holiday="on"] .sc-dialog .sc-frame-option[aria-pressed="true"] { background:#f4d09a; border-color:#f4d09a; color:#172d2c; }
+  body[data-holiday="on"] .sc-dialog :is(.sc-viewer-close,.sc-step):hover { color:#ffdc9f; }
+  body[data-holiday="on"] .vk-legal { background:#f1f3eb; border-color:#899c89; }
+  body[data-holiday="on"] .vk-legal__head { background:#18363b; border-color:#648078; }
+  body[data-holiday="on"] .vk-legal__brand { color:#f7d8a1; }
+  body[data-holiday="on"] .vk-legal__nav { background:#dfe9df; }
+  body[data-holiday="on"] .vk-legal__tab[aria-current] { background:#21413e; }
+  body[data-holiday="on"] .vk-legal__close { background:#234742; color:#f7dfb3; border-color:#8c9d88; }
+}
+@media screen and (min-width:60rem) and (forced-colors:none) {
+  body[data-holiday="on"] #works .section-head::before {
+    content:""; position:absolute; z-index:-1; pointer-events:none;
+    width:clamp(7rem,10vw,11rem); aspect-ratio:1; top:50%; left:48%;
+    transform:translate(-50%,-50%) rotate(9deg);
+    background:var(--winter-crystal) center / contain no-repeat; opacity:.42;
+  }
+}
+@media screen and (max-width:42rem) and (forced-colors:none) {
+  body[data-holiday="on"] .mast::before { height:13px; background-size:220px 17px; }
+  body[data-holiday="on"] .tech-strip::before { height:4px; }
+  body[data-holiday="on"] .sc-review { padding:1.1rem; }
+}

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ru" data-studio="studio-additive">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf7f0">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="content-mode" content="static">
+  <meta name="description" content="3D-печать деталей и авторских фигурок в Москве. Посмотрите работы студии и рассчитайте стоимость партии по файлу STL, OBJ, 3MF или STEP.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Studio Additive">
+  <meta property="og:title" content="Studio Additive — 3D-печать на заказ в Москве">
+  <meta property="og:description" content="3D-печать деталей и авторских фигурок в Москве. Посмотрите работы студии и рассчитайте стоимость партии по файлу STL, OBJ, 3MF или STEP.">
+  <meta property="og:url" content="https://etozhejohan.github.io/workaem-previews/print-lab/studio-additive/">
+  <meta property="og:image" content="https://etozhejohan.github.io/workaem-previews/print-lab/studio-additive/assets/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://etozhejohan.github.io/workaem-previews/print-lab/studio-additive/assets/share.jpg">
+  <title>Studio Additive — 3D-печать на заказ в Москве</title>
+  <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="./assets/roboto-condensed-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./theme.css" data-vk-legal-css>
+  <script type="module" src="./studio.mjs"></script>
+</head>
+<body id="top" data-holiday="off">
+  <a class="skip" href="#main">К содержанию</a>
+  <header class="mast">
+    <div class="shell mast-inner">
+      <a class="brand" href="#top"><img src="./assets/mark.svg" alt="" width="34" height="38"><strong data-brand>Studio Additive</strong></a>
+      <nav class="navigation" id="navigation" aria-label="Основная навигация">
+        <a href="#works">Работы</a><a href="#calculator">Калькулятор</a><a href="#services">Услуги</a><a href="#contacts">Контакты</a>
+      </nav>
+      <button class="season" type="button" aria-pressed="false" data-holiday-toggle>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3M3.8 10.4l4.1-1.1-1.1-4.1m13.4 8.4-4.1 1.1 1.1 4.1M6.8 18.8l1.1-4.1-4.1-1.1m13.4-8.4-1.1 4.1 4.1 1.1"/></svg>
+        <span>Новогодний режим</span><i class="switch" aria-hidden="true"></i>
+      </button>
+      <button type="button" id="menu-button" class="menu-button" aria-label="Открыть меню" aria-controls="navigation" aria-expanded="false"><i></i><i></i></button>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero shell" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="kicker hero-kicker"><span class="kicker-line"></span><span data-copy="heroEyebrow">Студия 3D-печати</span></p>
+        <h1 id="hero-title"><span id="hero-title-main">От образца</span> <em id="hero-accent">до тиража.</em></h1>
+        <p class="hero-description" id="hero-description">Печатаем детали и авторские фигурки в Москве. В парке больше 20 принтеров Bambu Lab, поэтому одну партию можно запустить сразу на нескольких машинах.</p>
+        <div class="hero-actions"><a class="button button-dark" href="#calculator"><span class="layer-icon" aria-hidden="true">▱</span><span data-copy="heroPrimary">Рассчитать тираж</span></a><a class="works-link" href="#works" data-copy="heroSecondary">Смотреть работы</a></div>
+        <p class="location"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M16 8c0 4.1-6 9-6 9S4 12.1 4 8a6 6 0 1 1 12 0Z"/><circle cx="10" cy="8" r="2"/></svg><span id="profile-location">Москва · FDM-печать</span></p>
+      </div>
+      <figure class="specimen" data-case="custom" data-view="photo" data-holiday-stage>
+        <div class="case-viewbar">
+          <span class="view-label" id="view-label"><i aria-hidden="true"></i>Работа мастерской</span>
+          <div class="view-control" aria-label="Вид работы" role="group">
+            <button type="button" id="photo-mode" aria-controls="hero-photo" aria-pressed="true" disabled>Фото</button>
+            <button type="button" id="model-mode" hidden aria-controls="hero-object" aria-pressed="false" disabled>Контур</button>
+            <button type="button" id="three-mode" aria-controls="hero-three" aria-pressed="false" disabled>3D-пример</button>
+          </div>
+        </div>
+        <div class="specimen-stage">
+          <div class="stage-grid" aria-hidden="true"></div>
+          <img id="hero-photo" src="./assets/additive-batch.webp" alt="Огненные кони · партия из шести фигурок" fetchpriority="high">
+          <div id="hero-object" hidden></div>
+          <div id="hero-three" hidden></div>
+          <i class="axis-mark axis-left" aria-hidden="true"></i><i class="axis-mark axis-right" aria-hidden="true"></i>
+        </div>
+        <figcaption class="specimen-caption"><div><span class="caption-over" id="hero-over">Серийная печать</span><strong id="specimen-name">Огненные кони · партия из шести фигурок</strong></div><a id="case-link" class="case-link" href="#works">Подробнее</a></figcaption>
+      </figure>
+    </section>
+    <div class="tech-strip"><div class="shell tech-inner" id="service-shortcuts" aria-label="Технологии мастерской"></div></div>
+    <section class="shell section" id="works">
+      <div class="section-head"><div><p class="kicker"><span class="kicker-line"></span>Портфолио</p><h2 data-copy="worksTitle">Что печатает студия</h2></div><p class="section-intro" data-copy="worksIntro">Подвижные фигурки, подарки и макеты. Откройте карточку, чтобы рассмотреть детали и обсудить похожий заказ.</p></div>
+      <div id="works-body"></div>
+    </section>
+    <section class="calc-section" id="calculator"><div class="shell section">
+      <div class="section-head"><div><p class="kicker"><span class="kicker-line"></span>Калькулятор FDM</p><h2 data-copy="calcTitle">Сколько стоит партия?</h2></div><div class="calc-intro"><p class="section-intro" data-copy="calcIntro">Загрузите модель одной детали. Выберите пластик и измените количество, чтобы сравнить стоимость образца и всей партии.</p><a href="#request-guide">У меня нет 3D-модели</a></div></div>
+      <div id="calculator-body"></div><div id="request-guide"></div>
+    </div></section>
+    <section class="shell section services-layout" id="services">
+      <div class="services-head"><p class="kicker"><span class="kicker-line"></span>Технологии</p><h2 data-copy="servicesTitle">От файла до партии</h2>
+        <figure class="gear-study" hidden>
+          <canvas width="640" height="336" role="img" aria-label="Две шестерни в зацеплении. Маленькая вращается быстрее большой в противоположном направлении."></canvas>
+          <figcaption><span>Зацепление шестерён</span><button type="button" disabled><i aria-hidden="true"></i><span>Запустить</span></button></figcaption>
+        </figure>
+      </div><div id="services-body"></div>
+    </section>
+    <section class="gallery-section" id="media" hidden><div class="shell section">
+      <div class="section-head"><div><p class="kicker"><span class="kicker-line"></span>Фото и видео</p><h2 data-copy="mediaTitle">Процесс печати</h2></div></div>
+      <div id="media-body"></div>
+    </div></section>
+    <section class="shell section" id="reviews" hidden><div class="section-head"><h2 data-copy="reviewsTitle">Отзывы о студии</h2></div><div id="reviews-body"></div></section>
+    <section class="shell section services-layout" id="faq"><div><p class="kicker"><span class="kicker-line"></span>Перед заказом</p><h2 data-copy="faqTitle">Перед запуском</h2></div><div id="faq-body"></div></section>
+    <section class="contact-wrap" id="contacts"><div class="shell contact-section">
+      <div><p class="kicker"><span class="kicker-line"></span>Контакты</p><h2 data-copy="contactTitle">Обсудим тираж?</h2><p class="contact-intro" data-copy="contactIntro">Отправьте мастеру модель или ссылку на неё. Укажите количество, желаемые цвета и дату, к которой нужна партия.</p><a id="contact-btn" class="button button-light" href="https://t.me/ahkakprosto3d" target="_blank" rel="noopener noreferrer" data-copy="contactButton">Написать мастеру</a></div>
+      <address id="contact-details"></address>
+    </div>
+
+    </section>
+  </main>
+  <footer class="footer"><div class="shell foot-inner"><a class="brand" href="#top"><img src="./assets/mark.svg" alt="" width="25" height="28"><strong data-brand>Studio Additive</strong></a><div class="legal-links"><button type="button" data-legal="privacy">Политика конфиденциальности</button><button type="button" data-legal="requisites">Реквизиты</button><button type="button" data-legal="terms">Условия расчёта</button></div></div><div class="shell proposal-footer"><span>Демонстрационная версия · Тарифы для примера</span><a href="./admin.html?demo=1">Демо редактора ↗</a></div></footer>
+  <div id="legal-root"></div>
+  <p id="startup-error" role="status" hidden></p>
+  <noscript>Для расчёта по модели и просмотра галереи включите JavaScript. С мастерской можно связаться по ссылке в разделе «Контакты».</noscript>
+</body>
+</html>

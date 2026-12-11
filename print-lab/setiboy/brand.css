@@ -1,0 +1,107 @@
+#fitment {
+  margin: 0 0 clamp(1.6rem, 3vw, 2.6rem);
+  padding: clamp(1rem, 2.3vw, 2rem);
+  border: 1px solid var(--line);
+  border-radius: .65rem;
+  background: color-mix(in srgb, var(--paper), var(--ink) 3%);
+  color: var(--ink);
+}
+#fitment .fitment-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(17rem, 1.25fr);
+  gap: 1rem;
+}
+#fitment.fitment-extra .fitment-fields {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(17rem, 1.25fr);
+}
+#fitment .fitment-field, #fitment fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: .88rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+#fitment legend { padding: 0 }
+#fitment select, #fitment input[type="text"], #fitment .fitment-options {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 3.25rem;
+  margin-top: .5rem;
+  padding: .6rem .8rem;
+  border: 1px solid color-mix(in srgb, var(--line), var(--ink) 20%);
+  border-radius: .42rem;
+  background: var(--paper);
+  color: var(--ink);
+  font: 500 1rem/1.3 var(--sans);
+}
+#fitment select { cursor: pointer }
+#fitment .fitment-options {
+  display: flex;
+  gap: .25rem;
+  padding: .22rem;
+}
+#fitment .fitment-options label {
+  display: flex;
+  position: relative;
+  flex: auto;
+  cursor: pointer;
+}
+#fitment input[type="radio"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+#fitment .fitment-options span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  padding: .45rem .5rem;
+  font: 650 .93rem/1.15 var(--display);
+  border-radius: .28rem;
+  text-align: center;
+}
+#fitment input[type="radio"]:checked + span { background: var(--ink); color: var(--paper) }
+#fitment select:focus-visible, #fitment input[type="text"]:focus-visible,
+#fitment input[type="radio"]:focus-visible + span {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+#fitment .fitment-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.35rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+#fitment .fitment-summary > div { min-width: 0; overflow-wrap: anywhere }
+#fitment-result { font: 720 clamp(1.25rem, 1.9vw, 1.5rem)/1.2 var(--display); letter-spacing: -.025em }
+#fitment p { margin: .25rem 0 0; color: var(--muted); font-size: .91rem; line-height: 1.4 }
+#fitment-send { flex-shrink: 0 }
+@media (prefers-reduced-motion: no-preference) {
+  #fitment .fitment-options span { transition: color .18s, background-color .18s }
+  #fitment-send svg { transition: transform .18s ease-out }
+  #fitment-send:hover svg { transform: translate(2px, -2px) }
+}
+@media (max-width: 66rem) {
+  #fitment.fitment-extra .fitment-fields { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+@media (max-width: 50rem) {
+  #fitment .fitment-fields { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  #fitment fieldset, #fitment.fitment-extra .fitment-field:nth-of-type(3) { grid-column: 1 / -1 }
+  #fitment .fitment-summary { align-items: stretch; flex-direction: column }
+}
+@media (max-width: 30rem) {
+  #fitment .fitment-fields, #fitment.fitment-extra .fitment-fields { grid-template-columns: minmax(0, 1fr) }
+  #fitment .fitment-options span { padding-inline: .25rem }
+  #fitment-send { padding-inline: .5rem }
+}
