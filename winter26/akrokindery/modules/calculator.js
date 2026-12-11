@@ -6,6 +6,7 @@ const formatMoney = new Intl.NumberFormat('ru-RU', {
 });
 const plural = new Intl.PluralRules('ru-RU');
 const visitNouns = { one: 'занятие', few: 'занятия', many: 'занятий', other: 'занятия' };
+const mountedCalculators = new WeakMap();
 
 function visitCount(count) {
   return `${count.toLocaleString('ru-RU')} ${visitNouns[plural.select(count)]}`;
@@ -46,6 +47,10 @@ function comparePackage(single, rate) {
 
 export function mountCalculator(container, data) {
   if (!container) return;
+  const previous = mountedCalculators.get(container);
+  const choice = previous?.choice();
+  previous?.dispose();
+  mountedCalculators.delete(container);
   const rates = (Array.isArray(data.rates) ? data.rates : []).filter(rate =>
     rate && Number.isSafeInteger(rate.visits) && rate.visits > 0 &&
     Number.isFinite(rate.price) && rate.price >= 0
@@ -185,11 +190,12 @@ export function mountCalculator(container, data) {
     }
   }
 
-  function showProgram(announce) {
+  function showProgram(announce, preferredRate) {
     const options = rates.filter(rate => String(rate.programId) === select.value)
       .sort((a, b) => a.visits - b.visits || a.price - b.price);
     const single = options.find(rate => rate.visits === 1);
-    const selected = options.find(rate => rate.visits === 4) || options[0];
+    const selected = options.find(rate => String(rate.id ?? rate.visits) === preferredRate)
+      || options.find(rate => rate.visits === 4) || options[0];
     choices.replaceChildren();
     for (const rate of options) {
       const label = document.createElement('label');
@@ -197,6 +203,7 @@ export function mountCalculator(container, data) {
       const input = document.createElement('input');
       input.type = 'radio';
       input.name = 'akrokindery-calculator-package';
+      input.value = String(rate.id ?? rate.visits);
       input.checked = rate === selected;
       const body = document.createElement('span');
       body.className = 'akc-option-body';
@@ -219,6 +226,36 @@ export function mountCalculator(container, data) {
     showRate(selected, single, announce);
   }
 
+  let edited = false;
+  find('.akc-controls').addEventListener('change', () => { edited = true; });
   select.addEventListener('change', () => showProgram(true));
-  showProgram(false);
+
+  function scheduleProgram() {
+    const prefix = '#schedule?';
+    if (!location.hash.startsWith(prefix)) return null;
+    return new URLSearchParams(location.hash.slice(prefix.length)).get('program');
+  }
+  const available = id => programs.some(program => String(program.id) === id);
+  function syncScheduleProgram() {
+    const id = scheduleProgram();
+    if (!available(id)) return;
+    if (id !== select.value) {
+      select.value = id;
+      edited = false;
+      showProgram(false);
+    }
+  }
+
+  const routed = scheduleProgram();
+  if (choice?.edited && available(choice.program)) {
+    select.value = choice.program;
+    edited = true;
+  } else if (available(routed)) select.value = routed;
+  else if (choice && available(choice.program)) select.value = choice.program;
+  showProgram(false, select.value === choice?.program ? choice.rate : undefined);
+  window.addEventListener('hashchange', syncScheduleProgram);
+  mountedCalculators.set(container, {
+    choice: () => ({ program: select.value, rate: choices.querySelector(':checked')?.value, edited }),
+    dispose: () => window.removeEventListener('hashchange', syncScheduleProgram),
+  });
 }

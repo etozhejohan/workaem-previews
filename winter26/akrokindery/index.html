@@ -9,24 +9,28 @@
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ru_RU">
   <meta property="og:title" content="Акрокиндеры — студия акробатики в Казани">
-  <meta property="og:description" content="Знакомство с тренером, подбор занятия и календарь секции Андрея Новикова.">
-  <meta property="og:image" content="https://etozhejohan.github.io/workaem-previews/winter26/akrokindery/assets/share.jpg">
+  <meta property="og:description" content="Видео из зала, занятия для детей и взрослых и запись к тренеру Андрею Новикову.">
+  <meta property="og:image" content="https://etozhejohan.github.io/workaem-previews/winter26/akrokindery/assets/club-share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Акрокиндеры. Акробатика и ОФП с Андреем Новиковым в Казани. Кадр прыжка на синем ковре.">
   <title>Акрокиндеры — студия акробатики в Казани</title>
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/fonts/fonts.css">
-  <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="modules/programs.css">
+  <link rel="stylesheet" href="styles.css?v=dojo1">
+  <link rel="stylesheet" href="modules/programs.css?v=coachfilms">
   <link rel="stylesheet" href="modules/schedule.css?v=flight2">
   <link rel="stylesheet" href="modules/calculator.css?v=flight2">
   <link rel="stylesheet" href="modules/season.css">
   <link rel="stylesheet" href="modules/details.css">
-  <link rel="stylesheet" href="modules/media.css?v=flight2">
+  <link rel="stylesheet" href="modules/media.css?v=dojo1">
   <link rel="stylesheet" href="modules/legal.css">
   <link rel="stylesheet" href="modules/brief.css">
-  <link rel="stylesheet" href="modules/hero-motion.css">
+  <link rel="stylesheet" href="modules/hero-motion.css?v=dojo1">
+  <link rel="stylesheet" href="modules/film-viewer.css?v=dojo1">
   <link rel="stylesheet" href="modules/flight-stage.css?v=flip3">
   <link rel="stylesheet" href="modules/page-motion.css">
-  <script type="module" src="main.js?v=blond"></script>
+  <script type="module" src="main.js?v=dojo1"></script>
 </head>
 <body>
   <a class="skip-site" href="#main">К содержанию</a>
@@ -35,6 +39,7 @@
       <a class="brand" href="#top" aria-label="Акрокиндеры, в начало"><img src="assets/mark.svg" width="43" height="37" alt=""><span>АКРОКИНДЕРЫ</span></a>
       <nav class="main-nav" id="main-nav" aria-label="Основная навигация">
         <a href="#programs">Направления</a><a href="#coach">Тренер</a><a href="#schedule">Расписание</a><a href="#calculator">Стоимость</a>
+        <button type="button" class="mobile-nav-book" data-brief>Записаться на занятие</button>
       </nav>
       <div class="header-actions"><button class="season-toggle" type="button" aria-label="Включить новогодний стиль">❄</button><button type="button" class="head-book" data-brief>Записаться</button><button type="button" id="menu-toggle" class="menu-toggle" aria-label="Открыть меню" aria-controls="main-nav" aria-expanded="false"><i></i><i></i></button></div>
     </div>
@@ -43,9 +48,21 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-stage">
         <div class="hero-photo" id="hero-frame">
-          <img id="hero-image" src="assets/hero.webp" width="1536" height="1024" loading="eager" fetchpriority="high" alt="Акробат в оранжевой футболке выполняет прыжок в группировке. Постановочная иллюстрация.">
+          <img id="hero-image" src="assets/training-281.webp" width="720" height="625" loading="eager" fetchpriority="high" alt="Прыжок в зале секции на синем ковре.">
           <video class="hero-film" muted loop playsinline preload="none" aria-hidden="true" disablepictureinpicture></video>
           <div class="hero-traces" aria-hidden="true"><i></i><i></i><i></i></div>
+        </div>
+        <div id="coach-reel" class="hero-reel" hidden role="group" aria-label="Ролики из канала секции">
+          <div class="reel-info">
+            <p class="reel-source"><i aria-hidden="true"></i>Из канала секции</p>
+            <div class="reel-caption" aria-live="polite" aria-atomic="true"><span class="reel-title"></span></div>
+            <button type="button" class="reel-play" aria-haspopup="dialog"><i aria-hidden="true"></i>Смотреть видео</button>
+          </div>
+          <div class="reel-switcher">
+            <button type="button" class="reel-prev" aria-label="Предыдущий ролик"><i aria-hidden="true"></i></button>
+            <span class="reel-count" aria-hidden="true"></span>
+            <button type="button" class="reel-next" aria-label="Следующий ролик"><i aria-hidden="true"></i></button>
+          </div>
         </div>
         <div id="hero-flight" class="hero-flight" hidden role="img" aria-label="Светловолосый акробат выполняет сальто назад в группировке и приземляется на обе ноги."></div>
         <div class="frame hero-inner">
@@ -60,7 +77,7 @@
           <span class="hero-film-credit" hidden></span>
           <div class="hero-player">
             <div class="hero-scenes" role="group" aria-label="Сюжет первого экрана">
-              <button type="button" data-scene="frame" aria-controls="hero-frame" aria-pressed="true"><span class="scene-film-icon" aria-hidden="true"></span><span class="scene-name">В кадре</span></button>
+              <button type="button" data-scene="frame" aria-controls="hero-frame coach-reel" aria-pressed="true"><span class="scene-film-icon" aria-hidden="true"></span><span class="scene-name">В кадре</span></button>
               <button type="button" data-scene="flight" aria-controls="hero-flight" aria-pressed="false"><span class="scene-arc-icon" aria-hidden="true"></span>Траектория</button>
             </div>
             <button type="button" class="hero-speed" aria-label="Замедленное воспроизведение" aria-pressed="false" title="Замедлить вдвое">½×</button>

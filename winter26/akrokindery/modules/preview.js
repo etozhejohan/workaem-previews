@@ -1,5 +1,5 @@
-import { defaults } from '../data.js?v=flight2';
-import { apiOrigin } from '../store.js';
+import { defaults } from '../data.js?v=dojo1';
+import { allowEditorFilm, apiOrigin, preserveHeroMedia, updateDemoCoverage } from '../store.js?v=dojo1';
 
 const storagePrefix = 'akrokindery.editor-preview.';
 
@@ -19,7 +19,8 @@ export function openEditorPreview(draft, demo) {
       }
     }
     prepare(data.hero, 'image', defaults.hero.image);
-    prepare(data.hero, 'video');
+    const hasDemoFilm = demo && data.hero.video?.startsWith('blob:');
+    if (!hasDemoFilm) prepare(data.hero, 'video');
     prepare(data.coach, 'image');
     for (const program of data.programs) {
       prepare(program, 'image', defaults.programs.find(item => item.id === program.id)?.image || '');
@@ -59,12 +60,16 @@ export function readEditorPreview() {
     return null;
   }
   if (!packet.data?.hero || !Number.isFinite(packet.expiresAt) || packet.expiresAt < Date.now()) return null;
+  preserveHeroMedia(packet.data.hero, packet.data.hero);
+  updateDemoCoverage(packet.data);
+  if (packet.demo) allowEditorFilm(packet.data.hero.video);
   const notice = document.createElement('aside');
   notice.setAttribute('aria-label', 'Предпросмотр');
   notice.style.cssText = 'background:#ff572d;color:#181b17;padding:9px 16px;text-align:center;font:600 14px/1.45 "Golos Text",Arial,sans-serif;';
   notice.textContent = packet.demo ? 'Предпросмотр демоверсии · Изменения видны только вам.' :
     'Предпросмотр черновика · Изменения ещё не опубликованы.';
   if (packet.localMedia) notice.append(' Локальные файлы демоверсии доступны в редакторе.');
+  if (packet.demo && packet.data.hero.video?.startsWith('blob:')) notice.append(' Для показа загруженного ролика держите вкладку редактора открытой.');
   document.body.prepend(notice);
   document.title = 'Предпросмотр · ' + document.title;
   return packet.data;

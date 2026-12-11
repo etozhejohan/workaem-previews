@@ -114,20 +114,29 @@
 .akp-dialog-title { margin-bottom: .95rem; font-size: clamp(2rem, 5vw, 3.3rem); }
 .akp-details { padding: clamp(1.25rem, 4vw, 2.25rem); }
 .akp-description { white-space: pre-line; }
-.akp-action {
+.akp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem 1.15rem;
+  margin-top: 1.5rem;
+}
+.akp-action, .akp-schedule {
   display: inline-flex;
   align-items: center;
   min-height: 3rem;
   justify-content: center;
-  background: var(--akp-ink);
-  color: #fff;
-  border-radius: .4rem;
-  padding: .65rem 1.25rem;
-  margin-top: 1.5rem;
-  text-decoration: none;
   font-weight: 700;
 }
+.akp-action {
+  background: var(--akp-ink);
+  color: #fff;
+  border: 0;
+  border-radius: .4rem;
+  padding: .65rem 1.25rem;
+}
 .akp-action:hover { background: #35383f; }
+.akp-schedule { text-underline-offset: .25em; }
 .akp-dismiss {
   position: absolute;
   top: .8rem;

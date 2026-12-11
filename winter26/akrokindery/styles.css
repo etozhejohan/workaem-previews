@@ -23,6 +23,10 @@ a { color:inherit; }
 .brand span {font:700 italic 1.65rem/.97 var(--display); letter-spacing:-.052em; transform:skewX(-5deg); }
 .main-nav,.header-actions,.hero-actions { display:flex; align-items:center; }
 .main-nav { gap:clamp(16px,2.1vw,38px); }
+.mobile-nav-book { display:none; }
+@media(max-width:760px) {
+  .main-nav .mobile-nav-book { display:block; grid-column:1/-1; justify-self:start; margin-top:4px; padding:11px 16px; min-height:44px; border:0; border-radius:4px; color:#161616; background:#ff8b62; font-weight:650; }
+}
 .main-nav a,.hero-secondary,.band-channel,.head-book {font-size:.875rem; font-weight:550; text-decoration:none;}
 .main-nav a { position:relative; color:#edeeed; padding:12px 0; }
 .main-nav a::after { content:""; position:absolute; inset:auto 0 6px; height:2px; background:var(--accent); transform:scaleX(0); transform-origin:left; transition:transform .25s; }

@@ -1,17 +1,18 @@
-import { defaults, itemTemplates } from '../data.js?v=flight2';
-import { apiOrigin, heroVideoUrl, preserveHeroMedia } from '../store.js?v=flight2';
+import { defaults, itemTemplates } from '../data.js?v=dojo1';
+import { apiOrigin, heroVideoUrl, preserveHeroMedia, updateDemoCoverage } from '../store.js?v=dojo1';
 import { acceptFor, uploadMedia } from './upload.js';
-import { openEditorPreview } from '../modules/preview.js?v=flight2';
+import { openEditorPreview } from '../modules/preview.js?v=dojo1';
+import { telegramPostUrl } from '../modules/coverage.js?v=dojo1';
 
 const sections = [
-  ['hero', 'Главный экран', 'Заголовок, фотография и кнопка, с которых начинается знакомство с секцией.'],
+  ['hero', 'Главный экран', 'Для «В кадре» можно загрузить свой ролик. Если поле видео пустое, посетители увидят подборку из раздела «Видео в Telegram».'],
   ['branding', 'Название и оформление', 'Название секции, подписи на главной странице и кнопки в контактах.'],
   ['programs', 'Направления', 'Карточки занятий показываются на сайте в выбранном порядке.', 'programsSection'],
   ['schedule', 'Расписание', 'Укажите направление, день недели и время начала занятия по Казани.', 'scheduleSection'],
   ['rates', 'Цены', 'Калькулятор использует стоимость и количество занятий в каждом пакете.', 'calculatorSection'],
   ['coach', 'Тренер', 'Представьте тренера и загрузите его фотографию.'],
   ['media', 'Фото и видео', 'Подготовьте подпись и добавьте файл. Карточка с пустой ссылкой служит заглушкой.', 'mediaSection'],
-  ['coverage', 'Видео в Telegram', 'Ссылки на публикации канала появляются под фотографиями и видео.'],
+  ['coverage', 'Видео в Telegram', 'Добавьте ссылки на видеопубликации секции. Кнопки «Выше» и «Ниже» задают порядок роликов в подборке «В кадре». Загруженный для главного экрана видеофайл имеет приоритет.'],
   ['reviews', 'Отзывы', 'Публикуйте отзывы с разрешения автора. Для детских материалов получите согласие законного представителя.', 'reviewsSection'],
   ['faq', 'Вопросы и ответы', 'Что ученикам и родителям важно знать до первой тренировки.', 'faqSection'],
   ['contact', 'Контакты', 'Адрес зала, телефон и ссылки, по которым посетители могут связаться с тренером.'],
@@ -69,6 +70,7 @@ function merge(base, saved) {
 function normalize(saved) {
   const result = merge(defaults,saved);
   preserveHeroMedia(result.hero,saved?.hero);
+  updateDemoCoverage(result);
   for (const [k, template] of Object.entries(itemTemplates)) {
     result[k] = result[k].map(entry => merge(template,entry));
   }
@@ -504,7 +506,7 @@ function checkEntry(object,path) {
     }
     if (['title','author','text','question','answer','name','cta'].includes(key) && !String(value).trim()) return invalid(p,'Заполните поле «'+labelFor(key)+'».');
     if (key==='type' && !['photo','video'].includes(value)) return invalid(p,'Выберите тип материала.');
-    if (path[0]==='coverage' && key==='url' && !/^https:\/\/t\.me\/[a-z\d_]+\/\d+\/?$/i.test(value)) return invalid(p,'Укажите ссылку на отдельную публикацию Telegram, например https://t.me/kinderflip_kzn/123.');
+    if (path[0]==='coverage' && key==='url' && !telegramPostUrl(value)) return invalid(p,'Укажите ссылку на отдельную публикацию Telegram, например https://t.me/kinderflip_kzn/123.');
     if (path[0]==='hero' && key==='video' && value && !(demo && localFiles.get(value)?.contentType.startsWith('video/')) && !heroVideoUrl(value,new URL('../',location.href))) {
       return invalid(p,'Выберите MP4 или WebM из библиотеки, загрузите видео или укажите файл из папки assets на сайте.');
     }

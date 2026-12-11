@@ -1,5 +1,5 @@
-import { apiOrigin } from '../store.js';
-import { initCoverage } from './coverage.js';
+import { apiOrigin } from '../store.js?v=dojo1';
+import { initCoverage } from './coverage.js?v=dojo1';
 
 function element(tag, className = '', label = '') {
   const node = document.createElement(tag);
@@ -37,7 +37,7 @@ function makePoster(type) {
   return artwork;
 }
 
-function openViewer(card, src, poster, trigger) {
+export function openViewer(card, src, poster, trigger, playOnOpen = false) {
   const dialog = element('dialog', 'ak-media-dialog');
   const title = element('h3', '', card.title || formats[card.type]);
   const close = element('button', 'ak-media-dialog__close', 'Закрыть');
@@ -83,15 +83,19 @@ function openViewer(card, src, poster, trigger) {
     if (trigger.isConnected) trigger.focus({ preventScroll: true });
   }, { once: true });
   dialog.showModal();
+  if (isVideo && playOnOpen) {
+    player.play().catch(() => { /* The native play control remains available. */ });
+  }
   close.focus({ preventScroll: true });
 }
 
-function makeCard(card) {
+function makeCard(card, src) {
   const article = element('article', 'ak-media__card');
-  const src = mediaUrl(card.url);
   const poster = mediaUrl(card.poster);
-  const picture = card.type === 'photo' ? src || poster : poster;
-  const art = element(src ? 'button' : 'div', 'ak-media__visual');
+  const picture = card.type === 'photo' ? src : poster;
+  const art = element('button', 'ak-media__visual');
+  art.type = 'button';
+  art.setAttribute('aria-label', 'Открыть ' + formats[card.type].toLowerCase() + ' «' + (card.title || formats[card.type]) + '»');
   art.append(makePoster(card.type));
   if (picture) {
     const img = element('img', 'ak-media__thumbnail');
@@ -102,14 +106,8 @@ function makeCard(card) {
     img.src = picture;
     art.append(img);
   }
-  if (src) {
-    art.type = 'button';
-    art.setAttribute('aria-label', 'Открыть ' + formats[card.type].toLowerCase() + ' «' + (card.title || formats[card.type]) + '»');
-    art.append(element('span', 'ak-media__action', card.type === 'video' ? 'Смотреть видео' : 'Открыть фото'));
-    art.addEventListener('click', () => openViewer(card, src, poster, art));
-  } else {
-    art.append(element('span', 'ak-media__soon', 'Скоро'));
-  }
+  art.append(element('span', 'ak-media__action', card.type === 'video' ? 'Смотреть видео' : 'Открыть фото'));
+  art.addEventListener('click', () => openViewer(card, src, poster, art));
   article.append(art, element('h3', 'ak-media__caption', card.title || formats[card.type]));
   if (card.description) article.append(element('p', 'ak-media__description', card.description));
   return article;
@@ -134,14 +132,16 @@ export function mountMedia(container, data) {
   const announcement = element('p', 'ak-media__sr');
   announcement.setAttribute('role', 'status');
   const buttons = new Map();
-  const entries = cards.map(card => ({ type: card.type, node: makeCard(card) }));
-  const empty = element('p', 'ak-media__empty');
-  const emptyLabels = { all: 'Здесь появятся материалы с тренировок.', photo: 'Фотографий пока нет.', video: 'Видео пока нет.' };
+  const entries = [];
+  for (const card of cards) {
+    const src = mediaUrl(card.url);
+    if (src) entries.push({ type: card.type, node: makeCard(card, src) });
+  }
   const categories = Object.keys(formats);
   const activeAnimations = new Set();
   let visible = [];
   let current = null;
-  grid.append(...entries.map(entry => entry.node), empty);
+  grid.append(...entries.map(entry => entry.node));
   function show(category, announce = false) {
     if (current === category) return;
     const direction = Math.sign(categories.indexOf(category) - categories.indexOf(current));
@@ -161,8 +161,6 @@ export function mountMedia(container, data) {
       const hide = category !== 'all' && entry.type !== category;
       if (entry.node.hidden !== hide) entry.node.hidden = hide;
     }
-    empty.hidden = visible.length > 0;
-    if (!visible.length) empty.textContent = emptyLabels[category];
     if (announce) announcement.textContent = formats[category] + '. Материалов в подборке — ' + visible.length + '.';
 
     if (!motion) return;
@@ -179,19 +177,26 @@ export function mountMedia(container, data) {
       animation.onfinish = () => activeAnimations.delete(animation);
     }
   }
-  for (const [category, label] of Object.entries(formats)) {
-    const button = element('button', 'ak-media__filter', label);
-    button.type = 'button';
-    button.setAttribute('aria-pressed', 'false');
-    button.addEventListener('click', () => show(category, true));
-    filters.append(button);
-    buttons.set(category, button);
+  if (new Set(entries.map(entry => entry.type)).size > 1) {
+    for (const [category, label] of Object.entries(formats)) {
+      const button = element('button', 'ak-media__filter', label);
+      button.type = 'button';
+      button.setAttribute('aria-pressed', 'false');
+      button.addEventListener('click', () => show(category, true));
+      filters.append(button);
+      buttons.set(category, button);
+    }
+    heading.append(filters);
+    show('all');
   }
-  if (cards.length) heading.append(filters);
   const coverage = element('div');
   initCoverage(coverage, data);
-  wrapper.append(heading, grid, announcement, coverage);
+  wrapper.append(heading);
+  if (entries.length) wrapper.append(grid, announcement);
+  if (!coverage.hidden) wrapper.append(coverage);
+  if (!entries.length) {
+    wrapper.append(element('p', 'ak-media__empty', 'Здесь появятся новые фото и видео из зала.'));
+  }
   container.classList.add('ak-media');
   container.replaceChildren(wrapper);
-  show('all');
 }

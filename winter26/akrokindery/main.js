@@ -1,15 +1,15 @@
-import { defaults } from './data.js?v=flight2';
-import { loadContent } from './store.js?v=flight2';
-import { mountPrograms } from './modules/programs.js';
-import { mountSchedule } from './modules/schedule.js?v=flight2';
-import { mountCalculator } from './modules/calculator.js?v=flight2';
-import { mountMedia } from './modules/media.js?v=flight2';
+import { defaults } from './data.js?v=dojo1';
+import { loadContent } from './store.js?v=dojo1';
+import { mountPrograms } from './modules/programs.js?v=coachfilms';
+import { mountSchedule } from './modules/schedule.js?v=coachfilms';
+import { mountCalculator } from './modules/calculator.js?v=dojo1';
+import { mountMedia } from './modules/media.js?v=dojo1';
 import { mountCoach, mountReviews, mountFaq } from './modules/details.js';
-import { mountLegal } from './modules/legal.js?v=flight2';
+import { mountLegal } from './modules/legal.js?v=dojo1';
 import { initSeason } from './modules/season.js?v=flight2';
-import { initBrief } from './modules/brief.js';
-import { readEditorPreview } from './modules/preview.js?v=flight2';
-import { initHeroMotion } from './modules/hero-motion.js?v=blond';
+import { initBrief } from './modules/brief.js?v=coachfilms';
+import { readEditorPreview } from './modules/preview.js?v=dojo1';
+import { initHeroMotion } from './modules/hero-motion.js?v=dojo1';
 import { observePageMotion } from './modules/page-motion.js';
 
 const byId = id => document.getElementById(id);
@@ -29,15 +29,6 @@ function setWebLink(el, value) {
     el.hidden = true;
   }
 }
-function heroImageURL(value) {
-  try {
-    if (!value) return null;
-    const url = new URL(value, document.baseURI);
-    return ['https:','http:'].includes(url.protocol) ? url : null;
-  } catch {
-    return null;
-  }
-}
 function render(data) {
   const { hero, contact, branding = {} } = data;
   if (branding.name) {
@@ -52,13 +43,7 @@ function render(data) {
     'hero-format':branding.format ?? 'Индивидуальный формат',
     'visit-head':branding.contactTitle ?? 'Увидимся в зале.',
   })) setText(id,value);
-  const image = byId('hero-image');
-  const source = heroImageURL(hero.image);
-  if (source) {
-    if (image.src !== source.href) image.src = source.href;
-    image.alt = hero.imageAlt || '';
-    image.hidden = false;
-  } else image.hidden = true;
+  setHeroMedia(hero, data.coverage);
   const phone = byId('contact-phone');
   phone.href = 'tel:' + (contact.phone || '').replace(/[^\d+]/g,'');
   document.querySelectorAll('[data-channel]').forEach(el => setWebLink(el,contact.channelUrl));
@@ -99,12 +84,10 @@ initSeason(document.querySelector('.season-toggle'));
 const preview = readEditorPreview();
 if (preview) {
   render(preview);
-  setHeroMedia(preview.hero);
 } else {
   render(defaults);
   const published = await loadContent();
   if (JSON.stringify(published) !== JSON.stringify(defaults)) render(published);
-  setHeroMedia(published.hero);
 }
 const legacyTarget = {'#work':'programs','#services':'calculator','#brief':'contact'}[location.hash];
 if (legacyTarget) byId(legacyTarget).scrollIntoView();

@@ -34,10 +34,10 @@ export const defaults = {
     accent: 'страха.',
     description: 'Индивидуальные занятия акробатикой и ОФП с Андреем Новиковым. Для детей от 5 лет, подростков и взрослых.',
     cta: 'Выбрать занятие',
-    image: 'assets/hero.webp',
-    imageAlt: 'Спортсмен в оранжевой футболке выполняет прыжок в группировке. Постановочная иллюстрация.',
-    video: 'assets/flight-film.mp4',
-    videoCredit: 'Иллюстративная съёмка · ArtHouse Studio',
+    image: 'assets/training-281.webp',
+    imageAlt: 'Кадр из видео секции: спортсмен выполняет прыжок на синем ковре.',
+    video: '',
+    videoCredit: '',
   },
   contact: {
     city: 'Казань',
@@ -112,13 +112,13 @@ export const defaults = {
     description: 'Фото и видео с занятий «Акрокиндеров».',
   },
   media: [
-    { id: 'training-photo', type: 'photo', title: 'Моменты в зале', description: 'Здесь появятся фотографии с занятий.', url: '', poster: '' },
-    { id: 'training-video', type: 'video', title: 'Тренировка в движении', description: 'Здесь появится видео тренировки.', url: '', poster: '' },
+    { id: 'training-photo', type: 'photo', title: 'Моменты в зале', description: '', url: '', poster: '' },
+    { id: 'training-video', type: 'video', title: 'Тренировка в движении', description: '', url: '', poster: '' },
   ],
   coverage: [
     { id: 'flip', title: 'Прыжок с вращением', url: 'https://t.me/kinderflip_kzn/281' },
     { id: 'track', title: 'Работа на дорожке', url: 'https://t.me/kinderflip_kzn/280' },
-    { id: 'floor', title: 'Покрытие в зале', url: 'https://t.me/kinderflip_kzn/279' },
+    { id: 'floor-work', title: 'ОФП в зале', url: 'https://t.me/kinderflip_kzn/286' },
   ],
   reviewsSection: {
     title: 'Отзывы',

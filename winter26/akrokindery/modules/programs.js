@@ -1,3 +1,5 @@
+import { openBrief } from './brief.js?v=coachfilms';
+
 function element(tag, className, value) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -26,7 +28,7 @@ function mediaFrame(program, className, alt) {
   return frame;
 }
 
-function showDetails(dialog, program) {
+function showDetails(dialog, program, data, trigger) {
   const close = element('button', 'akp-dismiss');
   close.type = 'button';
   close.autofocus = true;
@@ -39,13 +41,22 @@ function showDetails(dialog, program) {
   heading.id = 'akp-dialog-title';
   text.append(heading);
   if (program.description) text.append(element('p', 'akp-description', program.description));
-  const schedule = element('a', 'akp-action', 'Посмотреть расписание');
+  const actions = element('div', 'akp-actions');
+  const book = element('button', 'akp-action', 'На первое занятие');
+  book.type = 'button';
+  book.setAttribute('aria-haspopup', 'dialog');
+  book.addEventListener('click', () => {
+    dialog.close();
+    openBrief(trigger, data, program.title);
+  });
+  const schedule = element('a', 'akp-schedule', 'Расписание');
   schedule.href = program.id ? '#schedule?program=' + encodeURIComponent(program.id) : '#schedule';
   schedule.addEventListener('click', () => {
     dialog.close();
     if (location.hash === schedule.hash) document.getElementById('schedule')?.scrollIntoView();
   });
-  text.append(schedule);
+  actions.append(book, schedule);
+  text.append(actions);
   const contents = element('div', 'akp-dialog-inner');
   contents.append(mediaFrame(program, 'akp-dialog-picture', program.imageAlt || ''), text, close);
   dialog.replaceChildren(contents);
@@ -81,7 +92,7 @@ export function mountPrograms(container, data) {
     button.type = 'button';
     button.setAttribute('aria-haspopup', 'dialog');
     button.setAttribute('aria-label', 'Подробнее о направлении «' + program.title + '»');
-    button.addEventListener('click', () => showDetails(dialog, program));
+    button.addEventListener('click', () => showDetails(dialog, program, data, button));
     const picture = mediaFrame(program, 'akp-picture', '');
     const caption = element('div', 'akp-caption');
     const captionText = element('div', 'akp-caption-text');

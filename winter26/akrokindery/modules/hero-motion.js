@@ -1,12 +1,14 @@
 import { initFlightStage } from './flight-stage.js?v=blond';
-import { heroVideoUrl } from '../store.js?v=flight2';
+import { heroVideoUrl } from '../store.js?v=dojo1';
+import { initCoachReel } from './coach-reel.js?v=dojo1';
+import { openViewer } from './media.js?v=dojo1';
 
 const motionKey = 'akrokindery:motion';
-const stockPoster = new URL('../assets/hero.webp',import.meta.url).href;
 
 export function initHeroMotion(stage) {
   const root = document.documentElement;
   const frame = stage.querySelector('.hero-photo');
+  const reel = initCoachReel(stage);
   const flight = stage.querySelector('.hero-flight');
   const video = stage.querySelector('video');
   const controls = stage.querySelector('.hero-director');
@@ -15,7 +17,14 @@ export function initHeroMotion(stage) {
   const pause = controls.querySelector('.hero-motion-toggle');
   const speed = controls.querySelector('.hero-speed');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const lightweight = navigator.connection?.saveData === true;
+  const connection = navigator.connection;
+  const manual = document.createElement('button');
+  manual.type = 'button';
+  manual.className = 'hero-native-play';
+  manual.hidden = true;
+  manual.setAttribute('aria-haspopup', 'dialog');
+  manual.textContent = 'Смотреть видео';
+  credit.after(manual);
   let userPaused = false;
   try { userPaused = localStorage.getItem(motionKey) === 'paused'; } catch { /* Optional preference */ }
   let scene = 'frame';
@@ -23,9 +32,9 @@ export function initHeroMotion(stage) {
   let mountedFlight = false;
   let userSelected = false;
   let failedURL = '';
+  let blockedURL = '';
   let filmURL = '';
   let filmCredit = '';
-  let stock = false;
   let playedFrame = false;
 
   function showCredit() {
@@ -35,15 +44,31 @@ export function initHeroMotion(stage) {
   }
   function playback() {
     const running = inView && !document.hidden && root.dataset.motion !== 'paused';
-    speed.disabled = root.dataset.motion === 'paused' || (scene === 'frame' && (!filmURL || lightweight || filmURL === failedURL));
+    const nativeFilm = Boolean(filmURL && filmURL !== failedURL);
+    const manualOnly = connection?.saveData || root.dataset.motion === 'paused' || blockedURL === filmURL;
+    manual.hidden = scene !== 'frame' || !nativeFilm || !manualOnly;
+    speed.hidden = scene === 'frame' && (!nativeFilm || manualOnly);
+    speed.disabled = root.dataset.motion === 'paused';
     stage.classList.toggle('hero-resting', !running);
-    if (!running || scene !== 'frame' || !filmURL || failedURL === filmURL || lightweight) {
+    if (!running || scene !== 'frame' || !nativeFilm || manualOnly) {
       video.pause();
       return;
     }
     if (video.src !== filmURL) video.src = filmURL;
-    if (video.paused) video.play().catch(() => { /* Keep the editable poster when autoplay is unavailable. */ });
+    if (video.paused) {
+      const requestedURL = filmURL;
+      video.play().catch(error => {
+        if (error.name === 'AbortError' || requestedURL !== filmURL) return;
+        blockedURL = requestedURL;
+        playback();
+      });
+    }
   }
+  manual.addEventListener('click', () => {
+    const poster = stage.querySelector('#hero-image');
+    const card = { type: 'video', title: 'Видео с тренировки', description: filmCredit };
+    openViewer(card, filmURL, poster.hidden ? '' : poster.src, manual, true);
+  });
   function showScene(next) {
     if (next === 'flight' && !mountedFlight) {
       mountedFlight = Boolean(initFlightStage(flight));
@@ -59,6 +84,7 @@ export function initHeroMotion(stage) {
     stage.dataset.scene = next;
     flight.hidden = next !== 'flight';
     frame.setAttribute('aria-hidden',String(next !== 'frame'));
+    reel.show(next === 'frame' && (!filmURL || filmURL === failedURL));
     for (const button of buttons) button.setAttribute('aria-pressed',String(button.dataset.scene === next));
     if (changed && root.dataset.motion !== 'paused') {
       (next === 'flight' ? flight : frame).animate?.(
@@ -111,8 +137,7 @@ export function initHeroMotion(stage) {
     failedURL = filmURL;
     playedFrame = false;
     stage.classList.remove('hero-has-film');
-    if (!userSelected && stock) showScene('flight');
-    else showCredit();
+    showScene(scene);
   });
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(([entry]) => {
@@ -121,6 +146,7 @@ export function initHeroMotion(stage) {
     }).observe(stage);
   }
   document.addEventListener('visibilitychange',playback);
+  connection?.addEventListener?.('change', playback);
   reduced.addEventListener('change',syncMotion);
   syncMotion();
   controls.hidden = false;
@@ -128,11 +154,13 @@ export function initHeroMotion(stage) {
     userSelected = true;
     showScene('flight');
   }
-  return function setHeroMedia(hero) {
+  return function setHeroMedia(hero, coverage) {
+    reel.update(hero, coverage);
     const nextURL = heroVideoUrl(hero.video);
     if (nextURL !== filmURL) {
       filmURL = nextURL;
       failedURL = '';
+      blockedURL = '';
       playedFrame = false;
       stage.classList.remove('hero-has-film');
       video.pause();
@@ -141,7 +169,6 @@ export function initHeroMotion(stage) {
         video.load();
       }
     }
-    stock = stage.querySelector('#hero-image').src === stockPoster;
     filmCredit = typeof hero.videoCredit === 'string' ? hero.videoCredit.trim() : '';
     showScene(userSelected ? scene : 'frame');
   };

@@ -1,9 +1,9 @@
-function telegramPostUrl(value) {
+export function telegramPostUrl(value) {
   if (typeof value !== 'string') return '';
   try {
     const url = new URL(value);
     if (url.origin !== 'https://t.me' || url.username || url.password) return '';
-    const match = url.pathname.match(/^\/(?:s\/)?([a-z0-9_]+)\/([1-9]\d*)\/?$/i);
+    const match = url.pathname.match(/^\/(?:s\/)?([a-z][a-z0-9_]{0,31})\/([1-9]\d*)\/?$/i);
     return match ? 'https://t.me/' + match[1] + '/' + match[2] : '';
   } catch {
     return '';

@@ -34,7 +34,7 @@ function chatAddress(value) {
   }
 }
 
-function openBrief(trigger, data) {
+export function openBrief(trigger, data, selectedProgram = '') {
   const dialog = make('dialog', 'akb-dialog');
   dialog.setAttribute('aria-labelledby', 'akb-title');
   const inner = make('div', 'akb-inner');
@@ -48,6 +48,7 @@ function openBrief(trigger, data) {
   const controls = make('div', 'akb-controls');
   const programs = (data?.programs ?? []).map(item => item?.title).filter(Boolean);
   const program = choice('Направление', ['Подобрать с тренером', ...programs]);
+  if (programs.includes(selectedProgram)) program.select.value = selectedProgram;
   program.select.autofocus = true;
   const goal = choice('Цель занятия', goals);
   const timeGroup = make('fieldset', 'akb-time');
@@ -114,7 +115,9 @@ function openBrief(trigger, data) {
   });
   dialog.addEventListener('close', () => {
     dialog.remove();
-    trigger.focus({ preventScroll: true });
+    const hiddenMenuTrigger = trigger.matches('#main-nav .mobile-nav-book') && !trigger.getClientRects().length;
+    const returnTo = hiddenMenuTrigger ? document.getElementById('menu-toggle') : trigger;
+    returnTo?.focus({ preventScroll: true });
   }, { once: true });
   inner.append(close, title, intro, controls, result, actions, status);
   dialog.append(inner);

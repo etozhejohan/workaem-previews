@@ -229,17 +229,29 @@ export function mountSchedule(container, data) {
     heading.textContent = displayDay.format(selected);
     const slots = slotsOn(selected);
     list.replaceChildren(...slots.map(slot => showSession(slot, now)));
-    if (!slots.length) {
+    const allFinished = selected < now.date || (selected === now.date && slots.every(slot => slot.time <= now.time));
+    if (!slots.length || allFinished) {
       const empty = node('div', 'ak-schedule__empty');
-      empty.append(node('p', '', 'В этот день занятий в расписании нет.'));
+      empty.append(node('p', '', slots.length ? 'На этот день больше нет времени для записи.' : 'В этот день занятий в расписании нет.'));
       const upcoming = closestDay(Math.max(selected + DAY, now.date));
       if (upcoming !== null) {
-        const button = makeButton('ak-schedule__nearest', 'Показать ближайшее занятие');
+        const button = makeButton('ak-schedule__nearest', 'Ближайшее занятие · ' + displayDate.format(upcoming));
         button.addEventListener('click', () => {
           selectDate(upcoming);
           dayButtons[isoDay(upcoming) - 1].btn.focus();
         });
         empty.append(button);
+      } else {
+        const program = programs.get(filter);
+        const message = 'Здравствуйте! Подскажите, когда можно прийти на занятие' + (program ? ' по направлению «' + program + '»' : '') + '?';
+        const href = trainerLink(data.contact?.telegramUrl, message);
+        if (href) {
+          const ask = node('a', 'ak-schedule__ask', 'Уточнить время у тренера');
+          ask.href = href;
+          ask.target = '_blank';
+          ask.rel = 'noopener noreferrer';
+          empty.append(ask);
+        }
       }
       list.append(empty);
     }
