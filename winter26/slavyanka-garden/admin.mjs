@@ -1,11 +1,13 @@
 import { openEditor, login, logout, saveContent, uploadMedia, mediaUrl, isDemo } from './store.mjs?v=atelier5';
-import { closeDraftPreview, openDraftPreview } from './draft-preview.mjs?v=atelier5';
-import { mountAdminOverview } from './admin-overview.mjs?v=atelier5';
-import { selectFeaturedProjects } from './showcase.mjs?v=atelier5';
+import { closeDraftPreview, openDraftPreview, previewPages } from './draft-preview.mjs?v=atelier6';
+import { mountAdminOverview } from './admin-overview.mjs?v=atelier6';
+import { selectFeaturedProjects } from './showcase.mjs?v=atelier6';
 import { isVideoFrame, projectImages } from './project-media.mjs?v=atelier5';
-import { ensureProjectSlugs, newProjectSlug } from './project-link.mjs?v=atelier5';
+import { ensureProjectSlugs, newProjectSlug } from './project-link.mjs?v=atelier6';
 import { frameCaption, projectFormats, uploadProjectFrames } from './admin-project-media.mjs?v=atelier5';
 import { telegramProfile } from './contact.mjs';
+import { practiceStartDefaults } from './practice-page.mjs?v=atelier6';
+import { contactDefaults } from './contact-page.mjs?v=atelier6';
 
 const byId = id => document.getElementById(id);
 const nav = byId('admin-nav');
@@ -30,7 +32,7 @@ const labels = {
   name: 'Имя', role: 'Подпись над заголовком', headline: 'Заголовок', accent: 'Выделенная строка заголовка',
   lead: 'Вступительный текст', heroImage: 'Обложка', heroAlt: 'Описание обложки для экранного диктора',
   heroCaption: 'Подпись на обложке', brandLogo: 'Логотип',
-  navPractice: 'Пункт меню «Практика»', navProjects: 'Пункт меню «Проекты»',
+  navHome: 'Пункт меню «Главная»', navPractice: 'Пункт меню «Практика»', navProjects: 'Пункт меню «Проекты»',
   navCalculator: 'Пункт меню «Калькулятор»', navContact: 'Пункт меню «Контакт»',
   heroPrimaryAction: 'Главная кнопка обложки', heroSecondaryAction: 'Вторая кнопка обложки',
   contactAction: 'Кнопка связи', footerEditorLabel: 'Ссылка на редактор в подвале',
@@ -38,6 +40,14 @@ const labels = {
   calculatorDefaultArea: 'Начальная площадь, сотки',
   calculatorTariffStatus: 'Статус тарифов',
   aboutTitle: 'Заголовок раздела', aboutText: 'Об авторе', architectureTitle: 'Название архитектурного направления',
+  aboutStartTitle: 'Заголовок блока подготовки', aboutStartText: 'Введение к подготовке',
+  architectureChecklistText: 'Подготовка к проекту дома, по одному пункту в строке',
+  interiorChecklistText: 'Подготовка к интерьеру, по одному пункту в строке',
+  landscapeChecklistText: 'Подготовка к саду, по одному пункту в строке',
+  contactChecklistTitle: 'Заголовок списка вложений',
+  contactHouseTips: 'Что приложить для дома, по одному пункту в строке',
+  contactInteriorTips: 'Что приложить для интерьера, по одному пункту в строке',
+  contactGardenTips: 'Что приложить для сада, по одному пункту в строке',
   architectureText: 'Описание архитектурного направления', architectureUrl: 'Ссылка на архитектурный проект',
   interiorTitle: 'Название направления интерьеров', interiorText: 'Описание направления интерьеров',
   interiorUrl: 'Ссылка на проект интерьера', landscapeTitle: 'Название ландшафтного направления',
@@ -55,16 +65,17 @@ const labels = {
   src: 'Файл', poster: 'Обложка видео', text: 'Текст отзыва', project: 'Название проекта',
 };
 const navDefaults = {
-  navPractice:'Практика', navProjects:'Проекты', navCalculator:'Калькулятор', navContact:'Контакт',
+  navHome:'Главная', navPractice:'Практика', navProjects:'Проекты', navCalculator:'Калькулятор', navContact:'Контакт',
   heroPrimaryAction:'Смотреть работы', heroSecondaryAction:'Рассчитать проект',
-  contactAction:'Написать в Telegram', footerEditorLabel:'Демо редактора',
+  contactAction:'Написать в Telegram', footerEditorLabel:'Демо редактора', showPracticePage:true, showEstimatePage:true,
 };
+const optionalPages = {practice:'showPracticePage',estimate:'showEstimatePage'};
 const selectOptions = {
   category: [['','Без категории'],['architecture','Архитектура'],['interior','Интерьер'],['landscape','Ландшафт'],['other','Другое']],
   kind: [['auto','Определить автоматически'],['view','Вид проекта'],['plan','План или чертёж'],['video','Видео']],
   calculatorTariffStatus: [['archive','Архивные тарифы'],['current','Действующие тарифы']],
 };
-const practiceKey = key => /^(about|landscape|architecture|interior)/u.test(key);
+const practiceKey = key => /^(practice|about|landscape|architecture|interior)/u.test(key);
 const copySection = key => {
   if (Object.hasOwn(navDefaults,key)) return 'navigation';
   if (key === 'featuredTitle') return 'projects';
@@ -157,7 +168,7 @@ function enterWorkspace() {
   workspace.hidden = false;
   byId('demo-note').hidden = !isDemo;
   byId('mode-label').textContent = isDemo ? 'Демонстрационная панель' : 'Панель владельца';
-  byId('view-site').href = isDemo ? './index.html?demo=1' : './index.html';
+  byId('view-site').href = isDemo ? './studio.html?demo=1' : './studio.html';
   byId('logout').hidden = isDemo;
   save.textContent = isDemo ? 'Сохранить в демо' : 'Опубликовать';
   activate(current);
@@ -180,7 +191,8 @@ async function loadResult(result) {
   const shape = await readShape();
   const content = structuredClone(result.content);
   const defaults = {
-    profile:{brandLogo:'assets/favicon.svg'}, copy:{...navDefaults, calculatorTariffStatus:'archive', calculatorDefaultArea:'10', featuredTitle:'Избранные проекты'},
+    profile:{brandLogo:'assets/favicon.svg',...practiceStartDefaults},
+    copy:{...navDefaults,...contactDefaults,calculatorTariffStatus:'archive',calculatorDefaultArea:'10',featuredTitle:'Избранные проекты'},
     contact:{}, legal:{},
   };
   for (const [group, values] of Object.entries(defaults)) {
@@ -209,7 +221,7 @@ async function loadResult(result) {
   conflict = false;
 }
 function isLong(key) {
-  return /(?:Intro|Text|Description)$/u.test(key) || ['lead','text','policy','description'].includes(key);
+  return /(?:Intro|Text|Description|Tips)$/u.test(key) || ['lead','text','policy','description'].includes(key);
 }
 function validate(key, value) {
   if (key === 'calculatorDefaultArea') {
@@ -402,6 +414,26 @@ function renderObject(area, object, keep = () => true) {
     else grid.append(field(object, key));
   }
   if (grid.children.length) area.append(grid);
+}
+function pageVisibility(copy) {
+  const group = node('fieldset','page-visibility');
+  group.append(node('legend','','Страницы сайта'));
+  for (const [page,key] of Object.entries(optionalPages)) {
+    const label = node('label','page-visibility-row');
+    const input = node('input');
+    input.id = idFor(copy,key);
+    input.type = 'checkbox';
+    input.checked = copy[key] !== false;
+    input.addEventListener('change',() => {
+      copy[key] = input.checked;
+      markChanged();
+    });
+    label.htmlFor = input.id;
+    label.append(input,node('span','','Показывать страницу «' + previewPages[page] + '»'));
+    group.append(label);
+  }
+  group.append(node('p','field-hint','Если снять обе отметки, останутся «Главная», «Портфолио» и «Контакт». При отключённом калькуляторе кнопки расчёта ведут к контактам.'));
+  return group;
 }
 
 const lists = {
@@ -635,6 +667,8 @@ function render() {
   const content = node('section','editor-section');
   if (current === 'overview') {
     mountAdminOverview(content,draft,{
+      previewPages, preview: showDraft,
+      pageVisible: page => draft.copy[optionalPages[page]] !== false,
       navigate: section => activate(section,true),
       create: section => addItem(section,draft[section],section),
       editProject: index => {
@@ -647,7 +681,8 @@ function render() {
     });
   } else content.append(node('p','editor-intro',sections[current][1]));
   if (current === 'profile' || current === 'practice') renderObject(content, draft.profile, key => practiceKey(key) === (current === 'practice'));
-  renderObject(content, draft.copy, key => copySection(key) === current);
+  if (current === 'navigation') content.append(pageVisibility(draft.copy));
+  renderObject(content, draft.copy, key => copySection(key) === current && !Object.values(optionalPages).includes(key));
   if (current === 'contact' || current === 'legal') renderObject(content, draft[current]);
   if (Object.hasOwn(lists,current)) content.append(listView(current,draft[current] ??= []));
   if (conflict) conflictTools(content);
@@ -718,16 +753,17 @@ for (const [key,[title]] of Object.entries(sections)) {
   item.title = title;
   nav.append(item);
 }
-previewDraft.addEventListener('click', async () => {
+async function showDraft(page = 'studio') {
   if (busy || !draft) return;
   setBusy('previewing');
   try {
-    await openDraftPreview(draft);
+    await openDraftPreview(draft,page);
     status('Черновик открыт в отдельной вкладке.');
   } catch (error) {
     status(error?.message || 'Не удалось открыть предпросмотр.', 'error');
   } finally { setBusy(); }
-});
+}
+previewDraft.addEventListener('click', () => showDraft());
 save.addEventListener('click', async () => {
   if (busy || !dirty || conflict || !validateDraft()) return;
   setBusy('saving');

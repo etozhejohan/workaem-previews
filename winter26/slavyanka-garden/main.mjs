@@ -1,17 +1,28 @@
 import {readContent, mediaUrl, isDemo} from './store.mjs?v=atelier5';
-import {previewMode, readDraftPreview} from './draft-preview.mjs?v=atelier5';
-import {mountShowcase} from './showcase.mjs?v=atelier5';
-import {mountProjectLinks} from './project-link.mjs?v=atelier5';
+import {previewMode, readDraftPreview} from './draft-preview.mjs?v=atelier6';
+import {mountShowcase} from './showcase.mjs?v=atelier6';
+import {mountProjectLinks} from './project-link.mjs?v=atelier6';
 import {telegramProfile} from './contact.mjs';
-import {mountPractice} from './practice.mjs?v=atelier5';
-import {mountPortfolio} from './portfolio.mjs?v=atelier5';
+import {mountPractice} from './practice.mjs?v=atelier6';
+import {mountPortfolio} from './portfolio.mjs?v=atelier6';
 import {mountMedia, mountReviews} from './media.mjs?v=atelier5';
-import {mountCalculator} from './calculator.mjs?v=atelier5';
-import {mountLegal} from './legal.mjs?v=atelier5';
+import {mountCalculator} from './calculator.mjs?v=atelier6';
+import {mountLegal} from './legal.mjs?v=atelier6';
 import {mountSeason} from './season.mjs?v=atelier4';
 import {mountProof} from './proof.mjs';
 
 const byId = id => document.getElementById(id);
+const studio = document.body.hasAttribute('data-studio');
+const starter = studio && !previewMode && new URLSearchParams(location.search).get('edition') === 'start';
+if (starter) {
+  for (const link of document.querySelectorAll('[data-label="navPractice"], [data-label="navCalculator"]')) link.hidden = true;
+  const discuss = document.querySelector('[data-label="heroSecondaryAction"]');
+  discuss.href = 'contact.html?edition=start';
+  discuss.textContent = 'Обсудить проект';
+  for (const link of document.querySelectorAll('a[href$=".html"]')) {
+    if (['studio.html', 'projects.html', 'contact.html'].includes(link.getAttribute('href'))) link.search = '?edition=start';
+  }
+}
 if (previewMode) {
   document.documentElement.classList.add('draft-view');
   byId('draft-notice').hidden = false;
@@ -50,7 +61,7 @@ function updateNavLocation() {
     else link.removeAttribute('aria-current');
   }
 }
-if ('IntersectionObserver' in window) {
+if (!studio && 'IntersectionObserver' in window) {
   const trackSection = new IntersectionObserver(updateNavLocation, {rootMargin:'-23% 0px -75% 0px'});
   for (const section of navTargets.keys()) trackSection.observe(byId(section));
 }
@@ -88,6 +99,10 @@ const reveal = 'IntersectionObserver' in window ? new IntersectionObserver(entri
 }, {threshold: .2}) : null;
 
 async function showContent(data) {
+  if (starter) {
+    data = {...data, copy:{...data.copy, showPracticePage:false, showEstimatePage:false,
+      navPractice:'', navCalculator:'', heroSecondaryAction:'Обсудить проект'}};
+  }
   const {profile, copy, contact} = data;
   for (const {element, key, fallback} of labels) {
     const text = copy[key] ?? fallback;
@@ -131,15 +146,24 @@ async function showContent(data) {
   byId('contact').hidden = false;
   const featured = byId('featured');
   mountShowcase(featured, data);
-  document.querySelector('[data-label="heroPrimaryAction"]').href = featured.hidden ? '#projects' : '#featured';
+  document.querySelector('[data-label="heroPrimaryAction"]').href = studio ? 'projects.html' : featured.hidden ? '#projects' : '#featured';
   mountPractice(byId('practice'), data);
   mountPortfolio(byId('projects'), data);
   mountCalculator(byId('calculator'), data);
   mountMedia(byId('journal'), data);
   mountReviews(byId('reviews'), data);
   mountLegal(byId('legal'), data);
+  if (studio) {
+    const [{mountStudio}, {mountPracticePage}, {mountContactPage}] = await Promise.all([
+      import('./studio-router.mjs?v=atelier6'), import('./practice-page.mjs?v=atelier6'), import('./contact-page.mjs?v=atelier6'),
+    ]);
+    mountPracticePage(byId('practice'), data);
+    mountContactPage(byId('contact'), data);
+    byId('journal').hidden = !data.media?.length;
+    mountStudio(data, () => setMenu(false));
+  }
   mountProjectLinks(data.projects);
-  updateNavLocation();
+  if (!studio) updateNavLocation();
   document.querySelectorAll('main section h2:not(.motion-enter), .showcase-project').forEach(element => reveal?.observe(element));
 }
 const editionStatus = byId('edition-status');
@@ -157,7 +181,8 @@ async function loadEdition() {
     document.documentElement.classList.remove('edition-unavailable');
     editionStatus.hidden = true;
     const section = document.getElementById(location.hash.slice(1));
-    if (section && (section.tagName === 'SECTION' || section.id === 'project-detail')) {
+    const restoredProject = section?.id === 'calculator' && section.querySelector('.mc-project-reference:focus');
+    if (section && !restoredProject && (section.tagName === 'SECTION' || section.id === 'project-detail')) {
       section.scrollIntoView({behavior: 'instant'});
     }
   } catch (error) {

@@ -92,12 +92,25 @@ function publicHome() {
   return ['localhost', '127.0.0.1', '[::1]'].includes(local.hostname) ? local : new URL(publishedHome);
 }
 
-export function projectHref(projects, index) {
-  if (privateView() || !Number.isInteger(index)) return '';
+function studioPages() {
+  return document.body?.hasAttribute('data-studio');
+}
+
+export function projectHash(projects, index) {
+  if (!Number.isInteger(index)) return '';
   const key = projectKeys(catalogOf(projects))[index];
-  if (!key) return '';
-  const url = publicHome();
-  url.hash = routePrefix + encodeURIComponent(key);
+  return key ? routePrefix + encodeURIComponent(key) : '';
+}
+
+export function projectHref(projects, index) {
+  if (privateView()) return '';
+  const hash = projectHash(projects, index);
+  if (!hash) return '';
+  const url = studioPages() ? new URL('projects.html', publicHome()) : publicHome();
+  if (studioPages() && new URLSearchParams(location.search).get('edition') === 'start') {
+    url.searchParams.set('edition', 'start');
+  }
+  url.hash = hash;
   return url.href;
 }
 
@@ -106,12 +119,12 @@ function reveal(index, instant = false) {
 }
 
 export function navigateToProject(projects, index) {
-  const catalog = catalogOf(projects);
-  if (!Number.isInteger(index) || !catalog[index] || !document.getElementById('project-detail')) return false;
-  const href = projectHref(catalog, index);
-  if (href) {
-    const hash = new URL(href).hash;
-    if (location.hash !== hash) history.pushState(null, '', hash);
+  const hash = projectHash(projects, index);
+  if (!hash || !document.getElementById('project-detail')) return false;
+  if (studioPages()) {
+    document.dispatchEvent(new CustomEvent('studio:page', {detail: {page: 'projects', hash, scroll: false}}));
+  } else if (!privateView() && location.hash !== hash) {
+    history.pushState(null, '', hash);
   }
   reveal(index);
   return true;
@@ -120,23 +133,25 @@ export function navigateToProject(projects, index) {
 export function mountProjectLinks(projects) {
   stopWatching?.();
   stopWatching = undefined;
-  if (privateView()) return;
+  const routed = studioPages();
+  if (!routed && privateView()) return;
   const keys = projectKeys(catalogOf(projects));
   let notice;
   function clearNotice() {
     notice?.remove();
     notice = undefined;
   }
-  function resolveLocation() {
+  function resolveLocation(hash) {
     clearNotice();
-    if (!location.hash.startsWith(routePrefix)) return;
+    if (!hash.startsWith(routePrefix)) return;
     let key = '';
-    try { key = slugOf(decodeURIComponent(location.hash.slice(routePrefix.length))); } catch { /* Invalid fragment. */ }
+    try { key = slugOf(decodeURIComponent(hash.slice(routePrefix.length))); } catch { /* Invalid fragment. */ }
     const index = keys.indexOf(key);
     if (index >= 0) {
       reveal(index, true);
       return;
     }
+    if (routed) document.dispatchEvent(new CustomEvent('studio:project-missing'));
     const section = document.getElementById('projects');
     if (!section) return;
     notice = document.createElement('p');
@@ -146,14 +161,22 @@ export function mountProjectLinks(projects) {
     section.prepend(notice);
     notice.scrollIntoView({block: 'center', behavior: 'instant'});
   }
-  addEventListener('hashchange', resolveLocation);
+  function restoreRoute(event) {
+    const {page, hash, restore} = event.detail || {};
+    if (page === 'projects' && restore) resolveLocation(typeof hash === 'string' ? hash : location.hash);
+    else clearNotice();
+  }
+  const readHash = () => resolveLocation(location.hash);
+  if (routed) document.addEventListener('studio:route', restoreRoute);
+  else addEventListener('hashchange', readHash);
   document.addEventListener('studio:project', clearNotice);
   stopWatching = () => {
-    removeEventListener('hashchange', resolveLocation);
+    document.removeEventListener('studio:route', restoreRoute);
+    removeEventListener('hashchange', readHash);
     document.removeEventListener('studio:project', clearNotice);
     clearNotice();
   };
-  resolveLocation();
+  readHash();
 }
 
 export function createProjectShare(projects, index) {

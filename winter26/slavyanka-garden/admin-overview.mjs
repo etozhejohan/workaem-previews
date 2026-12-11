@@ -143,6 +143,31 @@ function projectPicker(projects, actions) {
   return section
 }
 
+function pagePreviews(actions) {
+  const section = element('section','overview-pages')
+  const list = element('div','overview-pages-list')
+  let hidden = false
+  for (const [page,title] of Object.entries(actions.previewPages)) {
+    const open = element('button','overview-page')
+    open.type = 'button'
+    open.dataset.page = page
+    open.disabled = !actions.pageVisible(page)
+    if (open.disabled) hidden = true
+    open.append(element('span','overview-page-title',title),element('span','overview-page-action',open.disabled ? 'Скрыта в меню' : 'Открыть черновик'))
+    open.addEventListener('click',()=>actions.preview(page))
+    list.append(open)
+  }
+  section.append(element('h2','overview-heading','Страницы сайта'),
+    element('p','overview-page-hint','Проверьте правки до публикации. Выбранная страница откроется в отдельной вкладке.'),list)
+  if (hidden) {
+    const enable = element('button','btn-small overview-enable-pages','Включить страницы в разделе «Меню и кнопки»')
+    enable.type = 'button'
+    enable.addEventListener('click',()=>actions.navigate('navigation'))
+    section.append(enable)
+  }
+  return section
+}
+
 export function mountAdminOverview(root,draft,actions) {
   const overview = element('div','studio-overview')
   const quick = element('div','overview-quick')
@@ -150,6 +175,6 @@ export function mountAdminOverview(root,draft,actions) {
     button('overview-action overview-create','Создать проект','plus',()=>actions.create('projects')),
     button('overview-action overview-upload','Загрузить материал','upload',()=>actions.create('media'))
   )
-  overview.append(hero(draft.profile || {},actions),quick,statistics(draft,actions.navigate),projectPicker(draft.projects || [],actions))
+  overview.append(hero(draft.profile || {},actions),quick,pagePreviews(actions),statistics(draft,actions.navigate),projectPicker(draft.projects || [],actions))
   root.replaceChildren(overview)
 }

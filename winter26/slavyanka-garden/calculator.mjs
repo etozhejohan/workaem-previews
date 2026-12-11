@@ -2,12 +2,31 @@ import { telegramProfile } from './contact.mjs';
 import { printEstimate } from './calculator-print.mjs';
 import { animateEstimateTransfer, cancelEstimateTransfer } from './estimate-transition.mjs?v=atelier5';
 import { isVideoFrame, projectImages } from './project-media.mjs?v=atelier5';
+import { projectHash } from './project-link.mjs?v=atelier6';
 
 const currency = new Intl.NumberFormat('ru-RU', {
   style: 'currency', currency: 'RUB', minimumFractionDigits: 0, maximumFractionDigits: 2,
 });
 const decimal = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
 const mounted = new WeakMap();
+const directions = ['architecture', 'interior', 'landscape'];
+
+export function selectEstimateDirection(direction) {
+  if (!directions.includes(direction)) return false;
+  const event = new CustomEvent('studio:direction', { cancelable: true, detail: { direction } });
+  return !document.dispatchEvent(event);
+}
+
+function studioPage(page, hash, state) {
+  document.dispatchEvent(new CustomEvent('studio:page', {detail: {page, hash, state, scroll: false}}));
+}
+
+function studioProjectHref(project, query) {
+  const target = new URL('./projects.html', document.baseURI);
+  if (query.get('demo') === '1') target.searchParams.set('demo', '1');
+  if (!query.has('draft-preview')) target.hash = project?.returnHref || '#projects';
+  return target.href;
+}
 
 function node(tag, className, value) {
   const element = document.createElement(tag);
@@ -64,6 +83,17 @@ function projectReferenceFrom(detail, projects) {
   return {projectTitle:title, category:detail.category ?? project?.category, source:safeUrl(detail.source || project?.source), index, frameIndex, image, returnHref:href};
 }
 
+function restoreReference(projects, state) {
+  if (!Array.isArray(projects) || typeof state.returnHref !== 'string' || !state.returnHref.startsWith('#project/')) return null;
+  const catalog = projects.filter(item => item && typeof item === 'object');
+  const matches = index => projectHash(catalog, index) === state.returnHref;
+  const index = matches(state.projectIndex) ? state.projectIndex : catalog.findIndex((_, position) => matches(position));
+  const project = catalog[index];
+  if (!project?.title) return null;
+  const frameIndex = project.frames?.[state.frameIndex] ? state.frameIndex : 0;
+  return projectReferenceFrom({projectTitle:project.title, index, frameIndex, returnHref:state.returnHref}, catalog);
+}
+
 function getRates(value) {
   if (!Array.isArray(value)) return [];
   return value.flatMap(item => {
@@ -73,6 +103,14 @@ function getRates(value) {
     if (!Number.isFinite(rate) || rate <= 0 || !Number.isFinite(minimum) || minimum < 0) return [];
     return [{ id: String(item.id ?? '').trim(), name: item.name.trim(), rate, minimum, startingAt: item.startingAt === true, source: safeUrl(item.source), description: String(item.description ?? '') }];
   });
+}
+
+function rateKey(rate) {
+  // Older packages have no ID. Keep their key independent of price, description and list order.
+  const identity = rate.id || rate.name.normalize('NFC').toLowerCase();
+  let hash = 2166136261;
+  for (const point of identity) hash = Math.imul(hash ^ point.codePointAt(0), 16777619);
+  return (hash >>> 0).toString(36);
 }
 
 function initialArea(value) {
@@ -211,6 +249,7 @@ export function mountCalculator(root, data = {}) {
   const previous = oldMount?.snapshot();
   oldMount?.listeners.abort();
   if (oldMount) cancelEstimateTransfer();
+  const studio = document.body.hasAttribute('data-studio');
   const id = root.id || 'garden-calculator';
   const rates = getRates(data.rates);
   const copy = data.copy || {};
@@ -223,7 +262,7 @@ export function mountCalculator(root, data = {}) {
   const panel = node('div', 'marina-calculator');
   const wrap = node('div', 'wrap mc-wrap');
   const heading = node('div', 'mc-heading');
-  heading.append(node('h2', 'mc-title', copy.calculatorTitle || 'Сколько стоит проект?'),
+  heading.append(node(studio ? 'h1' : 'h2', 'mc-title', copy.calculatorTitle || 'Сколько стоит проект?'),
     node('p', 'mc-intro', copy.calculatorIntro || 'Сравните расчёты для сада или подготовьте запрос по другой задаче.'));
 
   const layout = node('div', 'mc-layout');
@@ -290,7 +329,7 @@ export function mountCalculator(root, data = {}) {
   const lastMark = node('span', '', '60 сот.');
   scaleMarks.append(node('span', '', '0,01 сот.'), lastMark);
   scaleLabel.append(range, scaleMarks);
-  const comparison = makeComparison(rates, id, index => { selected = index; display(); });
+  const comparison = makeComparison(rates, id, index => { selected = index; display(); saveGardenSelection(); });
   const rateLabel = node('label', 'mc-rate-label');
   const rateSelect = node('select', 'mc-rate-select');
   rates.forEach((rate, index) => {
@@ -300,6 +339,7 @@ export function mountCalculator(root, data = {}) {
   });
   rateLabel.append(node('span', 'mc-label', 'Пакет проекта'), rateSelect);
   const packageDetail = node('p', 'mc-detail');
+  const packageLabel = node('p', 'mc-included-title', 'Состав пакета');
   garden.append(areaLabel, quickAreas, scaleLabel, rateLabel);
 
   const other = node('div', 'mc-other');
@@ -377,7 +417,13 @@ export function mountCalculator(root, data = {}) {
   const toEstimate = node('a', 'mc-compare-link');
   toEstimate.href = `#${result.id}`;
   comparison.section.append(toEstimate);
-  result.append(live, equation, packageDetail, toCompare, diagram.element, note, source, actions, feedback, manual);
+  const draftBox = node('details', 'mc-draft-box');
+  const draftSummary = node('summary', '', 'Текст запроса');
+  const draftPreview = node('p', 'mc-draft-preview');
+  draftBox.append(draftSummary, draftPreview);
+  result.append(live, equation, packageLabel, packageDetail, toCompare, diagram.element, note, source);
+  if (studio) result.append(draftBox);
+  result.append(actions, feedback, manual);
   layout.append(controls, result, comparison.section);
   wrap.append(heading, layout);
   panel.append(wrap);
@@ -417,7 +463,7 @@ export function mountCalculator(root, data = {}) {
       referenceImage.hidden = true;
       referenceImage.removeAttribute('src');
     }
-    backToProject.href = project?.returnHref || '#projects';
+    backToProject.href = studio ? studioProjectHref(project, query) : (project?.returnHref || '#projects');
     manual.hidden = true;
     garden.hidden = !gardenMode;
     comparison.section.hidden = !gardenMode;
@@ -434,6 +480,13 @@ export function mountCalculator(root, data = {}) {
       amount.textContent = 'По задаче';
       categoryButtons.forEach((button, index) => button.setAttribute('aria-pressed', String(index === category)));
       const direction = categories[category];
+      if (studio) {
+        task.placeholder = [
+          'Например, одноэтажный дом с террасой и тремя спальнями. Есть план участка.',
+          'Например, нужно объединить кухню и гостиную. Есть обмерный план квартиры.',
+          'Опишите задачу, желаемый результат и сроки',
+        ][category];
+      }
       const valid = floor.validity.valid;
       floor.setAttribute('aria-invalid', String(!valid));
       const footage = Number.isFinite(floor.valueAsNumber) && valid ? `${decimal.format(floor.valueAsNumber)} м²` : '';
@@ -478,6 +531,11 @@ export function mountCalculator(root, data = {}) {
         draft = '';
       }
     }
+    packageLabel.hidden = !studio || packageDetail.hidden;
+    if (studio) {
+      draftBox.hidden = !draft;
+      draftPreview.textContent = draft;
+    }
     copyButton.disabled = !draft;
     if (address) {
       const withEstimate = Boolean(publicEdition && gardenMode && draft);
@@ -500,15 +558,41 @@ export function mountCalculator(root, data = {}) {
     activeMode = gardenMode;
   }
 
+  function gardenSelection() {
+    if (!gardenMode || project?.category !== 'landscape' || !areaInput.validity.valid) return {};
+    return {gardenArea:areaInput.valueAsNumber, gardenRate:rateKey(rates[selected])};
+  }
+  function saveGardenSelection() {
+    if (!studio || !project || history.state?.estimateReference !== id || history.state.returnHref !== project.returnHref) return;
+    const selection = gardenSelection();
+    if (!selection.gardenRate) return;
+    history.replaceState({...history.state, ...selection}, '', location.href);
+  }
   gardenButton.addEventListener('click', () => { gardenMode = true; display(); });
   otherButton.addEventListener('click', () => { gardenMode = false; display(); });
-  rateSelect.addEventListener('change', () => { selected = rateSelect.selectedIndex; display(); });
-  for (const preset of areaPresets) preset.addEventListener('click', () => { customArea = areaInput.value = preset.value; display(); });
+  rateSelect.addEventListener('change', () => { selected = rateSelect.selectedIndex; display(); saveGardenSelection(); });
+  for (const preset of areaPresets) preset.addEventListener('click', () => { customArea = areaInput.value = preset.value; display(); saveGardenSelection(); });
   categoryButtons.forEach((button, index) => button.addEventListener('click', () => { category = index; display(); }));
   range.addEventListener('input', () => { customArea = areaInput.value = range.value; display(); });
-  areaInput.addEventListener('input', () => { customArea = areaInput.value; display(); });
+  range.addEventListener('change', saveGardenSelection);
+  areaInput.addEventListener('input', () => { customArea = areaInput.value; display(); saveGardenSelection(); });
   task.addEventListener('input', display);
   floor.addEventListener('input', display);
+  function applyDirection(direction) {
+    gardenMode = direction === 'landscape' && Boolean(rates.length);
+    if (!gardenMode) category = direction === 'architecture' ? 0 : direction === 'interior' ? 1 : 2;
+  }
+  document.addEventListener('studio:direction', event => {
+    const direction = event.detail?.direction;
+    if (!directions.includes(direction)) return;
+    if (event.cancelable) event.preventDefault();
+    const alreadySelected = direction === 'landscape' ? gardenMode : !gardenMode && directions[category] === direction;
+    if (!project && alreadySelected) return;
+    cancelEstimateTransfer();
+    project = null;
+    applyDirection(direction);
+    display();
+  }, {signal: listeners.signal});
   function showReference() {
     projectReference.scrollIntoView({block:'start', behavior:'instant'});
     projectReference.focus({preventScroll:true});
@@ -528,16 +612,43 @@ export function mountCalculator(root, data = {}) {
     if (event.cancelable) event.preventDefault();
     cancelEstimateTransfer();
     project = projectReferenceFrom(detail, data.projects);
-    gardenMode = project.category === 'landscape' && Boolean(rates.length);
-    if (!gardenMode) category = project.category === 'architecture' ? 0 : project.category === 'interior' ? 1 : 2;
+    applyDirection(project.category);
     display();
-    const state = {...history.state, estimateReference:id};
-    if (location.hash !== `#${id}`) history.pushState(state, '', `#${id}`);
+    const state = studio
+      ? {estimateReference:id, projectIndex:project.index, frameIndex:project.frameIndex, returnHref:project.returnHref, ...gardenSelection()}
+      : {...history.state, estimateReference:id};
+    if (studio) studioPage('estimate', `#${id}`, state);
+    else if (location.hash !== `#${id}`) history.pushState(state, '', `#${id}`);
     else history.replaceState(state, '', `#${id}`);
     showReference();
     if (project.image && !referenceImage.hidden) animateEstimateTransfer(detail, referenceImage);
   }, { signal: listeners.signal });
-  window.addEventListener('popstate', event => {
+  if (studio) document.addEventListener('studio:route', event => {
+    const {page, hash, restore, state} = event.detail || {};
+    if (page !== 'estimate') {
+      cancelEstimateTransfer();
+      return;
+    }
+    if (state?.estimateReference !== id || hash !== `#${id}`) return;
+    if (!restore && project) return;
+    if (project?.returnHref !== state.returnHref || project?.frameIndex !== state.frameIndex) {
+      project = restoreReference(data.projects, state);
+      if (project) applyDirection(project.category);
+      if (project?.category === 'landscape' && gardenMode && typeof state.gardenArea === 'number') {
+        customArea = areaInput.value = initialArea(state.gardenArea);
+        selected = Math.max(0, rates.findIndex(rate => rateKey(rate) === state.gardenRate));
+      }
+      display();
+    }
+    if (!project) return;
+    // On history traversal the browser can restore the fragment's scroll and focus after popstate.
+    const restored = project;
+    requestAnimationFrame(() => {
+      if (project !== restored || !root.isConnected || root.closest('[hidden]') || location.hash !== hash) return;
+      if (document.activeElement === document.body || !root.contains(document.activeElement)) showReference();
+    });
+  }, {signal:listeners.signal});
+  else window.addEventListener('popstate', event => {
     cancelEstimateTransfer();
     if (project && event.state?.estimateReference === id && location.hash === `#${id}`) showReference();
   }, { signal: listeners.signal });
@@ -545,14 +656,20 @@ export function mountCalculator(root, data = {}) {
   backToProject.addEventListener('click', event => {
     if (!project || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey || event.button !== 0) return;
     cancelEstimateTransfer();
-    const handled = !document.dispatchEvent(new CustomEvent('studio:project', { cancelable:true, detail:{...project} }));
+    if (studio) studioPage('projects', project.returnHref);
+    const handled = !document.dispatchEvent(new CustomEvent('studio:project', { cancelable:true, detail:{...project, instant:studio} }));
     if (handled) {
       event.preventDefault();
-      if (location.hash !== project.returnHref) history.pushState(null, '', project.returnHref);
+      if (!studio && location.hash !== project.returnHref) history.pushState(null, '', project.returnHref);
     }
   });
   clearReference.addEventListener('click', () => {
     cancelEstimateTransfer();
+    if (studio && history.state?.estimateReference === id) {
+      const state = {...history.state};
+      for (const key of ['estimateReference', 'projectIndex', 'frameIndex', 'returnHref', 'gardenArea', 'gardenRate']) delete state[key];
+      history.replaceState(state, '', location.href);
+    }
     project = null;
     display();
     (gardenMode ? areaInput : task).focus({ preventScroll: true });
@@ -589,6 +706,10 @@ export function mountCalculator(root, data = {}) {
       feedback.textContent = 'Текст выделен. Выберите «Копировать» в меню устройства.';
     }
   });
+  const initialDirection = query.get('direction');
+  if (studio && !previous && directions.includes(initialDirection) && location.pathname.endsWith('/estimate.html')) {
+    applyDirection(initialDirection);
+  }
   display();
   if (previous?.focus) {
     const control = Array.from(panel.querySelectorAll('[data-mc-control]')).find(el => el.dataset.mcControl === previous.focus && !el.closest('[hidden]'));

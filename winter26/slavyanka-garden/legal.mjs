@@ -120,7 +120,13 @@ export function mountLegal(root, data = {}) {
     };
     trigger.addEventListener('click', open);
     close.addEventListener('click', () => dialog.close());
-    dialog.addEventListener('close', () => trigger.focus({ preventScroll: true }));
+    dialog.addEventListener('close', () => {
+      if (dialog.dataset.routeClosing === 'true') {
+        delete dialog.dataset.routeClosing;
+        return;
+      }
+      trigger.focus({ preventScroll: true });
+    });
     dialog.addEventListener('click', event => {
       if (event.target !== dialog) return;
       const box = dialog.getBoundingClientRect();
@@ -136,9 +142,11 @@ export function mountLegal(root, data = {}) {
     if (match && !match.open) match.showModal();
   };
   window.addEventListener('hashchange', openFromHash);
+  document.addEventListener('studio:route', openFromHash);
   openFromHash();
   mounted.set(root, () => {
     window.removeEventListener('hashchange', openFromHash);
+    document.removeEventListener('studio:route', openFromHash);
     for (const dialog of dialogs) if (dialog.open) dialog.close();
   });
 }

@@ -248,5 +248,5 @@ html { scroll-padding-top: 85px; }
 }
 @media (prefers-reduced-motion: reduce) {
   :root { scroll-behavior: auto; }
-  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; animation-iteration-count: 1 !important; }
+  *, *::before, *::after { animation-duration: .01ms !important; transition: none !important; animation-iteration-count: 1 !important; }
 }

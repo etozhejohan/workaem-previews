@@ -128,6 +128,18 @@
 .mc-feedback { margin: .65rem 0 0; color: var(--mc-ink); font-size: .86rem; line-height: 1.5; }
 .mc-feedback:empty { margin: 0; }
 .mc-manual { margin-top: .5rem; }
+body[data-studio] .marina-calculator { min-height: calc(100svh - 5rem); padding-block: clamp(2.5rem, 5vw, 5.25rem); }
+body[data-studio] .mc-heading { margin-bottom: clamp(2rem, 3.75vw, 3.75rem); }
+body[data-studio] .mc-title { font-style: normal; font-size: clamp(2.6rem, 5.15vw, 5.15rem); line-height: 1.05; max-width: 20ch; overflow-wrap: anywhere; }
+body[data-studio] .mc-result { top: 6rem; }
+body[data-studio] .mc-result .mc-detail { margin-top: .25rem; white-space: pre-line; }
+body[data-studio] .mc-included-title { font: 550 1rem/1.35 var(--sans,sans-serif); margin: 1rem 0 0; color: var(--mc-ink); }
+.mc-draft-box { width: 100%; margin-top: 1.25rem; border-block: 1px solid var(--mc-line); }
+.mc-draft-box summary { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 2.85rem; list-style: none; cursor: pointer; color: var(--mc-ink); font: 500 .94rem/1.35 var(--sans,sans-serif); }
+.mc-draft-box summary::-webkit-details-marker { display: none; }
+.mc-draft-box summary::after { content: '+'; color: var(--mc-accent); font: 400 1.35rem/1 var(--sans,sans-serif); }
+.mc-draft-box[open] summary::after { content: '−'; }
+.mc-draft-preview { margin: .25rem 0 1rem; font-size: .94rem; line-height: 1.55; color: var(--mc-muted); white-space: pre-line; user-select: text; }
 .marina-calculator :focus-visible { outline: 2px solid var(--mc-accent); outline-offset: 3px; }
 .mc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (hover: hover) {
@@ -158,6 +170,11 @@
   .mc-amount { font-size: clamp(2.1rem, 9.5vw, 3.8rem); }
   .mc-estimate-name { display: none; }
   .mc-result { position: relative; top: auto; }
+  body[data-studio] .mc-result { top: auto; }
+  body[data-studio] .mc-referenced { padding-block-start: .8rem; }
+  body[data-studio] .marina-calculator:not(.mc-referenced) { padding-block-start: 1.75rem; }
+  body[data-studio] .mc-heading { margin-bottom: 1.3rem; }
+  body[data-studio] .mc-intro { font-size: .95rem; line-height: 1.45; }
 }
 @media (prefers-reduced-motion: reduce) {
   .marina-calculator :is(.mc-choice, .mc-copy, .mc-telegram, .mc-square, .mc-measure-line, .mc-projection-x, .mc-projection-y, .mc-bar) { transition: none !important; }

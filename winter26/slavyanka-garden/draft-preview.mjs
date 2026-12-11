@@ -1,7 +1,10 @@
 import {draftMedia, isDemo, resolveContentMedia} from './store.mjs?v=atelier5';
 
-const page = new URL('./index.html', import.meta.url);
 const editor = new URL('./admin.html', import.meta.url);
+export const previewPages = Object.freeze({
+  studio:'Главная', practice:'Практика', projects:'Портфолио', estimate:'Калькулятор', contact:'Контакт',
+});
+const previewPaths = new Set(Object.keys(previewPages).map(name => new URL('./' + name + '.html', editor).pathname));
 const keyName = 'draft-preview';
 const query = new URLSearchParams(location.search);
 export const previewMode = query.has(keyName);
@@ -11,11 +14,18 @@ const connectTimeout = 15000;
 const mediaTimeout = 90000;
 let closeActive;
 
-function isDocument(tab, expected, key) {
+function isEditor(tab) {
   try {
     const url = new URL(tab.location.href);
-    return url.origin === expected.origin && url.pathname === expected.pathname &&
-      (!key || url.searchParams.get(keyName) === key);
+    return url.origin === editor.origin && url.pathname === editor.pathname;
+  } catch { return false; }
+}
+
+function isPreview(tab, key) {
+  try {
+    const url = new URL(tab.location.href);
+    return url.origin === editor.origin && previewPaths.has(url.pathname) &&
+      url.searchParams.get(keyName) === key && url.searchParams.getAll(keyName).length === 1;
   } catch { return false; }
 }
 
@@ -27,9 +37,10 @@ export function closeDraftPreview() {
   closeActive?.();
 }
 
-export async function openDraftPreview(content) {
+export async function openDraftPreview(content, name = 'studio') {
+  if (typeof name !== 'string' || !Object.hasOwn(previewPages,name)) throw new Error('Выберите страницу сайта для просмотра.');
   const key = crypto.randomUUID().replaceAll('-', '');
-  const url = new URL(page);
+  const url = new URL('./' + name + '.html', editor);
   url.searchParams.set(keyName, key);
   if (isDemo) url.searchParams.set('demo', '1');
   const snapshot = structuredClone(Object.fromEntries(sections.map(name => [name, content[name]])));
@@ -44,10 +55,10 @@ export async function openDraftPreview(content) {
     let prepared;
     let deadline = setTimeout(() => stop(disconnected()), connectTimeout);
     const closed = setInterval(() => {
-      if (child.closed || (connected && !isDocument(child, page, key))) stop(disconnected());
+      if (child.closed || (connected && !isPreview(child, key))) stop(disconnected());
     }, 1000);
     const close = () => {
-      if (isDocument(child, page, key)) child.close();
+      if (isPreview(child, key)) child.close();
       stop(disconnected());
     };
     closeActive = close;
@@ -67,8 +78,8 @@ export async function openDraftPreview(content) {
 
     async function respond(event) {
       const {data} = event;
-      if (event.origin !== page.origin || event.source !== child || data?.type !== channelName ||
-          data.key !== key || event.ports.length !== 1 || !isDocument(child, page, key)) return;
+      if (event.origin !== editor.origin || event.source !== child || data?.type !== channelName ||
+          data.key !== key || event.ports.length !== 1 || !isPreview(child, key)) return;
       connected = true;
       const port = event.ports[0];
       ports.add(port);
@@ -91,7 +102,7 @@ export async function openDraftPreview(content) {
           });
         }
         const content = await prepared;
-        if (!controller.signal.aborted) port.postMessage({type: 'content', key, content});
+        if (!controller.signal.aborted && isPreview(child,key)) port.postMessage({type: 'content', key, content});
       } catch {
         const message = 'Не удалось прочитать материалы черновика. Проверьте вложения и откройте предпросмотр ещё раз.';
         if (!controller.signal.aborted) port.postMessage({type: 'error', key, message});
@@ -108,7 +119,7 @@ export async function openDraftPreview(content) {
 export async function readDraftPreview() {
   const key = query.get(keyName);
   const parent = window.opener;
-  if (!/^[a-f0-9]{32}$/.test(key || '') || !parent || parent.closed || !isDocument(parent, editor)) {
+  if (!/^[a-f0-9]{32}$/.test(key || '') || !isPreview(window,key) || !parent || parent.closed || !isEditor(parent)) {
     throw new Error('Откройте предпросмотр кнопкой в редакторе и оставьте вкладку редактора открытой.');
   }
   const {port1, port2} = new MessageChannel();
@@ -140,7 +151,7 @@ export async function readDraftPreview() {
         return;
       }
       if (data.type === 'error') return fail(new Error(data.message));
-      if (data.type !== 'content' || !isDocument(parent, editor)) return fail(disconnected());
+      if (data.type !== 'content' || !isEditor(parent) || !isPreview(window,key)) return fail(disconnected());
       try {
         const content = await resolveContentMedia(data.content, value => {
           if (!(value instanceof Blob)) return value;

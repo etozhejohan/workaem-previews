@@ -1,5 +1,5 @@
 import { projectImages, projectHasVideo } from './project-media.mjs?v=atelier5';
-import { navigateToProject, projectHref } from './project-link.mjs?v=atelier5';
+import { navigateToProject, projectHref } from './project-link.mjs?v=atelier6';
 
 const categories = new Map([
   ['architecture', 'Архитектура'],

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f2eb">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="description" content="Три направления проектирования и подготовка к первой встрече.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Практика · Марина Васецькая">
+  <meta property="og:description" content="Три направления проектирования и подготовка к первой встрече.">
+  <meta property="og:image" content="https://etozhejohan.github.io/workaem-previews/winter26/slavyanka-garden/assets/share.jpg?v=atelier4">
+  <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+  <title>Практика · Марина Васецькая</title>
+  <link rel="icon" href="assets/favicon.svg?v=atelier2" type="image/svg+xml">
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="site.css?v=atelier6">
+  <link rel="stylesheet" href="proof.css">
+  <link rel="stylesheet" href="practice.css?v=atelier2">
+  <link rel="stylesheet" href="hero-editorial.css?v=atelier4">
+  <link rel="stylesheet" href="showcase.css?v=atelier5">
+  <link rel="stylesheet" href="portfolio.css?v=atelier6">
+  <link rel="stylesheet" href="calculator.css?v=atelier6">
+  <link rel="stylesheet" href="media.css?v=atelier2">
+  <link rel="stylesheet" href="season.css?v=atelier4">
+  <link rel="stylesheet" href="legal.css?v=atelier2">
+  <link rel="stylesheet" href="studio.css?v=atelier6">
+  <link rel="stylesheet" href="practice-page.css?v=atelier6">
+  <link rel="stylesheet" href="contact-page.css?v=atelier6">
+  <script type="module" src="main.mjs?v=atelier6"></script>
+</head>
+<body data-studio="practice">
+  <a class="skip-main" href="#main">К содержанию</a>
+  <header class="mast" id="top">
+    <div class="wrap mast-inner">
+      <a class="wordmark" href="studio.html"><img width="44" height="44" alt="" src="assets/favicon.svg?v=atelier2"><span data-name>Марина Васецькая</span></a>
+      <nav id="primary-nav" aria-label="Основная навигация"><a data-label="navHome" href="studio.html">Главная</a><a data-label="navPractice" href="practice.html">Практика</a><a data-label="navProjects" href="projects.html">Проекты</a><a data-label="navCalculator" href="estimate.html">Калькулятор</a><a data-label="navContact" href="contact.html">Контакт</a></nav>
+      <div class="mast-actions">
+        <button id="season" type="button" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.25" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4.5l3 2 3-2M9 19.5l3-2 3 2M4.6 10l3.2-1.6-.2-3.5M16.4 19l-.2-3.5 3.2-1.6M4.6 14l3.2 1.6-.2 3.5M16.4 5l-.2 3.5 3.2 1.6"/></svg><span class="season-label">Зимний режим</span></button>
+        <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Открыть меню"><i></i><i></i></button>
+      </div>
+    </div>
+  </header>
+  <main id="main">
+    <div class="wrap edition-status" id="edition-status" hidden>
+      <span role="status" id="edition-message"></span>
+      <button type="button" id="edition-retry" hidden>Повторить загрузку</button>
+    </div>
+    <div data-chapter="studio" hidden>
+    <section class="cover" id="home" aria-labelledby="cover-title">
+      <div class="wrap cover-layout">
+        <div class="cover-copy">
+          <div class="eyebrow"><span class="registration-mark" aria-hidden="true"></span><span id="cover-role">Архитектура · Интерьер · Ландшафт</span></div>
+          <h1 id="cover-title"><span class="title-mask"><span id="headline">Жилое</span></span><span class="title-mask"><span id="accent">пространство<span class="ink-stop">.</span></span></span></h1>
+          <p id="lead">Архитектура частных домов, интерьеры и сады. От планировки комнат до тихого места под деревьями.</p>
+          <div class="cover-links"><a class="ink-button" data-label="heroPrimaryAction" href="projects.html">Смотреть работы</a><a class="rule-link" data-label="heroSecondaryAction" href="estimate.html">Рассчитать проект</a></div>
+        </div>
+        <figure class="cover-print">
+          <div class="print-frame">
+            <div id="proof-stage">
+              <picture id="cover-picture"><source id="mobile-cover" media="(max-width:680px)" srcset="assets/hero-small.webp"><img class="cover-photo" id="cover-photo" fetchpriority="high" src="assets/hero.webp" alt="Иллюстрация к проектированию частного дома и сада" width="1672" height="941"></picture>
+            </div>
+          </div>
+          <figcaption class="print-caption"><span class="plate-symbol" aria-hidden="true"></span><span id="cover-caption">Концептуальная иллюстрация</span></figcaption>
+        </figure>
+      </div>
+    </section>
+    <section id="featured" hidden></section>
+    <section id="reviews"></section>
+    <div class="wrap studio-links"><a class="rule-link all-projects" href="projects.html">Все проекты</a><a class="ink-button" href="contact.html" data-contact-title>Обсудим ваш проект</a></div>
+    </div>
+    <div data-chapter="practice">
+    <section id="practice"></section>
+    </div>
+    <div data-chapter="projects" hidden>
+    <section id="projects"></section>
+    <section id="journal"></section>
+    </div>
+    <div data-chapter="estimate" hidden>
+    <section id="calculator"></section>
+    </div>
+    <div data-chapter="contact" hidden>
+    <section id="contact" class="contact-section" hidden><div class="wrap contact-inner"><div><h1 id="contact-title">Обсудим ваш проект</h1><p id="contact-intro"></p></div><a id="contact-action" data-label="contactAction" class="ink-button" target="_blank" rel="noopener noreferrer" hidden>Написать в Telegram</a></div></section>
+    </div>
+    <noscript><p class="wrap">Чтобы открыть калькулятор и чертежи, включите JavaScript. <a href="https://flatica.ru/pro/webuser-190487782">Посмотреть портфолио Марины</a></p></noscript>
+  </main>
+  <aside class="preview-strip" id="draft-notice" aria-label="Режим просмотра" hidden>
+    <span>Предпросмотр черновика</span>
+    <button type="button" id="return-to-editor">В редактор</button>
+  </aside>
+  <footer class="page-footer"><div class="wrap footer-inner"><a class="footer-name" href="studio.html" data-name>Марина Васецькая</a><div id="legal"></div><a class="footer-admin" data-label="footerEditorLabel" href="admin.html?demo=1">Демо редактора</a></div></footer>
+</body>
+</html>

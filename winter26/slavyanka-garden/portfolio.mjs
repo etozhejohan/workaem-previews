@@ -1,5 +1,5 @@
 import {isVideoFrame, projectImages} from './project-media.mjs?v=atelier5';
-import {createProjectShare, navigateToProject, projectHref} from './project-link.mjs?v=atelier5';
+import {createProjectShare, navigateToProject, projectHash, projectHref} from './project-link.mjs?v=atelier6';
 
 const plain = value => typeof value === 'string' ? value.trim() : '';
 const selections = new WeakMap();
@@ -44,6 +44,17 @@ function button(className, label, action) {
   node.type = 'button';
   node.addEventListener('click', action);
   return node;
+}
+
+function plainClick(event) {
+  return event.button === 0 && !event.defaultPrevented && !event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey;
+}
+
+function localPage(file, hash) {
+  const url = new URL(file, document.baseURI);
+  if (new URL(location.href).searchParams.has('demo')) url.searchParams.set('demo', '1');
+  url.hash = hash;
+  return url.href;
 }
 
 function keyIndex(event, index, length) {
@@ -292,13 +303,18 @@ export function mountPortfolio(root, data = {}) {
   const savedSelection = selections.get(root)?.();
   selections.delete(root);
   const projects = normalize(data.projects);
+  const standalone = document.body.hasAttribute('data-studio');
+  const contactOnly = standalone && data.copy?.showEstimatePage === false;
   const wrap = el('div', 'wrap pr-wrap');
   const header = el('div', 'pr-header');
-  header.append(el('h2', 'pr-heading', plain(data.copy?.projectsTitle) || 'Избранные проекты'));
+  header.append(el(standalone ? 'h1' : 'h2', 'pr-heading', plain(data.copy?.projectsTitle) || 'Избранные проекты'));
   const intro = plain(data.copy?.projectsIntro) || plain(data.copy?.projectIntro);
   if (intro) header.append(el('p', 'pr-intro', intro));
   wrap.append(header);
   root.classList.add('pr-section');
+  root.classList.toggle('pr-standalone', standalone);
+  if (standalone) root.dataset.view = 'catalog';
+  else delete root.dataset.view;
   root.replaceChildren(wrap);
   if (!projects.length) {
     wrap.append(el('p', 'pr-empty', 'Скоро здесь появятся проекты.'));
@@ -321,18 +337,29 @@ export function mountPortfolio(root, data = {}) {
   let filter = 'all';
   let visibleProjects = [];
   const projectChooser = el('div', 'pr-projects');
-  projectChooser.setAttribute('role', 'group');
+  projectChooser.setAttribute('role', standalone ? 'navigation' : 'group');
   projectChooser.setAttribute('aria-label', 'Выбор проекта');
   const layout = el('div', 'pr-layout');
   layout.id = 'project-detail';
   layout.tabIndex = -1;
   layout.setAttribute('role', 'region');
   layout.setAttribute('aria-labelledby', 'project-detail-title');
+  const caseNav = el('nav', 'pr-case-nav');
+  caseNav.setAttribute('aria-label', 'Навигация по проектам');
+  const back = el('a', 'pr-back', 'Все проекты');
+  back.href = localPage('projects.html', '#projects');
+  const neighbors = el('div', 'pr-neighbors');
+  const prevWork = el('a', 'pr-neighbor pr-prev-project', 'Предыдущий');
+  const nextWork = el('a', 'pr-neighbor pr-next-project', 'Следующий');
+  neighbors.append(prevWork, nextWork);
+  caseNav.append(back, neighbors);
+  if (standalone) layout.append(caseNav);
   const caseHead = el('div', 'pr-case-head');
   const heading = el('div', 'pr-project-heading');
   const actions = el('div', 'pr-project-actions');
   const estimate = el('a', 'pr-estimate-action');
-  estimate.href = '#calculator';
+  estimate.href = standalone ? localPage('estimate.html', '#calculator') : '#calculator';
+  if (contactOnly) estimate.href = localPage('contact.html', '');
   const estimateThumb = el('img', 'pr-estimate-thumb');
   estimateThumb.alt = '';
   estimateThumb.addEventListener('error', () => { estimateThumb.hidden = true; });
@@ -388,7 +415,7 @@ export function mountPortfolio(root, data = {}) {
   dialog.setAttribute('aria-label', 'Полноэкранный просмотр проекта');
   const viewer = el('div', 'pr-viewer');
   const toolbar = el('div', 'pr-viewer-head');
-  const modalTitle = el('h3', 'pr-modal-title');
+  const modalTitle = el(standalone ? 'h2' : 'h3', 'pr-modal-title');
   const close = button('pr-close', 'Закрыть', () => dialog.close());
   close.autofocus = true;
   toolbar.append(modalTitle, close);
@@ -570,7 +597,7 @@ export function mountPortfolio(root, data = {}) {
   }
 
   estimate.addEventListener('click', event => {
-    if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey || event.button > 0) return;
+    if (contactOnly || !plainClick(event)) return;
     const project = projects[projectIndex];
     const image = estimateImage();
     const candidates = [...frameArea.querySelectorAll('.pr-open img, .pr-external-image'), estimateThumb];
@@ -581,8 +608,9 @@ export function mountPortfolio(root, data = {}) {
       if (visible) { geometry = visible; break; }
     }
     const permalink = projectHref(data.projects, projectIndex);
+    const returnHref = standalone ? projectHash(data.projects, projectIndex) : permalink && new URL(permalink).hash;
     const detail = {projectTitle:project.title, category:project.category, source:project.source, index:projectIndex,
-      frameIndex, image, ...geometry, returnHref:permalink ? new URL(permalink).hash : '#project-detail'};
+      frameIndex, image, ...geometry, returnHref:returnHref || '#project-detail'};
     if (!document.dispatchEvent(new CustomEvent('studio:estimate', {detail, cancelable:true}))) event.preventDefault();
   });
 
@@ -656,18 +684,19 @@ export function mountPortfolio(root, data = {}) {
     frameArea.classList.remove('pr-paired', 'pr-curtained');
     compare.setAttribute('aria-pressed', 'false');
     curtain.setAttribute('aria-pressed', 'false');
-    Array.from(projectChooser.children).forEach((item, i) => item.setAttribute('aria-pressed', String(i === index)));
+    Array.from(projectChooser.children).forEach((item, i) => item.setAttribute(standalone ? 'aria-current' : 'aria-pressed', String(i === index)));
     projectInfo.replaceChildren();
     heading.replaceChildren();
     if (project.location) heading.append(el('p', 'pr-location', project.location));
-    const title = el('h3', 'pr-title', project.title);
+    const title = el(standalone ? 'h1' : 'h3', 'pr-title', project.title);
     title.id = 'project-detail-title';
     heading.append(title);
     if (project.description) projectInfo.append(el('p', 'pr-description', project.description));
     if (project.source && project.frames.length) projectInfo.append(sourceLink(project, 'pr-source', 'Публикация автора'));
     const share = createProjectShare(data.projects, index);
     if (share) projectInfo.append(share);
-    estimateLabel.textContent = project.category === 'landscape' ? 'Рассчитать проект сада' : 'Обсудить похожий проект';
+    const projectAction = project.category === 'landscape' ? 'Рассчитать проект сада' : 'Обсудить похожий проект';
+    estimateLabel.textContent = contactOnly ? 'Обсудить проект' : projectAction;
     lastOfType.photo = project.frames.findIndex(frame => !isVideoFrame(frame));
     lastOfType.video = project.frames.findIndex(isVideoFrame);
     typeTabs.hidden = lastOfType.photo < 0 || lastOfType.video < 0;
@@ -716,7 +745,7 @@ export function mountPortfolio(root, data = {}) {
 
   function chooseInCatalog(index) {
     chooseProject(index);
-    if (!location.hash.startsWith('#project/')) return;
+    if (standalone || !location.hash.startsWith('#project/')) return;
     const permalink = projectHref(data.projects, index);
     const hash = permalink ? new URL(permalink).hash : '#projects';
     if (location.hash !== hash) history.replaceState(history.state, '', hash);
@@ -732,22 +761,123 @@ export function mountPortfolio(root, data = {}) {
     filters.append(option);
   }
 
-  function revealProject(index, requestedFrame, instant = false) {
-    if (!visibleProjects.includes(index)) setFilter('all');
+  function closeMedia() {
+    stopVideos(root);
     if (dialog.open) {
       opener = null;
       dialog.close();
     }
+  }
+
+  function setProjectView(open) {
+    if (!standalone) return;
+    root.dataset.view = open ? 'project' : 'catalog';
+    layout.hidden = !open;
+    projectChooser.hidden = header.hidden = open;
+    filters.hidden = open || categories.length < 2;
+  }
+
+  function showCatalog() {
+    closeMedia();
+    setProjectView(false);
+  }
+
+  function routeChanged(event) {
+    const {page, hash} = event.detail || {};
+    if (page !== 'projects') closeMedia();
+    else if (!hash || ['#projects', '#privacy', '#requisites'].includes(hash)) showCatalog();
+  }
+
+  function adjacent(offset) {
+    const position = visibleProjects.indexOf(projectIndex);
+    return visibleProjects[(position + offset + visibleProjects.length) % visibleProjects.length];
+  }
+
+  function updateNeighbors() {
+    neighbors.hidden = visibleProjects.length < 2;
+    for (const [link, offset] of [[prevWork, -1], [nextWork, 1]]) {
+      const index = adjacent(offset);
+      link.href = projectHref(data.projects, index) || localPage('projects.html', '#projects');
+      link.setAttribute('aria-label', link.textContent + ' проект — ' + projects[index].title);
+    }
+  }
+
+  function navigate(index) {
+    if (!navigateToProject(data.projects, index)) revealProject(index);
+  }
+
+  let turnDirection;
+  function switchWork(offset) {
+    if (visibleProjects.length < 2) return;
+    turnDirection = offset < 0 ? 'previous' : 'next';
+    navigate(adjacent(offset));
+  }
+
+  if (standalone) {
+    back.addEventListener('click', event => {
+      if (!plainClick(event)) return;
+      event.preventDefault();
+      document.dispatchEvent(new CustomEvent('studio:page', {detail:{page:'projects', hash:'#projects', scroll:false}}));
+      showCatalog();
+      const selected = projectChooser.children[projectIndex];
+      selected.focus({preventScroll:true});
+      selected.scrollIntoView({block:'center', behavior:'instant'});
+    });
+    for (const [link, offset] of [[prevWork, -1], [nextWork, 1]]) {
+      link.addEventListener('click', event => {
+        if (!plainClick(event)) return;
+        event.preventDefault();
+        switchWork(offset);
+      });
+    }
+    let start = null;
+    for (const target of [caseNav, caseHead]) {
+      target.addEventListener('pointerdown', event => {
+        if (event.isPrimary && event.pointerType === 'touch' && !event.target.closest('a,button')) {
+          start = {id:event.pointerId, x:event.clientX, y:event.clientY};
+        }
+      });
+      target.addEventListener('pointercancel', () => { start = null; });
+      target.addEventListener('pointerup', event => {
+        if (start?.id !== event.pointerId) return;
+        const dx = event.clientX - start.x;
+        const dy = event.clientY - start.y;
+        start = null;
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) switchWork(dx < 0 ? 1 : -1);
+      });
+    }
+  }
+
+  function revealProject(index, requestedFrame, instant = false, scroll = true) {
+    if (!visibleProjects.includes(index)) setFilter('all');
+    const changed = index !== projectIndex || layout.hidden;
+    if (changed) closeMedia();
+    if (standalone) {
+      setProjectView(true);
+      if (changed) {
+        layout.dataset.direction = turnDirection || (index < projectIndex ? 'previous' : 'next');
+        layout.dataset.turn = layout.dataset.turn === 'a' ? 'b' : 'a';
+      }
+      turnDirection = undefined;
+    }
     if (index !== projectIndex) chooseProject(index);
+    if (standalone) updateNeighbors();
     if (Number.isInteger(requestedFrame) && projects[index].frames[requestedFrame] && requestedFrame !== frameIndex) chooseFrame(requestedFrame);
+    if (!scroll || dialog.open || root.hidden) return;
     layout.focus({preventScroll:true});
-    const behavior = instant || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+    const behavior = standalone || instant || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
     layout.scrollIntoView({block:'start', behavior});
   }
 
   projects.forEach((project, i) => {
-    const tab = button('pr-project', '', () => {
-      if (!navigateToProject(data.projects, i)) revealProject(i);
+    const href = standalone && projectHref(data.projects, i);
+    const tab = el(href ? 'a' : 'button', 'pr-project');
+    if (href) tab.href = href;
+    else tab.type = 'button';
+    tab.addEventListener('click', event => {
+      if (href && !plainClick(event)) return;
+      event.preventDefault();
+      navigate(i);
     });
     tab.setAttribute('aria-controls', layout.id);
     const cover = el('span', 'pr-cover');
@@ -763,6 +893,10 @@ export function mountPortfolio(root, data = {}) {
         } else failed.replaceWith(diagram(project.category));
       });
       img.alt = '';
+      if (standalone && i < 2 && location.pathname.endsWith('/projects.html')) {
+        img.loading = 'eager';
+        img.fetchPriority = 'high';
+      }
       cover.append(img);
       if (isEditorialCover(project.cover)) cover.append(el('span', 'pr-cover-credit', 'Редакционная иллюстрация'));
     } else cover.append(diagram(project.category));
@@ -777,21 +911,27 @@ export function mountPortfolio(root, data = {}) {
       if (offset < 0) return;
       event.preventDefault();
       const nextIndex = visibleProjects[offset];
-      chooseInCatalog(nextIndex);
+      if (!standalone) chooseInCatalog(nextIndex);
       projectChooser.children[nextIndex].focus();
     });
     projectChooser.append(tab);
   });
-  projectChooser.hidden = projects.length < 2;
+  projectChooser.hidden = !standalone && projects.length < 2;
   wrap.append(filters, projectChooser, layout, dialog);
   const selectedProject = matchingIndex(projects, savedSelection?.project, ['source', 'slug', 'title']);
   const restore = selectedProject >= 0 ? savedSelection : null;
   const savedFilter = categories.includes(savedSelection?.filter) ? savedSelection.filter : 'all';
   setFilter(restore && savedFilter !== 'all' && projects[selectedProject].category !== savedFilter ? 'all' : savedFilter);
   chooseProject(restore ? selectedProject : visibleProjects[0], restore);
+  if (standalone) {
+    setProjectView(restore?.opened === true);
+    updateNeighbors();
+    document.addEventListener('studio:route', routeChanged);
+    document.addEventListener('studio:project-missing', showCatalog);
+  }
   const project = projects[projectIndex];
   const selectedModal = matchingIndex(project.frames, restore?.modalFrame, ['src', 'caption']);
-  if (selectedModal >= 0) {
+  if (selectedModal >= 0 && !layout.hidden) {
     if (compareMode === 'curtain') opener = frameArea.querySelector(restore.planOpener ? '[data-kind=plan]' : '[data-kind=view]');
     else opener = frameArea.querySelector(restore.planOpener && compareMode === 'paired' ? '.pr-drawing' : '.pr-open,.pr-video-open');
     modalIndex = selectedModal;
@@ -804,7 +944,7 @@ export function mountPortfolio(root, data = {}) {
     const index = bySource >= 0 ? bySource : event.detail?.index;
     if (Number.isInteger(index) && projects[index] && root.isConnected) {
       if (event.cancelable) event.preventDefault();
-      revealProject(index, event.detail?.frameIndex, event.detail?.instant === true);
+      revealProject(index, event.detail?.frameIndex, event.detail?.instant === true, event.detail?.scroll !== false);
     }
   }
   document.addEventListener('studio:project', selectFromPage);
@@ -813,8 +953,10 @@ export function mountPortfolio(root, data = {}) {
     magnifier.disconnect();
     stopVideos(root);
     document.removeEventListener('studio:project', selectFromPage);
+    document.removeEventListener('studio:route', routeChanged);
+    document.removeEventListener('studio:project-missing', showCatalog);
     return {
-      project: active, filter, frame: active.frames[frameIndex], view: active.frames[viewIndex],
+      project: active, opened:!layout.hidden, filter, frame: active.frames[frameIndex], view: active.frames[viewIndex],
       plan: active.frames[planIndex], compareMode, curtainPosition, modalFrame: dialog.open ? active.frames[modalIndex] : null,
       planOpener: opener?.dataset.kind === 'plan' || opener?.classList.contains('pr-drawing'), zoomState: magnifier.state(),
       videoTime:lightboxImage.querySelector('video')?.currentTime || 0

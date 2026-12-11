@@ -1,4 +1,4 @@
-import { navigateToProject, projectHref } from './project-link.mjs?v=atelier5'
+import { navigateToProject, projectHref } from './project-link.mjs?v=atelier6'
 
 const svgNS = 'http://www.w3.org/2000/svg'
 const colors = { ink: '#292c26', faint: '#939285', red: '#e75836', wall: '#f5f2e9', side: '#d9d9cc', roof: '#ecebe1', glass: '#d6dbd5' }
@@ -211,7 +211,7 @@ export function mountPractice(root, data) {
   const items = areas.filter(area => profile[area.key+'Title'])
   const inner = node('div', 'wrap practice-wrap')
   const intro = node('div', 'practice-intro')
-  intro.append(node('h2','practice-heading',profile.aboutTitle),node('p','practice-lead',profile.aboutText))
+  intro.append(node(document.body.hasAttribute('data-studio') ? 'h1' : 'h2','practice-heading',profile.aboutTitle),node('p','practice-lead',profile.aboutText))
   inner.append(intro)
   root.classList.add('practice-section')
   root.hidden = !items.length && !profile.aboutTitle && !profile.aboutText
