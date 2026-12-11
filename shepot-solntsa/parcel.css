@@ -1,0 +1,85 @@
+/* A 440 × 350 workshop, scaled to the available space by its own ResizeObserver. */
+.tg-parcel{position:relative;width:100%;height:100%;isolation:isolate;overflow:hidden;user-select:none;touch-action:pan-y;--parcel-scale:0;--turn:0deg;--lean:0deg;--p-ease:cubic-bezier(.22,.75,.22,1)}
+.tg-parcel *{box-sizing:border-box}
+.tg-p-stage{position:absolute;width:440px;height:350px;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--parcel-scale));pointer-events:none}
+.tg-p-shadow{position:absolute;width:344px;height:116px;left:47px;top:219px;transform:rotate(-4deg);background:radial-gradient(ellipse closest-side,#291c10a6 0%,#3b2c1952 42%,#49301818 71%,#72502a00);filter:blur(7px);transition:transform .75s var(--p-ease)}
+.tg-p-pose{position:absolute;inset:0;perspective:1160px;perspective-origin:50% 40%;transition:transform .8s var(--p-ease);transform:translateY(0) scale(1)}
+.tg-p-rig,.tg-p-crate,.tg-p-cap{position:absolute;transform-style:preserve-3d;width:0;height:0}
+.tg-p-rig{left:220px;top:198px;transform:rotateX(calc(-20deg + var(--lean))) rotateY(calc(-26deg + var(--turn)));transition:transform .65s var(--p-ease)}
+.tg-p-crate{--hw:101px;--hd:78px;--hh:64px;--ribbon:29px;--ribbon-x:27%;--kraft:linear-gradient(109deg,#225b59,#174541 69%,#103736);--side:linear-gradient(122deg,#103433,#082324);--lip:inset 0 3px 1px #e6be8630,inset 0 12px 9px -5px #05191796,inset -1px -2px 2px #0e24286b}
+.tg-p-cap{--hw:106px;--hd:83px;--hh:16px;--ribbon:29px;--ribbon-x:28%;--kraft:linear-gradient(108deg,#316e68,#16504d 65%,#153d3f);--side:linear-gradient(105deg,#184546,#0d3334);--lip:inset 0 2px 1px #91aca648,inset 0 -2px 1px #051c2091;transform:translate3d(0,-62px,0);transition:transform .76s var(--p-ease)}
+.tg-p-face{position:absolute;width:calc(var(--hw) * 2 + .45px);height:calc(var(--hh) * 2 + .45px);left:calc(-1 * var(--hw));top:calc(-1 * var(--hh));background:var(--kraft);box-shadow:var(--lip);border-radius:1.75px;transform-style:preserve-3d}
+.tg-p-face:before{content:"";position:absolute;inset:0;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='135' height='135'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' d='M0 0h135v135H0z'/%3E%3C/svg%3E");opacity:.167;mix-blend-mode:soft-light}
+.tg-p-face:after,.tg-p-top:before{content:"";position:absolute;top:0;bottom:0;left:var(--ribbon-x);width:var(--ribbon);transform:translateX(-50%);background:repeating-linear-gradient(0deg,#693a170d 0 1px,#fff0cb0a 1px 2px),linear-gradient(100deg,#723a1f,#e19c63 4%,#b76b3d 8%,#da9253 28%,#ffda99 48%,#dd9554 65%,#ac5b2c 89%,#e39652 95%,#643015);box-shadow:1px 0 3px #24100a66,-1px 0 2px #1e0f0754}
+.tg-p-front{transform:translateZ(var(--hd))}
+.tg-p-back{transform:rotateY(180deg) translateZ(var(--hd));--ribbon-x:73%}
+.tg-p-right,.tg-p-left{width:calc(var(--hd) * 2 + .45px);left:calc(-1 * var(--hd));background:var(--side);--ribbon-x:50%}
+.tg-p-right{transform:rotateY(90deg) translateZ(var(--hw))}
+.tg-p-left{transform:rotateY(-90deg) translateZ(var(--hw))}
+.tg-p-right:after,.tg-p-left:after{filter:brightness(.77)}
+.tg-p-face:not(.tg-p-top):before{backface-visibility:hidden}
+.tg-p-top,.tg-p-base{height:calc(var(--hd) * 2 + .4px);top:calc(-1 * var(--hd));transform:rotateX(90deg) translateZ(var(--hh));background:linear-gradient(151deg,#53918b,#26605c 63%,#367574);box-shadow:inset 0 0 0 1px #b6d2c54d}
+.tg-p-top:before{width:calc(var(--hw) * 2);height:var(--ribbon);top:50%;left:0;transform:translateY(-50%);opacity:1;mix-blend-mode:normal;background:linear-gradient(180deg,#7c401f,#db8b51 8%,#ffc677 37%,#ffdd9f 65%,#dc8d45 89%,#9f4f2b);box-shadow:0 2px 3px #27120680}
+.tg-p-base{transform:rotateX(90deg) translateZ(calc(-1 * var(--hh)));background:#15302d}
+.tg-p-base:after{display:none}
+.tg-p-crate .tg-p-back,.tg-p-crate .tg-p-left{background:linear-gradient(#153c3b,#061a1a);box-shadow:inset 0 3px 0 #debb80b5}
+.tg-p-crate .tg-p-back:after,.tg-p-crate .tg-p-left:after{display:none}
+.tg-p-bow,.tg-p-seal{position:absolute;display:block;max-width:none;overflow:visible;pointer-events:none;fill:none;stroke:none}
+.tg-p-seal{width:84px;left:91px;top:48px;stroke:#e6b778;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px .4px #061915)}
+.tg-p-bow{width:194px;left:-136px;top:-104px;transform-origin:50% 58%;transform:translateZ(9px) rotateY(8deg) rotateX(42deg) rotateZ(-9deg);filter:drop-shadow(0 7px 4px #36190663)}
+.tg-p-bow use,.tg-p-bow path{stroke-linejoin:round;stroke-linecap:round}
+.tg-p-photos,.tg-p-flurry,.tg-p-light{position:absolute;inset:0}
+.tg-p-light{background:radial-gradient(ellipse 142px 86px at 50% 53%,#ffd486df,#ffc7726b 44%,#ffba5300);opacity:0;transition:opacity .28s}
+.tg-p-flurry i{display:block;position:absolute;left:50%;top:57%;background:linear-gradient(145deg,#ffe5a7,#b65e28 72%);height:var(--star);width:var(--star);clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);opacity:0}
+.tg-p-tile{position:absolute;width:125px;height:146px;left:157.5px;top:22px;border-radius:7px;background:#fffcf3;padding:6px 6px 13px;box-shadow:0 15px 25px -10px #39220f61,0 1px 3px #50321827;transform-origin:center 75%;opacity:0}
+.tg-p-tile img{width:100%;height:100%;display:block;border-radius:3px;object-fit:cover}
+.tg-p-open .tg-p-pose{transform:translate(11px,42px) scale(.8)}
+.tg-p-open .tg-p-rig{transform:rotateX(-22deg) rotateY(-21deg)}
+.tg-p-open .tg-p-cap{transform:translate3d(-155px,-48px,-49px) rotateZ(-59deg) rotateX(-11deg);animation:tg-p-unwrap .94s var(--p-ease) both}
+.tg-p-open .tg-p-shadow{transform:translateY(20px) scale(.92,.74)}
+.tg-p-open .tg-p-tile{animation:tg-p-rise .84s cubic-bezier(.14,.81,.21,1) var(--delay) both}
+.tg-p-open .tg-p-flurry i{animation:tg-p-scatter 1.65s var(--p-ease) var(--delay) both}
+.tg-p-open .tg-p-light{opacity:.59;animation:tg-p-glow 1.3s ease-out both}
+@keyframes tg-p-unwrap{
+  0%{transform:translate3d(0,-62px,0)}
+  14%{transform:translate3d(0,-61px,0) rotateZ(2deg)}
+  42%{transform:translate3d(-16px,-145px,0) rotateZ(-12deg)}
+  78%{transform:translate3d(-156px,-55px,-51px) rotateZ(-62deg) rotateX(-11deg)}
+  100%{transform:translate3d(-155px,-48px,-49px) rotateZ(-59deg) rotateX(-11deg)}
+}
+@keyframes tg-p-rise{
+  0%{opacity:0;transform:translate3d(0,142px,0) rotate(0) scale(.08)}
+  27%{opacity:1}
+  74%{opacity:1;transform:translate3d(var(--dx),calc(var(--dy) - 7px),0) rotate(var(--roll)) scale(var(--card-scale))}
+  100%{opacity:1;transform:translate3d(var(--dx),var(--dy),0) rotate(var(--roll)) scale(var(--card-scale))}
+}
+@keyframes tg-p-glow{0%,16%{opacity:0}48%{opacity:1}100%{opacity:.59}}
+@keyframes tg-p-scatter{
+  0%{transform:translate(-50%,-50%) scale(.1);opacity:0}
+  30%{opacity:1}
+  72%{opacity:.98}
+  100%{transform:translate(-50%,-50%) translate(var(--sx),var(--sy)) rotate(112deg);opacity:0}
+}
+@media (prefers-reduced-motion:reduce){
+  .tg-parcel *{transition:none!important;animation-duration:1ms!important;animation-delay:0ms!important}
+}
+/* Orthographic projection for compositors that flatten nested 3D surfaces. */
+.tg-p-flat .tg-p-pose{perspective:none}
+.tg-p-flat .tg-p-rig{transform:rotate(calc(var(--turn) * -.16))}
+.tg-p-flat .tg-p-rig,.tg-p-flat .tg-p-crate,.tg-p-flat .tg-p-cap,.tg-p-flat .tg-p-face{transform-style:flat}
+.tg-p-flat .tg-p-face{--z:calc(var(--hd) * .42);--y:calc(var(--hd) * .31);--x:calc(var(--hw) * .91);--v:calc(var(--hw) * .15)}
+.tg-p-flat .tg-p-front{z-index:3;transform:matrix(.91,.15,0,.94,0,0);margin-left:calc(-1 * var(--z));margin-top:var(--y)}
+.tg-p-flat .tg-p-right{z-index:2;transform:matrix(.42,-.31,0,.94,0,0);margin-left:var(--x);margin-top:var(--v)}
+.tg-p-flat .tg-p-back{transform:matrix(.91,.15,0,.94,0,0);margin-left:var(--z);margin-top:calc(-1 * var(--y))}
+.tg-p-flat .tg-p-left{transform:matrix(.42,-.31,0,.94,0,0);margin-left:calc(-1 * var(--x));margin-top:calc(-1 * var(--v))}
+.tg-p-flat .tg-p-top{z-index:4;transform:matrix(.91,.15,-.42,.31,0,-15.04)}
+.tg-p-flat .tg-p-base{transform:matrix(.91,.15,-.42,.31,0,60.16)}
+.tg-p-flat .tg-p-cap{z-index:4;transform:translateY(-58px)}
+.tg-p-flat .tg-p-bow{z-index:5;transform:translate(1px,9px) rotate(-5deg) scale(.93,.85)}
+.tg-p-flat.tg-p-open .tg-p-cap{animation-name:tg-p-flat-open;transform:translate(-137px,-54px) rotate(-55deg) scale(.91)}
+@keyframes tg-p-flat-open{
+  0%{transform:translateY(-58px)}
+  15%{transform:translateY(-56px) rotate(2deg)}
+  42%{transform:translate(-16px,-140px) rotate(-12deg)}
+  100%{transform:translate(-137px,-54px) rotate(-55deg) scale(.91)}
+}
