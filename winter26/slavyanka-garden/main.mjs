@@ -103,7 +103,7 @@ const reveal = 'IntersectionObserver' in window ? new IntersectionObserver(entri
   }
 }, {threshold: .2}) : null;
 
-async function showContent(data) {
+async function showContent(data, pageModules) {
   if (starter) {
     data = {...data, copy:{...data.copy, showPracticePage:false, showEstimatePage:false,
       navPractice:'', navCalculator:'', heroSecondaryAction:'Обсудить проект'}};
@@ -157,18 +157,16 @@ async function showContent(data) {
   mountCalculator(byId('calculator'), data);
   if (!studio || data.media?.length) mountMedia(byId('journal'), data);
   mountReviews(byId('reviews'), data);
-  mountLegal(byId('legal'), data);
   if (studio) {
-    const [{mountStudio}, {mountPracticePage}, {mountContactPage}, {mountSelection}] = await Promise.all([
-      import('./studio-router.mjs?v=atelier7'), import('./practice-page.mjs?v=atelier7'), import('./contact-page.mjs?v=atelier7'),
-      import('./selection.mjs?v=atelier7'),
-    ]);
+    const [{mountStudio}, {mountPracticePage}, {mountContactPage}, {mountSelection}] = pageModules;
     mountPracticePage(byId('practice'), data);
     mountContactPage(byId('contact'), data);
     mountSelection(data, {previewMode, isDemo, closeMenu: () => setMenu(false)});
     byId('journal').hidden = !data.media?.length;
     mountStudio(data, () => setMenu(false));
   }
+  // Read a legal fragment only after the router has selected the initial page.
+  mountLegal(byId('legal'), data);
   mountProjectLinks(data.projects);
   if (!studio) updateNavLocation();
   document.querySelectorAll('main section h2:not(.motion-enter), .showcase-project').forEach(element => reveal?.observe(element));
@@ -183,8 +181,14 @@ async function loadEdition() {
   byId('edition-message').textContent = previewMode ? 'Открываем черновик…' : 'Загружаем проекты и тарифы…';
   const timer = setTimeout(() => { editionStatus.hidden = false; }, 700);
   try {
-    const data = previewMode ? await readDraftPreview() : await readContent();
-    await showContent(data);
+    const [data, pageModules] = await Promise.all([
+      previewMode ? readDraftPreview() : readContent(),
+      studio && Promise.all([
+        import('./studio-router.mjs?v=atelier7'), import('./practice-page.mjs?v=atelier7'),
+        import('./contact-page.mjs?v=atelier7'), import('./selection.mjs?v=atelier7'),
+      ]),
+    ]);
+    await showContent(data, pageModules);
     document.documentElement.classList.remove('edition-unavailable');
     editionStatus.hidden = true;
     const section = document.getElementById(location.hash.slice(1));
