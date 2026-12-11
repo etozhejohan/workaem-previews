@@ -15,19 +15,20 @@
   <link rel="icon" href="assets/favicon.svg?v=atelier2" type="image/svg+xml">
   <link rel="stylesheet" href="fonts.css">
   <link rel="stylesheet" href="site.css?v=atelier6">
-  <link rel="stylesheet" href="proof.css">
+  <link rel="stylesheet" href="proof.css?v=atelier7">
   <link rel="stylesheet" href="practice.css?v=atelier2">
-  <link rel="stylesheet" href="hero-editorial.css?v=atelier4">
+  <link rel="stylesheet" href="hero-editorial.css?v=atelier7">
   <link rel="stylesheet" href="showcase.css?v=atelier5">
-  <link rel="stylesheet" href="portfolio.css?v=atelier6">
-  <link rel="stylesheet" href="calculator.css?v=atelier6">
+  <link rel="stylesheet" href="portfolio.css?v=atelier7">
+  <link rel="stylesheet" href="calculator.css?v=atelier7">
   <link rel="stylesheet" href="media.css?v=atelier2">
-  <link rel="stylesheet" href="season.css?v=atelier4">
+  <link rel="stylesheet" href="season.css?v=atelier7">
   <link rel="stylesheet" href="legal.css?v=atelier2">
-  <link rel="stylesheet" href="studio.css?v=atelier6">
-  <link rel="stylesheet" href="practice-page.css?v=atelier6">
-  <link rel="stylesheet" href="contact-page.css?v=atelier6">
-  <script type="module" src="main.mjs?v=atelier6"></script>
+  <link rel="stylesheet" href="studio.css?v=atelier7">
+  <link rel="stylesheet" href="practice-page.css?v=atelier7">
+  <link rel="stylesheet" href="contact-page.css?v=atelier7">
+  <link rel="stylesheet" href="selection.css?v=atelier7">
+  <script type="module" src="main.mjs?v=atelier7"></script>
 </head>
 <body data-studio="contact">
   <a class="skip-main" href="#main">К содержанию</a>
@@ -36,6 +37,7 @@
       <a class="wordmark" href="studio.html"><img width="44" height="44" alt="" src="assets/favicon.svg?v=atelier2"><span data-name>Марина Васецькая</span></a>
       <nav id="primary-nav" aria-label="Основная навигация"><a data-label="navHome" href="studio.html">Главная</a><a data-label="navPractice" href="practice.html">Практика</a><a data-label="navProjects" href="projects.html">Проекты</a><a data-label="navCalculator" href="estimate.html">Калькулятор</a><a data-label="navContact" href="contact.html">Контакт</a></nav>
       <div class="mast-actions">
+        <button type="button" class="selection-trigger" aria-haspopup="dialog" aria-label="Моя подборка" title="Моя подборка" disabled><span class="save-mark" aria-hidden="true"></span><span class="selection-count" hidden></span></button>
         <button id="season" type="button" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.25" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4.5l3 2 3-2M9 19.5l3-2 3 2M4.6 10l3.2-1.6-.2-3.5M16.4 19l-.2-3.5 3.2-1.6M4.6 14l3.2 1.6-.2 3.5M16.4 5l-.2 3.5 3.2 1.6"/></svg><span class="season-label">Зимний режим</span></button>
         <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Открыть меню"><i></i><i></i></button>
       </div>
@@ -58,7 +60,7 @@
         <figure class="cover-print">
           <div class="print-frame">
             <div id="proof-stage">
-              <picture id="cover-picture"><source id="mobile-cover" media="(max-width:680px)" srcset="assets/hero-small.webp"><img class="cover-photo" id="cover-photo" fetchpriority="high" src="assets/hero.webp" alt="Иллюстрация к проектированию частного дома и сада" width="1672" height="941"></picture>
+              <picture id="cover-picture"><source id="mobile-cover" media="(max-width:680px)" srcset="assets/hero-small.webp"><img class="cover-photo" id="cover-photo" loading="lazy" src="assets/hero.webp" alt="Иллюстрация к проектированию частного дома и сада" width="1672" height="941"></picture>
             </div>
           </div>
           <figcaption class="print-caption"><span class="plate-symbol" aria-hidden="true"></span><span id="cover-caption">Концептуальная иллюстрация</span></figcaption>

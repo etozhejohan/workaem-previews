@@ -1,8 +1,8 @@
 import { telegramProfile } from './contact.mjs';
 import { printEstimate } from './calculator-print.mjs';
-import { animateEstimateTransfer, cancelEstimateTransfer } from './estimate-transition.mjs?v=atelier5';
+import { animateEstimateTransfer, cancelEstimateTransfer } from './estimate-transition.mjs?v=atelier7';
 import { isVideoFrame, projectImages } from './project-media.mjs?v=atelier5';
-import { projectHash } from './project-link.mjs?v=atelier6';
+import { projectHash } from './project-link.mjs?v=atelier7';
 
 const currency = new Intl.NumberFormat('ru-RU', {
   style: 'currency', currency: 'RUB', minimumFractionDigits: 0, maximumFractionDigits: 2,
@@ -203,14 +203,20 @@ function makeComparison(rates, id, choose) {
   return { section, items, update };
 }
 
-function makeAreaDiagram() {
+function makeAreaDiagram(motion) {
   const figure = node('figure', 'mc-diagram');
   const grid = node('div', 'mc-grid');
   grid.setAttribute('aria-hidden', 'true');
   const square = node('span', 'mc-square');
   const dimensionLine = node('span', 'mc-measure-line');
+  const marker = node('span', 'mc-measure-marker');
   const sizeLabel = node('span', 'mc-measure-value');
-  dimensionLine.append(sizeLabel);
+  const scan = node('span', 'mc-scan');
+  const mask = node('span', 'mc-scan-window');
+  mask.append(scan);
+  square.append(mask);
+  marker.append(sizeLabel);
+  dimensionLine.append(marker);
   grid.append(node('span', 'mc-projection-x'), node('span', 'mc-projection-y'), square, dimensionLine);
   const caption = node('figcaption', 'mc-diagram-caption');
   const area = node('strong', 'mc-diagram-area');
@@ -218,29 +224,70 @@ function makeAreaDiagram() {
   const scale = node('span', 'mc-diagram-scale');
   caption.append(node('span', 'mc-diagram-label', 'Условный квадрат'), area, dimension, scale);
   figure.append(grid, caption);
+  let lastArea = 0;
+  let lastCell = 0;
   function update(squareMetres) {
     figure.hidden = !(squareMetres > 0);
-    if (figure.hidden) return;
+    if (figure.hidden) { lastArea = 0; return; }
+    if (squareMetres === lastArea) return;
     // Five grid cells span the drawing. Keep their real-world size readable as the scale changes.
     const side = Math.sqrt(squareMetres);
     const order = 10 ** Math.floor(Math.log10(side / 5));
     const cell = [1, 2, 5, 10].map(n => n * order).find(size => size * 5 >= side) ?? 10 * order;
-    grid.style.setProperty('--extent', `${Math.min(100, side / (5 * cell) * 100)}%`);
+    const ratio = Math.min(1, side / (5 * cell));
+    grid.style.setProperty('--ratio', String(ratio));
+    grid.style.setProperty('--extent', `${ratio * 100}%`);
     area.textContent = `${decimal.format(squareMetres)} м²`;
     sizeLabel.textContent = `${decimal.format(side)} м`;
     dimension.textContent = `При такой площади сторона квадрата ≈ ${decimal.format(side)} м. Контур объекта может отличаться.`;
     scale.textContent = `Сторона клетки · ${decimal.format(cell)} м`;
+    if (lastArea) {
+      motion.play(scan, [
+        {transform:'translateX(-104%)', opacity:.4},
+        {opacity:1, offset:.32},
+        {transform:'translateX(104%)', opacity:0},
+      ], 550);
+      if (cell !== lastCell) motion.reveal(scale);
+    }
+    lastArea = squareMetres;
+    lastCell = cell;
   }
   return { element: figure, update };
 }
 
-function animateUpdate(element) {
-  if (!element.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  if (element.getAnimations().length) return;
-  element.animate([
-    { opacity: 0.6, transform: 'translateY(.32rem)' },
-    { opacity: 1, transform: 'translateY(0)' },
-  ], { duration: 230, easing: 'cubic-bezier(.2,.8,.2,1)' });
+function calculatorMotion(signal) {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const running = new Map();
+  function stop() {
+    for (const animation of running.values()) animation.cancel();
+    running.clear();
+  }
+  reduced.addEventListener('change', stop, {signal});
+  signal.addEventListener('abort', stop, {once:true});
+  function play(element, frames, duration) {
+    // A drag can deliver an input every frame. Update the real value immediately
+    // and let a single gesture finish rather than restarting its first frame.
+    if (reduced.matches || document.hidden || !element.animate || running.has(element)) return;
+    const animation = element.animate(frames, {duration, easing:'cubic-bezier(.2,.74,.24,1)'});
+    running.set(element, animation);
+    animation.onfinish = animation.oncancel = () => {
+      if (running.get(element) === animation) running.delete(element);
+    };
+  }
+  function reveal(element) {
+    play(element, [
+      {opacity:.67, transform:'translateY(.32rem)'},
+      {opacity:1, transform:'translateY(0)'},
+    ], 250);
+  }
+  function price(element, direction) {
+    play(element, [
+      {opacity:.76, transform:`translateY(${direction * .16}em) scale(.972)`},
+      {opacity:1, transform:`translateY(${direction * -.014}em) scale(1.007)`, offset:.7},
+      {opacity:1, transform:'translateY(0) scale(1)'},
+    ], 390);
+  }
+  return {play, reveal, price};
 }
 
 export function mountCalculator(root, data = {}) {
@@ -249,6 +296,8 @@ export function mountCalculator(root, data = {}) {
   const previous = oldMount?.snapshot();
   oldMount?.listeners.abort();
   if (oldMount) cancelEstimateTransfer();
+  const listeners = new AbortController();
+  const motion = calculatorMotion(listeners.signal);
   const studio = document.body.hasAttribute('data-studio');
   const id = root.id || 'garden-calculator';
   const rates = getRates(data.rates);
@@ -383,7 +432,7 @@ export function mountCalculator(root, data = {}) {
   const equation = node('p', 'mc-equation');
   const selectedName = node('p', 'mc-estimate-name');
   live.append(time, selectedName, amount);
-  const diagram = makeAreaDiagram();
+  const diagram = makeAreaDiagram(motion);
   const note = node('p', 'mc-note');
   const source = node('a', 'mc-source', current ? 'Посмотреть тариф' : 'Посмотреть тариф в архиве');
   source.target = '_blank';
@@ -438,7 +487,6 @@ export function mountCalculator(root, data = {}) {
     element.dataset.mcControl = key;
   }
   categoryButtons.forEach((element, index) => { element.dataset.mcControl = `category-${index}`; });
-  const listeners = new AbortController();
   mounted.set(root, { listeners, snapshot: () => ({
     customArea, floor: floor.value, task: task.value, rateId: rates[selected]?.id, rateName: rates[selected]?.name,
     category, gardenMode, project, focus: panel.contains(document.activeElement) ? document.activeElement.dataset.mcControl : null,
@@ -447,8 +495,11 @@ export function mountCalculator(root, data = {}) {
   let draft = '';
   let revision = 0;
   let activeMode = gardenMode;
+  let lastTotal;
   function display() {
-    const oldAmount = amount.textContent;
+    let total;
+    let nextAmount = '—';
+    const oldPackage = selectedName.textContent;
     const oldDetail = packageDetail.textContent;
     revision++;
     feedback.textContent = '';
@@ -476,8 +527,7 @@ export function mountCalculator(root, data = {}) {
     selectedName.hidden = !gardenMode;
     toCompare.hidden = !gardenMode;
     if (!gardenMode) {
-      time.textContent = 'Индивидуальный запрос';
-      amount.textContent = 'По задаче';
+      nextAmount = 'По задаче';
       categoryButtons.forEach((button, index) => button.setAttribute('aria-pressed', String(index === category)));
       const direction = categories[category];
       if (studio) {
@@ -507,11 +557,10 @@ export function mountCalculator(root, data = {}) {
       diagram.update(valid ? area * 100 : 0);
       areaInput.setAttribute('aria-invalid', String(!valid));
       comparison.update(valid ? area : NaN, selected, tariffLabel);
-      selectedName.textContent = `Пакет ${item.name}`;
+      if (oldPackage !== `Пакет ${item.name}`) selectedName.textContent = `Пакет ${item.name}`;
       toEstimate.textContent = `К расчёту пакета ${item.name}`;
       packageDetail.textContent = item.description;
       packageDetail.hidden = !item.description;
-      time.textContent = tariffLabel;
       note.textContent = current ? 'Предварительная стоимость по действующему тарифу. Итог зависит от согласованного состава проекта.' : 'Расчёт по опубликованным ранее тарифам. Действующие условия и стоимость уточните перед заказом.';
       if (item.source) {
         source.href = item.source;
@@ -519,18 +568,23 @@ export function mountCalculator(root, data = {}) {
       }
       if (valid) {
         const quote = estimate(item, area);
-        amount.textContent = quote.displayTotal;
+        total = quote.total;
+        nextAmount = quote.displayTotal;
         equation.textContent = quote.minimumApplies ? `${quote.calculation}. Действует минимум ${currency.format(item.minimum)}.` : quote.calculation;
         draft = [recipient, `Добрый день! Хочу обсудить проект сада площадью ${decimal.format(area)} сот. Интересует пакет ${item.name}.`, reference, `${tariffLabel}. В калькуляторе получилось ${quote.displayTotal}.`, 'Подскажите, пожалуйста, какой состав работ и стоимость актуальны для моего участка?'].filter(Boolean).join('\n');
         if (area > Number(range.max)) range.max = String(Math.ceil(area));
         range.value = String(area);
         lastMark.textContent = `${decimal.format(Number(range.max))} сот.`;
       } else {
-        amount.textContent = '—';
         equation.textContent = 'Введите площадь от 0,01 до 100 000 соток с точностью до сотой.';
         draft = '';
       }
     }
+    // Only mutate the live region if its spoken content has actually changed.
+    const status = gardenMode ? tariffLabel : 'Индивидуальный запрос';
+    if (time.textContent !== status) time.textContent = status;
+    const changed = amount.textContent !== nextAmount;
+    if (changed) amount.textContent = nextAmount;
     packageLabel.hidden = !studio || packageDetail.hidden;
     if (studio) {
       draftBox.hidden = !draft;
@@ -551,10 +605,12 @@ export function mountCalculator(root, data = {}) {
     printButton.disabled = !gardenMode || !areaInput.validity.valid;
     if (!gardenMode && !draft) note.textContent = address ? 'Укажите площадь или опишите задачу, чтобы скопировать запрос. Можно также сразу написать в Telegram.' : 'Укажите площадь или опишите задачу, чтобы подготовить текст запроса.';
     if (revision > 1) {
-      if (activeMode !== gardenMode) animateUpdate(gardenMode ? garden : other);
-      if (oldAmount !== amount.textContent) animateUpdate(amount);
-      if (oldDetail !== packageDetail.textContent && gardenMode) animateUpdate(packageDetail);
+      if (activeMode !== gardenMode) motion.reveal(gardenMode ? garden : other);
+      if (changed && nextAmount !== '—') motion.price(amount, total < lastTotal ? -1 : 1);
+      if (gardenMode && oldPackage !== selectedName.textContent) motion.reveal(selectedName);
+      if (oldDetail !== packageDetail.textContent && gardenMode) motion.reveal(packageDetail);
     }
+    lastTotal = total;
     activeMode = gardenMode;
   }
 

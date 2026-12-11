@@ -1,4 +1,4 @@
-import { navigateToProject, projectHref } from './project-link.mjs?v=atelier6'
+import { navigateToProject, projectHref } from './project-link.mjs?v=atelier7'
 
 const svgNS = 'http://www.w3.org/2000/svg'
 const colors = { ink: '#292c26', faint: '#939285', red: '#e75836', wall: '#f5f2e9', side: '#d9d9cc', roof: '#ecebe1', glass: '#d6dbd5' }

@@ -1,5 +1,6 @@
 import {telegramProfile} from './contact.mjs';
 import {isVideoFrame} from './project-media.mjs?v=atelier5';
+import {checklistCopy} from './checklist-copy.mjs?v=atelier7';
 
 export const contactDefaults = {
   contactChecklistTitle: 'Что приложить',
@@ -33,6 +34,7 @@ function contactPhoto(projects) {
   const figure = node('figure', 'contact-view');
   const crop = node('div', 'contact-view-crop');
   const image = node('img');
+  image.loading = 'lazy';
   image.decoding = 'async';
   const caption = node('figcaption', 'contact-view-caption');
   crop.append(image);
@@ -116,6 +118,10 @@ function checklist(copy, profile) {
   const list = node('ul', 'contact-documents');
   list.setAttribute('aria-live', 'polite');
   list.setAttribute('aria-atomic', 'true');
+  const panel = node('div', 'contact-materials');
+  const clipboard = checklistCopy();
+  panel.append(list, clipboard.control);
+  let current = -1;
   const buttons = entries.map((entry, index) => {
     const button = node('button', 'contact-direction', entry.label);
     button.type = 'button';
@@ -124,13 +130,17 @@ function checklist(copy, profile) {
     return button;
   });
   function select(index) {
-    if (buttons[index].getAttribute('aria-pressed') === 'true') return;
+    if (index === current) return;
+    list.style.setProperty('--document-offset', index < current ? '-.65rem' : '.65rem');
+    current = index;
     buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
-    list.replaceChildren(...entries[index].items.map(tip => node('li', '', tip)));
+    const {label, items} = entries[index];
+    list.replaceChildren(...items.map(tip => node('li', '', tip)));
+    clipboard.update(title, label, items.map(tip => '• ' + tip));
   }
   select(0);
   head.append(selector);
-  section.append(head, list);
+  section.append(head, panel);
   return section;
 }
 

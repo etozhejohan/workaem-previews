@@ -1,18 +1,23 @@
 import {readContent, mediaUrl, isDemo} from './store.mjs?v=atelier5';
 import {previewMode, readDraftPreview} from './draft-preview.mjs?v=atelier6';
-import {mountShowcase} from './showcase.mjs?v=atelier6';
-import {mountProjectLinks} from './project-link.mjs?v=atelier6';
+import {mountShowcase} from './showcase.mjs?v=atelier7';
+import {mountProjectLinks} from './project-link.mjs?v=atelier7';
 import {telegramProfile} from './contact.mjs';
-import {mountPractice} from './practice.mjs?v=atelier6';
-import {mountPortfolio} from './portfolio.mjs?v=atelier6';
+import {mountPractice} from './practice.mjs?v=atelier7';
+import {mountPortfolio} from './portfolio.mjs?v=atelier7';
 import {mountMedia, mountReviews} from './media.mjs?v=atelier5';
-import {mountCalculator} from './calculator.mjs?v=atelier6';
-import {mountLegal} from './legal.mjs?v=atelier6';
-import {mountSeason} from './season.mjs?v=atelier4';
-import {mountProof} from './proof.mjs';
+import {mountCalculator} from './calculator.mjs?v=atelier7';
+import {mountLegal} from './legal.mjs?v=atelier7';
+import {mountSeason} from './season.mjs?v=atelier7';
+import {mountProof} from './proof.mjs?v=atelier7';
 
 const byId = id => document.getElementById(id);
 const studio = document.body.hasAttribute('data-studio');
+if (studio) {
+  byId('main').addEventListener('load', event => {
+    if (event.target.matches?.('.pr-cover img, .showcase-plate img')) event.target.classList.add('is-developed');
+  }, true);
+}
 const starter = studio && !previewMode && new URLSearchParams(location.search).get('edition') === 'start';
 if (starter) {
   for (const link of document.querySelectorAll('[data-label="navPractice"], [data-label="navCalculator"]')) link.hidden = true;
@@ -150,15 +155,17 @@ async function showContent(data) {
   mountPractice(byId('practice'), data);
   mountPortfolio(byId('projects'), data);
   mountCalculator(byId('calculator'), data);
-  mountMedia(byId('journal'), data);
+  if (!studio || data.media?.length) mountMedia(byId('journal'), data);
   mountReviews(byId('reviews'), data);
   mountLegal(byId('legal'), data);
   if (studio) {
-    const [{mountStudio}, {mountPracticePage}, {mountContactPage}] = await Promise.all([
-      import('./studio-router.mjs?v=atelier6'), import('./practice-page.mjs?v=atelier6'), import('./contact-page.mjs?v=atelier6'),
+    const [{mountStudio}, {mountPracticePage}, {mountContactPage}, {mountSelection}] = await Promise.all([
+      import('./studio-router.mjs?v=atelier7'), import('./practice-page.mjs?v=atelier7'), import('./contact-page.mjs?v=atelier7'),
+      import('./selection.mjs?v=atelier7'),
     ]);
     mountPracticePage(byId('practice'), data);
     mountContactPage(byId('contact'), data);
+    mountSelection(data, {previewMode, isDemo, closeMenu: () => setMenu(false)});
     byId('journal').hidden = !data.media?.length;
     mountStudio(data, () => setMenu(false));
   }

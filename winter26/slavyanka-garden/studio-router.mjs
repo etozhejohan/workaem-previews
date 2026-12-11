@@ -21,7 +21,6 @@ function routeUrl(page, hash, direction) {
 export function mountStudio(data, closeMenu) {
   const groups = [...document.querySelectorAll('[data-chapter]')];
   const nav = [...document.querySelectorAll('#primary-nav a')];
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const main = document.getElementById('main');
   const params = new URLSearchParams(location.search);
   const isDraft = params.has('draft-preview');
@@ -38,8 +37,6 @@ export function mountStudio(data, closeMenu) {
     secondary.href = 'contact.html';
     secondary.textContent = 'Обсудить проект';
   }
-  let onScreen = '';
-  let activeAnimation;
   for (const a of nav) {
     const key = pageName(new URL(a.href));
     if (disabled.has(key)) a.hidden = true;
@@ -68,8 +65,6 @@ export function mountStudio(data, closeMenu) {
     }
     const hash = url.hash;
     const direction = url.searchParams.get('direction');
-    const nameChanged = onScreen !== page;
-    activeAnimation?.cancel();
     closeMenu();
     for (const dialog of document.querySelectorAll('#legal dialog[open]')) {
       if (hash === '#' + dialog.id) continue;
@@ -84,7 +79,6 @@ export function mountStudio(data, closeMenu) {
       }
       group.hidden = !here;
     }
-    onScreen = page;
     document.body.dataset.studio = page;
     for (const a of nav) {
       if (pageName(new URL(a.href)) === page) a.setAttribute('aria-current', 'page');
@@ -107,10 +101,6 @@ export function mountStudio(data, closeMenu) {
     const heading = [...current.querySelectorAll('h1')].find(el => el.getClientRects().length) || main;
     heading.tabIndex = -1;
     heading.focus({preventScroll:true});
-    if (nameChanged && !motion.matches && current.animate) {
-      activeAnimation = current.animate([{opacity:.55,transform:'translateY(12px)'},{opacity:1,transform:'none'}],
-        {duration:310,easing:'cubic-bezier(.15,.72,.23,1)'});
-    }
   }
   function navigate({page, hash, direction, state = null, scroll = true}, restore = false) {
     if (!pages.includes(page)) return;

@@ -1,13 +1,13 @@
 import { openEditor, login, logout, saveContent, uploadMedia, mediaUrl, isDemo } from './store.mjs?v=atelier5';
 import { closeDraftPreview, openDraftPreview, previewPages } from './draft-preview.mjs?v=atelier6';
 import { mountAdminOverview } from './admin-overview.mjs?v=atelier6';
-import { selectFeaturedProjects } from './showcase.mjs?v=atelier6';
+import { selectFeaturedProjects } from './showcase.mjs?v=atelier7';
 import { isVideoFrame, projectImages } from './project-media.mjs?v=atelier5';
-import { ensureProjectSlugs, newProjectSlug } from './project-link.mjs?v=atelier6';
+import { ensureProjectSlugs, newProjectSlug } from './project-link.mjs?v=atelier7';
 import { frameCaption, projectFormats, uploadProjectFrames } from './admin-project-media.mjs?v=atelier5';
 import { telegramProfile } from './contact.mjs';
-import { practiceStartDefaults } from './practice-page.mjs?v=atelier6';
-import { contactDefaults } from './contact-page.mjs?v=atelier6';
+import { practiceStartDefaults } from './practice-page.mjs?v=atelier7';
+import { contactDefaults } from './contact-page.mjs?v=atelier7';
 
 const byId = id => document.getElementById(id);
 const nav = byId('admin-nav');

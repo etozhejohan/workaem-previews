@@ -1,5 +1,6 @@
 import {isVideoFrame, projectImages} from './project-media.mjs?v=atelier5';
-import {createProjectShare, navigateToProject, projectHash, projectHref} from './project-link.mjs?v=atelier6';
+import {projectMotion} from './portfolio-motion.mjs?v=atelier7';
+import {createProjectShare, navigateToProject, projectHash, projectHref} from './project-link.mjs?v=atelier7';
 
 const plain = value => typeof value === 'string' ? value.trim() : '';
 const selections = new WeakMap();
@@ -322,6 +323,7 @@ export function mountPortfolio(root, data = {}) {
   }
 
   let projectIndex = 0;
+  let detailReady = false;
   let frameIndex = 0;
   let viewIndex = -1;
   let planIndex = -1;
@@ -337,6 +339,7 @@ export function mountPortfolio(root, data = {}) {
   let filter = 'all';
   let visibleProjects = [];
   const projectChooser = el('div', 'pr-projects');
+  const projectLinks = [];
   projectChooser.setAttribute('role', standalone ? 'navigation' : 'group');
   projectChooser.setAttribute('aria-label', 'Выбор проекта');
   const layout = el('div', 'pr-layout');
@@ -370,6 +373,7 @@ export function mountPortfolio(root, data = {}) {
   const figure = el('figure', 'pr-figure');
   const frameArea = el('div', 'pr-frame');
   frameArea.id = 'project-frame-panel';
+  const motion = standalone ? projectMotion(layout, frameArea) : null;
   const typeTabs = el('div', 'pr-media-tabs');
   typeTabs.setAttribute('role', 'group');
   typeTabs.setAttribute('aria-label', 'Перейти к формату');
@@ -482,6 +486,7 @@ export function mountPortfolio(root, data = {}) {
 
   function openViewer(event, index) {
     if (dialog.open) return;
+    motion?.cancel();
     opener = event.currentTarget;
     modalIndex = index;
     const position = frameArea.querySelector('video')?.currentTime || 0;
@@ -614,7 +619,8 @@ export function mountPortfolio(root, data = {}) {
     if (!document.dispatchEvent(new CustomEvent('studio:estimate', {detail, cancelable:true}))) event.preventDefault();
   });
 
-  function chooseFrame(index, direction = index < frameIndex ? 'previous' : 'next') {
+  function chooseFrame(index, direction = index < frameIndex ? 'previous' : 'next', changingProject = false) {
+    const previous = changingProject ? null : motion?.previousImage();
     frameIndex = index;
     const project = projects[projectIndex];
     const frame = project.frames[index];
@@ -660,15 +666,27 @@ export function mountPortfolio(root, data = {}) {
     else {
       const selected = paired ? [viewIndex, planIndex] : [index];
       frameArea.replaceChildren(...selected.map(i => imageButton(project.frames[i], i, paired)));
+      if (!paired) motion?.turn(previous, direction);
     }
     const caption = curtained ? 'План слева, вид справа' : paired ? 'Вид и план' : frame.caption || project.title;
     legend.replaceChildren(el('span', 'pr-count', (index + 1) + ' / ' + project.frames.length),
       el('span', 'pr-caption-text', caption));
   }
 
-  function chooseProject(index, restore) {
+  function chooseProject(index, restore, catalogOnly = false) {
+    motion?.cancel();
     const direction = index < projectIndex ? 'previous' : 'next';
     projectIndex = index;
+    layout.dataset.projectIndex = String(index);
+    projectLinks.forEach((item, i) => item.setAttribute(standalone ? 'aria-current' : 'aria-pressed', String(i === index)));
+    detailReady = !catalogOnly;
+    if (catalogOnly) {
+      frameIndex = 0;
+      viewIndex = planIndex = -1;
+      compareMode = 'single';
+      curtainPosition = 50;
+      return;
+    }
     const project = projects[index];
     viewIndex = project.frames.findIndex(frame => !isVideoFrame(frame) && !drawing(frame));
     planIndex = project.frames.findIndex(drawing);
@@ -684,7 +702,6 @@ export function mountPortfolio(root, data = {}) {
     frameArea.classList.remove('pr-paired', 'pr-curtained');
     compare.setAttribute('aria-pressed', 'false');
     curtain.setAttribute('aria-pressed', 'false');
-    Array.from(projectChooser.children).forEach((item, i) => item.setAttribute(standalone ? 'aria-current' : 'aria-pressed', String(i === index)));
     projectInfo.replaceChildren();
     heading.replaceChildren();
     if (project.location) heading.append(el('p', 'pr-location', project.location));
@@ -726,17 +743,19 @@ export function mountPortfolio(root, data = {}) {
     });
     thumbs.hidden = project.frames.length < 2;
     details.hidden = !projectInfo.childElementCount && thumbs.hidden;
-    chooseFrame(Math.max(0, matchingIndex(project.frames, restore?.frame, ['src', 'caption'])), direction);
+    chooseFrame(Math.max(0, matchingIndex(project.frames, restore?.frame, ['src', 'caption'])), direction, true);
   }
 
   function setFilter(category) {
     filter = category;
     visibleProjects = [];
-    Array.from(projectChooser.children).forEach((tab, i) => {
+    projectLinks.forEach((tab, i) => {
       tab.hidden = filter !== 'all' && projects[i].category !== filter;
+      if (standalone) tab.parentElement.hidden = tab.hidden;
       if (!tab.hidden) {
         visibleProjects.push(i);
         tab.dataset.position = String(visibleProjects.length);
+        if (standalone) tab.parentElement.dataset.position = tab.dataset.position;
       }
     });
     projectChooser.dataset.count = String(visibleProjects.length);
@@ -744,7 +763,8 @@ export function mountPortfolio(root, data = {}) {
   }
 
   function chooseInCatalog(index) {
-    chooseProject(index);
+    chooseProject(index, null, standalone);
+    document.dispatchEvent(new Event('studio:project-selected'));
     if (standalone || !location.hash.startsWith('#project/')) return;
     const permalink = projectHref(data.projects, index);
     const hash = permalink ? new URL(permalink).hash : '#projects';
@@ -762,6 +782,7 @@ export function mountPortfolio(root, data = {}) {
   }
 
   function closeMedia() {
+    motion?.cancel();
     stopVideos(root);
     if (dialog.open) {
       opener = null;
@@ -819,7 +840,7 @@ export function mountPortfolio(root, data = {}) {
       event.preventDefault();
       document.dispatchEvent(new CustomEvent('studio:page', {detail:{page:'projects', hash:'#projects', scroll:false}}));
       showCatalog();
-      const selected = projectChooser.children[projectIndex];
+      const selected = projectLinks[projectIndex];
       selected.focus({preventScroll:true});
       selected.scrollIntoView({block:'center', behavior:'instant'});
     });
@@ -860,22 +881,25 @@ export function mountPortfolio(root, data = {}) {
       }
       turnDirection = undefined;
     }
-    if (index !== projectIndex) chooseProject(index);
+    if (index !== projectIndex || !detailReady) chooseProject(index);
     if (standalone) updateNeighbors();
     if (Number.isInteger(requestedFrame) && projects[index].frames[requestedFrame] && requestedFrame !== frameIndex) chooseFrame(requestedFrame);
+    document.dispatchEvent(new Event('studio:project-selected'));
     if (!scroll || dialog.open || root.hidden) return;
     layout.focus({preventScroll:true});
     const behavior = standalone || instant || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
     layout.scrollIntoView({block:'start', behavior});
+    if (!instant) motion?.enter();
   }
 
   projects.forEach((project, i) => {
     const href = standalone && projectHref(data.projects, i);
     const tab = el(href ? 'a' : 'button', 'pr-project');
+    tab.dataset.projectIndex = String(i);
     if (href) tab.href = href;
     else tab.type = 'button';
     tab.addEventListener('click', event => {
-      if (href && !plainClick(event)) return;
+      if (event.target.closest('[data-save-project]') || (href && !plainClick(event))) return;
       event.preventDefault();
       navigate(i);
     });
@@ -912,9 +936,14 @@ export function mountPortfolio(root, data = {}) {
       event.preventDefault();
       const nextIndex = visibleProjects[offset];
       if (!standalone) chooseInCatalog(nextIndex);
-      projectChooser.children[nextIndex].focus();
+      projectLinks[nextIndex].focus();
     });
-    projectChooser.append(tab);
+    projectLinks.push(tab);
+    if (standalone) {
+      const entry = el('div', 'pr-entry');
+      entry.append(tab);
+      projectChooser.append(entry);
+    } else projectChooser.append(tab);
   });
   projectChooser.hidden = !standalone && projects.length < 2;
   wrap.append(filters, projectChooser, layout, dialog);
@@ -922,7 +951,7 @@ export function mountPortfolio(root, data = {}) {
   const restore = selectedProject >= 0 ? savedSelection : null;
   const savedFilter = categories.includes(savedSelection?.filter) ? savedSelection.filter : 'all';
   setFilter(restore && savedFilter !== 'all' && projects[selectedProject].category !== savedFilter ? 'all' : savedFilter);
-  chooseProject(restore ? selectedProject : visibleProjects[0], restore);
+  chooseProject(restore ? selectedProject : visibleProjects[0], restore, standalone && !restore?.opened);
   if (standalone) {
     setProjectView(restore?.opened === true);
     updateNeighbors();
@@ -948,8 +977,10 @@ export function mountPortfolio(root, data = {}) {
     }
   }
   document.addEventListener('studio:project', selectFromPage);
+  document.dispatchEvent(new Event('studio:project-selected'));
   selections.set(root, () => {
     const active = projects[projectIndex];
+    motion?.destroy();
     magnifier.disconnect();
     stopVideos(root);
     document.removeEventListener('studio:project', selectFromPage);

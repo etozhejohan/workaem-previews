@@ -54,7 +54,7 @@ export function animateEstimateTransfer(detail, targetImage) {
   if (!(targetImage instanceof HTMLImageElement) || !targetImage.isConnected || typeof targetImage.animate!=='function') return
   const small=matchMedia('(max-width: 760px)')
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-  if (!small.matches || reduced.matches || document.hidden || (window.visualViewport?.scale || 1) !== 1) return
+  if (reduced.matches || document.hidden || (window.visualViewport?.scale || 1) !== 1) return
   const width=document.documentElement.clientWidth, height=window.innerHeight
   const to=viewportRect(targetImage.getBoundingClientRect())
   if (!to || visibleFraction(to,width,height)<.9) return
@@ -71,8 +71,7 @@ export function animateEstimateTransfer(detail, targetImage) {
   const stop=()=>{
     listeners.abort()
     for (const animation of animations) animation.cancel()
-    if(overlay && targetImage.parentElement===overlay && overlay.parentNode) overlay.replaceWith(targetImage)
-    else overlay?.remove()
+    overlay?.remove()
     if(stopCurrent===stop) stopCurrent=null
   }
   stopCurrent=stop
@@ -88,8 +87,8 @@ export function animateEstimateTransfer(detail, targetImage) {
   window.visualViewport?.addEventListener('resize',stop,options)
 
   const actualImage = imageAddress(source) === destination
-  if (!actualImage || !from || visibleFraction(from,width,height)<.65) {
-    const arrival=targetImage.animate([{opacity:.42,clipPath:'inset(0 13% 0 0)'},{opacity:1,clipPath:'inset(0)'}],{duration:225,easing:'ease-out'})
+  if (!small.matches || !actualImage || !from || visibleFraction(from,width,height)<.65) {
+    const arrival=targetImage.animate([{opacity:.6,transform:'scale(.96)'},{opacity:1,transform:'scale(1)'}],{duration:310,easing:'cubic-bezier(.2,.8,.2,1)'})
     animations.push(arrival)
     arrival.onfinish=stop
     return
@@ -100,45 +99,50 @@ export function animateEstimateTransfer(detail, targetImage) {
     right:Math.min(width,Math.ceil(Math.max(from.right,to.right))+1),
     bottom:Math.min(height,Math.ceil(Math.max(from.bottom,to.bottom))+1)
   }
-  const withinCard=crossesContent(targetImage,bounds)
+  // Keep the destination in normal flow at all times. A large source crop
+  // or a path over the form is resolved inside the final thumbnail instead.
+  const sx=from.width/to.width, sy=from.height/to.height
+  const withinCard=Math.max(sx/sy,sy/sx)>1.2 || Math.max(sx,sy)>2 || crossesContent(targetImage,bounds)
   overlay=document.createElement('span')
   overlay.dataset.estimateFlight=''
+  overlay.inert=true
+  overlay.setAttribute('aria-hidden','true')
+  const appearance=getComputedStyle(targetImage)
+  Object.assign(overlay.style,{
+    position:'fixed',display:'block',left:to.left+'px',top:to.top+'px',
+    width:to.width+'px',height:to.height+'px',pointerEvents:'none',overflow:'hidden',
+    transformOrigin:'0 0',borderRadius:appearance.borderRadius,zIndex:'120',contain:'strict'
+  })
   const picture=document.createElement('img')
   picture.alt=''
   picture.setAttribute('aria-hidden','true')
   picture.draggable=false
   picture.src=destination
-  const appearance=getComputedStyle(targetImage)
-  Object.assign(picture.style,{position:'absolute',display:'block',left:'0',top:'0',width:to.width+'px',height:to.height+'px',maxWidth:'none',maxHeight:'none',margin:'0',padding:'0',border:'0',pointerEvents:'none',objectFit:appearance.objectFit,objectPosition:appearance.objectPosition,borderRadius:appearance.borderRadius})
+  Object.assign(picture.style,{display:'block',width:'100%',height:'100%',maxWidth:'none',maxHeight:'none',margin:'0',padding:'0',border:'0',pointerEvents:'none',objectFit:appearance.objectFit,objectPosition:appearance.objectPosition})
   overlay.append(picture)
-  const frame=(box,position)=>({
-    transform:'translate3d('+box.left+'px,'+box.top+'px,0)',
-    width:box.width+'px',height:box.height+'px',objectPosition:position
-  })
-  const timing={duration:385,easing:'cubic-bezier(.22,.62,.27,1)',fill:'both'}
-  let start=from, end=to
+  document.body.append(overlay)
+  const timing={duration:425,easing:'cubic-bezier(.2,.73,.23,1)',fill:'both'}
+  let flight
   if(withinCard) {
-    const card=targetImage.parentElement
-    // Reserve room beside the description instead of covering it. The photo
-    // itself keeps its original crop during the first part of the transfer.
-    const startWidth=Math.min(from.width,Math.max(to.width,card.clientWidth*.46))
-    const startHeight=Math.min(from.height,Math.max(to.height,to.height*1.35))
-    Object.assign(overlay.style,{position:'relative',display:'block',overflow:'hidden',pointerEvents:'none',flex:'0 0 auto',alignSelf:'center',width:to.width+'px',height:to.height+'px',borderRadius:appearance.borderRadius})
-    targetImage.before(overlay)
-    overlay.append(targetImage)
-    const envelope=overlay.animate([{width:startWidth+'px',height:startHeight+'px'},{width:to.width+'px',height:to.height+'px'}],timing)
-    animations.push(envelope)
-    const origin=overlay.getBoundingClientRect()
-    start={...from,left:Math.min(0,Math.max(startWidth-from.width,from.left-origin.left)),top:Math.min(0,Math.max(startHeight-from.height,from.top-origin.top))}
-    end={...to,left:0,top:0}
-    picture.style.zIndex='1'
+    // Pan from the source direction without exposing an empty edge.
+    const zoom=Math.max(1.23,Math.min(1.72,Math.sqrt(Math.max(sx,sy))))
+    const pan=(delta,size)=>Math.tanh(delta/size)*(zoom-1)*size*.46
+    const dx=pan((from.left+from.right-to.left-to.right)/2,to.width)
+    const dy=pan((from.top+from.bottom-to.top-to.bottom)/2,to.height)
+    flight=picture.animate([
+      {transform:`translate3d(${dx}px,${dy}px,0) scale(${zoom})`},
+      {transform:'translate3d(0,0,0) scale(1)'}
+    ],timing)
   } else {
-    overlay.inert=true
-    overlay.setAttribute('aria-hidden','true')
-    Object.assign(overlay.style,{position:'fixed',inset:'0',pointerEvents:'none',overflow:'hidden',zIndex:'120',contain:'strict'})
-    document.body.append(overlay)
+    // Animate the measured rectangles with transforms only. Counter-scale
+    // the inner crop so a rectangular thumbnail never stretches the photo.
+    flight=overlay.animate([
+      {transform:`translate3d(${from.left-to.left}px,${from.top-to.top}px,0) scale(${sx},${sy})`},
+      {transform:'translate3d(0,0,0) scale(1)'}
+    ],timing)
+    const cover=Math.max(sx,sy)
+    animations.push(picture.animate([{transform:`scale(${cover/sx},${cover/sy})`},{transform:'scale(1)'}],timing))
   }
-  const flight=picture.animate([frame(start,detail.imagePosition || appearance.objectPosition),frame(end,appearance.objectPosition)],timing)
   animations.push(flight)
   // Keep the destination photograph present even if an image request fails.
   const landing=targetImage.animate([{opacity:.42},{opacity:1}],{duration:365,easing:'ease-out'})

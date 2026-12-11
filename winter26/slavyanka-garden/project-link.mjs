@@ -48,7 +48,7 @@ function counts(values) {
   return map;
 }
 
-function projectKeys(catalog) {
+export function projectKeys(catalog) {
   const slugs = catalog.map(project => slugOf(project.slug));
   const sources = catalog.map(project => sourceKey(project.source));
   const slugCounts = counts(slugs);

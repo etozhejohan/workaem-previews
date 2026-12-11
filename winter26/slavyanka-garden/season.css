@@ -15,6 +15,15 @@
   z-index: 7;
 }
 
+/* A stable height keeps browser toolbar changes from reseeding every flake. */
+@media (pointer: coarse) {
+  .season-snow { height: 100lvh; }
+}
+
+/* ResizeObserver suspends the canvas when its display area disappears. */
+body:has(dialog[open]) > .season-snow { display: none; }
+body:has(dialog[open]) .season-lights { animation-play-state: paused !important; }
+
 html.winter #home { position: relative; }
 
 html.winter #home .print-frame {

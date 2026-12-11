@@ -11,20 +11,61 @@
 #proof-stage .proof-controls[hidden],
 #proof-stage .proof-controls [hidden],
 #proof-stage .proof-controls.is-photo .proof-annotation { display: none; }
+#proof-stage .proof-aperture,
 #proof-stage .proof-drawing-layer,
 #proof-stage .proof-track {
   position: absolute;
   inset: 0;
 }
-#proof-stage .proof-drawing-layer {
-  clip-path: inset(0 calc(100% - var(--proof-split)) 0 0);
-}
+#proof-stage .proof-aperture { overflow: hidden; }
 #proof-stage .proof-drawing {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: 60% 50%;
+}
+#proof-stage .proof-tracing {
+  position: absolute;
+  display: block;
+  max-width: none;
+  z-index: 1;
+  pointer-events: none;
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+#proof-stage .proof-tracing path { vector-effect: non-scaling-stroke; }
+#proof-stage .proof-guide { stroke: #984625; stroke-width: 1px; opacity: .8; }
+#proof-stage .proof-edge { stroke: #292a21; stroke-width: 1.7px; }
+#proof-stage .proof-detail { stroke: #5b4330; stroke-width: 1.15px; }
+@media (prefers-reduced-motion: no-preference) {
+  #proof-stage .is-tracing .proof-tracing {
+    animation: proof-pencil-lift 1.48s linear both;
+  }
+  #proof-stage .is-tracing .proof-tracing path {
+    stroke-dasharray: 1;
+    animation: proof-pencil-mark var(--proof-time) cubic-bezier(.36,.1,.24,1) var(--proof-from) both;
+  }
+  #proof-stage .is-tracing .proof-drawing-layer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: #f5ebd7;
+    animation: proof-paper-wash 1.37s both;
+  }
+  #proof-stage .is-tracing .proof-divider::before {
+    content: '';
+    position: absolute;
+    inset: 0 -6px 0 -13px;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, #ffdab04d 65%, transparent);
+    animation: proof-pencil-lift 1.7s linear both;
+  }
+  @keyframes proof-pencil-mark { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes proof-pencil-lift { 0%, 72% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes proof-paper-wash { 0% { opacity: 0; } 30% { opacity: .65; } 65% { opacity: .4; } 100% { opacity: 0; } }
 }
 #proof-stage .proof-track {
   pointer-events: auto;
@@ -41,12 +82,17 @@
   opacity: 0;
   pointer-events: none;
 }
+#proof-stage .proof-rail {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#proof-stage .is-tracing :is(.proof-rail,.proof-aperture,.proof-drawing-layer) { will-change: transform; }
 #proof-stage .proof-divider {
   position: absolute;
   inset-block: 0;
-  left: var(--proof-split);
+  left: -1px;
   width: 2px;
-  transform: translateX(-50%);
   background: var(--proof-ember);
   box-shadow: 1px 0 0 #f6e8d144;
 }
@@ -75,7 +121,7 @@
 }
 #proof-stage .proof-grip::before { left: 10px; transform: rotate(-45deg); }
 #proof-stage .proof-grip::after { right: 10px; transform: rotate(135deg); }
-#proof-stage .proof-range:focus-visible + .proof-divider .proof-grip {
+#proof-stage .proof-range:focus-visible + .proof-rail .proof-grip {
   outline: 3px solid white;
   outline-offset: 3px;
   box-shadow: 0 0 0 8px #2c3026;
@@ -128,4 +174,5 @@
 }
 @media (prefers-reduced-motion: reduce) {
   #proof-stage .proof-controls * { transition: none; }
+  #proof-stage .proof-tracing { display: none; }
 }

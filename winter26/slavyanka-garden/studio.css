@@ -65,10 +65,30 @@ html:not(.edition-unavailable) [data-studio="studio"] #edition-status #edition-m
   [data-studio] .studio-links { padding-bottom: 2rem; }
 }
 @media (prefers-reduced-motion:no-preference) {
+  [data-studio-ready] :is(#practice h1, .pr-heading, .mc-title) {
+    animation: studio-title .5s var(--ease-out) backwards;
+  }
+  [data-studio-ready] :is(.pr-intro, .mc-intro, .pr-filters) {
+    animation: studio-caption .4s .075s var(--ease-out) backwards;
+  }
+  .pr-standalone .pr-cover img.is-developed, .showcase-plate img.is-developed {
+    animation: studio-photo .48s var(--ease-out) backwards;
+  }
+  .pr-standalone .pr-filter[aria-pressed=true]::before {
+    animation: studio-dot .34s var(--ease-out);
+  }
+  @keyframes studio-dot { from { transform:scale(.3) rotate(-60deg); } 62% { transform:scale(1.3) rotate(9deg); } }
+  @keyframes studio-photo { from { opacity:.15; transform:scale(1.035); } }
+  @keyframes studio-title { from { opacity:.4; transform:translateY(.26em); } }
+  @keyframes studio-caption { from { opacity:.35; transform:translateY(.75rem); } }
   html:not(.edition-unavailable) [data-studio="studio"] #edition-status:not([hidden]) {
     animation: studio-loading 1.35s ease-in-out infinite alternate;
   }
   @keyframes studio-loading { to { background-position: 100% 0; } }
   [data-studio] .mast #primary-nav.is-open { animation: studio-menu .22s var(--ease-out); }
   @keyframes studio-menu { from { opacity:.4; clip-path:inset(0 0 35%); } to { opacity:1; clip-path:inset(0); } }
+}
+.pr-standalone .pr-cover:has(img:not(.is-developed)) {
+  background-image: repeating-linear-gradient(130deg, transparent 0 17px, #52594924 17px 18px),
+    linear-gradient(155deg,#d9d9cc,#bbbdae);
 }

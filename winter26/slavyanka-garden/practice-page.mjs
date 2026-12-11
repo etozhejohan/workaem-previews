@@ -1,3 +1,5 @@
+import {checklistCopy} from './checklist-copy.mjs?v=atelier7'
+
 export const practiceStartDefaults = {
   aboutStartTitle: 'С чего начать',
   aboutStartText: 'Отметьте, что уже знаете о проекте. Остальные вопросы можно обсудить с Мариной.',
@@ -71,8 +73,11 @@ export function mountPracticePage(root, data) {
   const bar = node('span', 'start-meter')
   bar.setAttribute('aria-hidden', 'true')
   const estimate = node('a', 'start-estimate')
+  const actions = node('div', 'start-actions')
+  const copy = checklistCopy()
+  actions.append(estimate, copy.control)
   progress.append(status, bar)
-  pane.append(list, progress, estimate)
+  pane.append(list, progress, actions)
   workspace.append(picker, pane)
   section.append(intro, workspace)
   root.append(section)
@@ -95,6 +100,7 @@ export function mountPracticePage(root, data) {
   }
 
   function select(key) {
+    list.style.setProperty('--step-offset', choices.indexOf(key) < choices.indexOf(state.selected) ? '-.55rem' : '.55rem')
     state.selected = key
     for (const [direction, button] of buttons) button.setAttribute('aria-pressed', String(direction === key))
     const steps = (profile[key + 'ChecklistText'] || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean)
@@ -103,6 +109,8 @@ export function mountPracticePage(root, data) {
       const count = inputs.filter(input => input.checked).length
       status.textContent = 'Готово ' + count + ' из ' + steps.length
       bar.style.setProperty('--ready', String(count / (steps.length || 1)))
+      copy.update(heading.textContent, profile[key + 'Title'],
+        steps.map((text, i) => (inputs[i].checked ? '☑ ' : '☐ ') + text))
     }
     list.replaceChildren()
     for (const [index, text] of steps.entries()) {

@@ -3,29 +3,31 @@ const mounts = new WeakMap();
 
 function makeCanvas(className) {
   const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 0;
   canvas.className = className;
   canvas.setAttribute('aria-hidden', 'true');
   return canvas;
 }
 
-function sizeCanvas(canvas) {
+function sizeCanvas(canvas, limit = 2) {
   const { width, height } = canvas.getBoundingClientRect();
-  const scale = Math.min(window.devicePixelRatio || 1, 2);
+  if (!width || !height) return null;
+  const scale = Math.min(window.devicePixelRatio || 1, limit);
   const pixelWidth = Math.round(width * scale);
   const pixelHeight = Math.round(height * scale);
-  if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
-    canvas.width = pixelWidth;
-    canvas.height = pixelHeight;
-  }
+  if (canvas.width === pixelWidth && canvas.height === pixelHeight) return null;
+  canvas.width = pixelWidth;
+  canvas.height = pixelHeight;
   const context = canvas.getContext('2d');
-  context?.setTransform(scale, 0, 0, scale, 0, 0);
+  if (!context) return null;
+  context.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
   return { context, width, height };
 }
 
 function lightGarland(canvas) {
-  const { context: ctx, width, height } = sizeCanvas(canvas);
-  if (!ctx || !width || !height) return;
-  ctx.clearRect(0, 0, width, height);
+  const size = sizeCanvas(canvas);
+  if (!size) return;
+  const { context: ctx, width, height } = size;
   const segments = width > 400 ? 3 : 2;
   const span = (width + 26) / segments;
   const depth = Math.max(10, Math.min(height - 24, 35));
@@ -67,9 +69,9 @@ function lightGarland(canvas) {
 
 // Draw fine ice needles only at the four edges, leaving the photograph and slider clear.
 function etchFrost(canvas) {
-  const { context: ctx, width, height } = sizeCanvas(canvas);
-  if (!ctx || !width || !height) return;
-  ctx.clearRect(0, 0, width, height);
+  const size = sizeCanvas(canvas);
+  if (!size) return;
+  const { context: ctx, width, height } = size;
   const scale = Math.min(1, width / 560);
   function sprig(x, y, angle, length) {
     ctx.save();
@@ -111,45 +113,48 @@ function etchFrost(canvas) {
   });
 }
 
-function snowfall(canvas, reduced) {
-  const { context: ctx, width, height } = sizeCanvas(canvas);
-  if (!ctx || !width || !height) return () => {};
+function snowfall({context: ctx, width, height}, reduced) {
   const count = Math.max(18, Math.min(105, Math.ceil(width * height / (reduced ? 25500 : 10500))));
   const layers = [
     { radius: .76, speed: 9, drift: 2, fill: 'rgba(242, 248, 251, .58)' },
     { radius: 1.4, speed: 18, drift: 6, fill: 'rgba(251, 253, 252, .82)' },
     { radius: 2.45, speed: 29, drift: 11, fill: 'rgba(241, 250, 254, .68)' },
   ];
-  const flakes = Array.from({ length: count }, (_, i) => {
+  for (const layer of layers) layer.flakes = [];
+  for (let i = 0; i < count; i++) {
     const layer = layers[i % 7 === 0 ? 2 : i % 2 === 0 ? 1 : 0];
-    return {
+    layer.flakes.push({
       x: Math.random() * width,
       y: Math.random() * height,
       r: layer.radius * (.85 + Math.random() * .5),
       phase: Math.random() * Math.PI * 2,
       speed: layer.speed * (.85 + Math.random() * .4),
-      layer,
-    };
-  });
+    });
+  }
+  // All flakes at a given depth share a colour. Fill one path for the entire depth.
+  function paint(flakes, fill, scale = 1) {
+    ctx.beginPath();
+    for (const f of flakes) {
+      const radius = f.r * scale;
+      ctx.moveTo(f.x + radius, f.y);
+      ctx.arc(f.x, f.y, radius, 0, Math.PI * 2);
+    }
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
   return (elapsed, delta) => {
     ctx.clearRect(0, 0, width, height);
-    for (const f of flakes) {
-      f.y += f.speed * delta;
-      f.x += f.layer.drift * (.58 + Math.sin(elapsed * .43 + f.phase)) * delta;
-      if (f.y > height + f.r) f.y = -f.r;
-      if (f.x > width + f.r) f.x = -f.r;
-      if (f.x < -f.r) f.x = width + f.r;
-      ctx.beginPath();
-      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      ctx.fillStyle = f.layer.fill;
-      ctx.fill();
-      if (f.layer === layers[2]) {
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r * 1.62, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(195, 220, 230, .17)';
-        ctx.fill();
+    for (const layer of layers) {
+      for (const f of layer.flakes) {
+        f.y += f.speed * delta;
+        f.x += layer.drift * (.58 + Math.sin(elapsed * .43 + f.phase)) * delta;
+        if (f.y > height + f.r) f.y = -f.r;
+        if (f.x > width + f.r) f.x = -f.r;
+        if (f.x < -f.r) f.x = width + f.r;
       }
+      paint(layer.flakes, layer.fill);
     }
+    paint(layers[2].flakes, 'rgba(195, 220, 230, .17)', 1.62);
   };
 }
 
@@ -169,13 +174,17 @@ export function mountSeason(button) {
   reflection.className = 'season-reflection';
   exposure.append(reflection);
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const printing = window.matchMedia('print');
   const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
-  let canSeeStage = true;
+  const decoration = stage || hero;
+  let canSeeStage = typeof IntersectionObserver === 'undefined';
+  let suspended = false;
   let tracking = false;
   let reflectionFrame = 0;
   let cursorX = 0;
   let cursorY = 0;
   let enabled = false;
+  let visible = false;
   let frame = 0;
   let previousTime = 0;
   let time = 0;
@@ -207,7 +216,7 @@ export function mountSeason(button) {
   }
 
   function updateLight() {
-    const active = enabled && canSeeStage && !document.hidden && !motion.matches;
+    const active = visible && canSeeStage && !motion.matches;
     lights.style.animationPlayState = active ? 'running' : 'paused';
     const next = Boolean(stage && active && finePointer.matches);
     if (tracking === next) return;
@@ -226,8 +235,9 @@ export function mountSeason(button) {
 
   function animate(now) {
     frame = 0;
-    if (!enabled || document.hidden || motion.matches) return;
-    if (!previousTime || now - previousTime >= 31) {
+    if (!visible || motion.matches) return;
+    const interval = finePointer.matches ? 31 : 40;
+    if (now - previousTime >= interval) {
       const delta = previousTime ? Math.min((now - previousTime) / 1000, .08) : 0;
       previousTime = now;
       time += delta;
@@ -236,17 +246,50 @@ export function mountSeason(button) {
     frame = requestAnimationFrame(animate);
   }
 
-  function refresh() {
-    cancelAnimationFrame(frame);
-    frame = 0;
-    previousTime = 0;
+  function refreshStage() {
     updateLight();
-    if (!enabled || document.hidden) return;
-    if (hero) lightGarland(lights);
+    if (!visible || !canSeeStage) return;
+    if (decoration) lightGarland(lights);
     if (stage) etchFrost(frost);
-    drawSnow = snowfall(snow, motion.matches);
-    drawSnow(time, 0);
-    if (!motion.matches) frame = requestAnimationFrame(animate);
+  }
+
+  function refresh() {
+    visible = enabled && !suspended && !document.hidden && !printing.matches && snow.clientWidth > 0;
+    if (!visible || motion.matches) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      previousTime = 0;
+    }
+    refreshStage();
+    if (!visible) return;
+    const size = sizeCanvas(snow, finePointer.matches ? 1.5 : 1.25);
+    if (size) {
+      drawSnow = snowfall(size, motion.matches);
+      drawSnow(time, 0);
+    }
+    if (!motion.matches && !frame && drawSnow) frame = requestAnimationFrame(animate);
+  }
+
+  function motionChanged() {
+    if (!enabled) return;
+    snow.width = 0;
+    refresh();
+  }
+
+  function hidePage() {
+    suspended = true;
+    refresh();
+  }
+
+  function showPage(event) {
+    if (!event.persisted && !suspended) return;
+    suspended = false;
+    let active = enabled;
+    try { active = localStorage.getItem(storageKey) === 'on'; } catch {}
+    if (active !== enabled) {
+      enabled = active;
+      render();
+    } else refresh();
   }
 
   function render() {
@@ -258,11 +301,20 @@ export function mountSeason(button) {
       document.body.append(snow);
       if (stage) stage.append(exposure, frost, lights);
       else hero?.append(lights);
+      sizeObserver?.observe(snow);
+      if (decoration) {
+        sizeObserver?.observe(decoration);
+        visibilityObserver?.observe(decoration);
+      }
     } else {
+      sizeObserver?.disconnect();
+      visibilityObserver?.disconnect();
       snow.remove();
       lights.remove();
       frost.remove();
       exposure.remove();
+      drawSnow = null;
+      for (const canvas of [snow, lights, frost]) canvas.width = canvas.height = 0;
     }
     refresh();
   }
@@ -275,37 +327,34 @@ export function mountSeason(button) {
 
   function sync(event) {
     if (event.key !== storageKey && event.key !== null) return;
+    if (enabled === (event.newValue === 'on')) return;
     enabled = event.newValue === 'on';
     render();
   }
 
-  const stageObserver = stage && typeof ResizeObserver !== 'undefined'
-    ? new ResizeObserver(() => {
-        if (!enabled || document.hidden) return;
-        lightGarland(lights);
-        etchFrost(frost);
-      })
-    : null;
-  stageObserver?.observe(stage);
-  const visibilityObserver = stage && typeof IntersectionObserver !== 'undefined'
+  const sizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(refresh) : null;
+  const visibilityObserver = decoration && typeof IntersectionObserver !== 'undefined'
     ? new IntersectionObserver(([entry]) => {
         canSeeStage = entry.isIntersecting;
-        updateLight();
+        refreshStage();
       })
     : null;
-  visibilityObserver?.observe(stage);
   button.addEventListener('click', toggle);
-  window.addEventListener('resize', refresh, { passive: true });
+  if (!sizeObserver) window.addEventListener('resize', refresh, { passive: true });
+  window.addEventListener('pagehide', hidePage);
+  window.addEventListener('pageshow', showPage);
   window.addEventListener('storage', sync);
   document.addEventListener('visibilitychange', refresh);
-  motion.addEventListener('change', refresh);
-  finePointer.addEventListener('change', updateLight);
+  motion.addEventListener('change', motionChanged);
+  printing.addEventListener('change', refresh);
+  finePointer.addEventListener('change', refresh);
   render();
   function unmount() {
     cancelAnimationFrame(frame);
-    stageObserver?.disconnect();
+    sizeObserver?.disconnect();
     visibilityObserver?.disconnect();
     enabled = false;
+    visible = false;
     updateLight();
     snow.remove();
     lights.remove();
@@ -315,10 +364,13 @@ export function mountSeason(button) {
     button.setAttribute('aria-pressed', 'false');
     button.removeEventListener('click', toggle);
     window.removeEventListener('resize', refresh);
+    window.removeEventListener('pagehide', hidePage);
+    window.removeEventListener('pageshow', showPage);
     window.removeEventListener('storage', sync);
     document.removeEventListener('visibilitychange', refresh);
-    motion.removeEventListener('change', refresh);
-    finePointer.removeEventListener('change', updateLight);
+    motion.removeEventListener('change', motionChanged);
+    printing.removeEventListener('change', refresh);
+    finePointer.removeEventListener('change', refresh);
     mounts.delete(button);
   }
   mounts.set(button, unmount);

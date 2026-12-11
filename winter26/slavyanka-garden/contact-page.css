@@ -151,6 +151,8 @@
 .contact-direction[aria-pressed="true"]::after { transform: scaleX(1); }
 .contact-direction[aria-pressed="true"] { font-weight: 690; }
 .contact-direction[aria-pressed="false"]:hover::after { transform: scaleX(.35); }
+.contact-materials { min-width: 0; }
+.contact-materials .checklist-copy { margin-top: .3rem; }
 .contact-documents { margin: 0; padding: 0; list-style: none; }
 .contact-documents li {
   display: grid;
@@ -188,9 +190,12 @@
   .contact-letter > :nth-child(3) { animation-delay: .115s; }
   .contact-view-crop { animation: contact-reveal .77s var(--ease-out) backwards; }
   .contact-view img { animation: contact-zoom .84s var(--ease-out) backwards; }
-  .contact-documents li { animation: contact-text-in .32s var(--ease-out) backwards; }
-  .contact-documents li:nth-child(2) { animation-delay: .045s; }
-  .contact-documents li:nth-child(3) { animation-delay: .09s; }
+  .contact-documents li { animation: contact-item-in .34s var(--ease-out) backwards; }
+  .contact-documents li:nth-child(2) { animation-delay: .04s; }
+  .contact-documents li:nth-child(n+3) { animation-delay: .08s; }
+  .contact-documents li::before { animation: contact-marker-in .36s var(--ease-out) backwards; animation-delay: inherit; }
+  @keyframes contact-item-in { from { opacity: .42; transform: translateX(var(--document-offset, .65rem)); } }
+  @keyframes contact-marker-in { from { transform: scale(.55) rotate(-35deg); } }
   .contact-direction::after { transition: transform .22s var(--ease-out); }
   @keyframes contact-text-in { from { opacity: .46; transform: translateY(.55rem); } }
   @keyframes contact-reveal { from { clip-path: inset(0 6% 0 0); } to { clip-path: inset(0); } }

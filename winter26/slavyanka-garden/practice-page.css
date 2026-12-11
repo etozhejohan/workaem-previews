@@ -110,6 +110,68 @@
   transform: translateY(-.1rem) rotate(45deg);
 }
 .practice-start .start-progress { display: flex; align-items: center; gap: .9rem; }
+.practice-start .start-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1.4rem;
+  align-items: center;
+  margin-top: auto;
+}
+.practice-start .start-actions .start-estimate { margin-top: 0; align-self: center; max-width: 100%; }
+.practice-start .start-actions .checklist-copy:has(.checklist-manual:not([hidden])) { flex-basis: 100%; }
+.checklist-copy { min-width: 0; max-width: 100%; }
+.checklist-copy-button {
+  display: inline-flex;
+  align-items: center;
+  gap: .65rem;
+  min-height: 44px;
+  max-width: 100%;
+  padding: .5rem .3rem .5rem 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  font: 550 .92rem/1.35 var(--sans, Arial, sans-serif);
+}
+.checklist-copy-button::before {
+  content: '';
+  width: .72rem;
+  height: .86rem;
+  flex: none;
+  margin: .12rem .17rem 0 0;
+  border: 1.5px solid currentColor;
+  border-radius: .07rem;
+  box-shadow: .14rem -.14rem var(--copy-paper, var(--paper)), .21rem -.21rem currentColor;
+}
+.practice-start .checklist-copy { --copy-paper: #eae8df; }
+.checklist-copy-button.is-copied::before {
+  border-width: 0 2px 2px 0;
+  width: .45rem;
+  height: .9rem;
+  margin: -.1rem .3rem 0 .14rem;
+  border-radius: 0;
+  box-shadow: none;
+  transform: rotate(45deg);
+}
+.checklist-copy-button:hover span { text-decoration: underline; text-underline-offset: .24rem; }
+.checklist-copy-button:focus-visible { outline: 3px solid #a43519; outline-offset: 3px; }
+.checklist-manual {
+  display: grid;
+  gap: .6rem;
+  margin-top: .55rem;
+  font: 450 .9rem/1.45 var(--sans, Arial, sans-serif);
+}
+.checklist-manual textarea {
+  width: 100%; min-width: 0;
+  padding: .8rem;
+  font-size: 1rem;
+  color: inherit;
+  background: var(--paper);
+  border: 1px solid currentColor;
+  resize: vertical;
+  user-select: text;
+  -webkit-user-select: text;
+}
 .practice-start .start-status { color: #464c43; font-size: .91rem; font-variant-numeric: tabular-nums; }
 .practice-start .start-meter { flex: 1; background: #c8c9bc; height: 4px; }
 .practice-start .start-meter::before { content: ''; display: block; height: 100%; background: #d94322; transform: scaleX(var(--ready,0)); transform-origin: left center; }
@@ -136,10 +198,16 @@
 @media (prefers-reduced-motion:no-preference) {
   .practice-start :is(.start-choice,.start-check,.start-estimate) { transition: color .18s ease, background-color .18s ease; }
   .practice-start .start-meter::before { transition: transform .24s cubic-bezier(.15,.55,.3,1); }
-  .practice-start .start-task { animation: start-item-in .25s ease-out both; }
-  .practice-start .start-task:nth-child(2) { animation-delay: .025s; }
-  .practice-start .start-task:nth-child(3) { animation-delay: .05s; }
-  @keyframes start-item-in { from { opacity: .35; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+  .practice-start .start-task { animation: start-item-in .32s var(--ease-out) backwards; }
+  .practice-start .start-task:nth-child(2) { animation-delay: .035s; }
+  .practice-start .start-task:nth-child(n+3) { animation-delay: .07s; }
+  .practice-start .start-check:checked::after { animation: start-tick .22s ease-out; }
+  .practice-start .start-choice::after { transition: transform .24s var(--ease-out), background-color .18s ease; }
+  .practice-start .start-choice[aria-pressed='true']::after { transform: scale(1.18); }
+  .checklist-copy-button.is-copied::before { animation: start-tick .22s ease-out; }
+  .checklist-manual:not([hidden]) { animation: start-item-in .23s var(--ease-out); }
+  @keyframes start-item-in { from { opacity: .4; transform: translateY(var(--step-offset, .35rem)); } }
+  @keyframes start-tick { from { clip-path: inset(0 100% 100% 0); } to { clip-path: inset(0); } }
 }
 @media (max-width: 760px) {
   .practice-start .start-intro { grid-template-columns: minmax(0, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
@@ -148,6 +216,9 @@
   .practice-start .start-pane { padding: 1.25rem 1.1rem; gap: 1.1rem; }
   .practice-start .start-task { gap: .75rem; padding-block: .9rem; }
   .practice-start .start-estimate { align-self: stretch; }
+  .practice-start .start-actions { align-items: flex-start; flex-direction: column; }
+  .practice-start .start-actions .start-estimate { width: 100%; }
+  .practice-start .start-actions .checklist-copy { width: 100%; }
 }
 @media (forced-colors: active) {
   .practice-start .start-check { appearance: auto; }
