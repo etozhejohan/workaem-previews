@@ -1,0 +1,1035 @@
+{
+  "brand": "Азбука 3D",
+  "hero": {
+    "title": "3D-печать",
+    "accent": "в Иркутске",
+    "description": "Детали для техники, аксессуары и сувениры. Выберите готовое изделие или рассчитайте печать по фото и 3D-модели.",
+    "caption": "Из мастерской · Шестерня Moulinex",
+    "image": "./assets/work-78-2.webp"
+  },
+  "editorial": {
+    "heroEyebrow": "Магазин и мастерская",
+    "heroPrimary": "В каталог",
+    "heroSecondary": "Рассчитать печать",
+    "worksTitle": "Работы студии",
+    "worksIntro": "",
+    "calcTitle": "Рассчитать печать",
+    "calcIntro": "Загрузите модель или фотографию. Стоимость обновится при смене материала, размеров и тиража.",
+    "pricingDisclaimer": "Пример расчёта по демонстрационным тарифам. Создание модели, поддержки, покраска и обработка могут увеличить стоимость. Итоговую цену подтвердит мастер.",
+    "servicesTitle": "Что мы делаем",
+    "mediaTitle": "В мастерской",
+    "reviewsTitle": "Отзывы клиентов",
+    "faqTitle": "Перед заказом",
+    "contactTitle": "Обсудим вашу идею?",
+    "contactIntro": "Пришлите Алексею фото с размерами, чертёж или 3D-модель. Расскажите, как будете использовать изделие и к какому дню оно нужно.",
+    "contactButton": "Написать Алексею"
+  },
+  "contact": {
+    "telegram": "https://t.me/durdenirk",
+    "channel": "https://t.me/print3dirk",
+    "phone": "+7 950 090-30-58",
+    "address": "",
+    "hours": "",
+    "reviewsUrl": ""
+  },
+  "services": [
+    {
+      "title": "Восстановление деталей",
+      "description": "Сломалась шестерня или потерялось крепление? Снимем размеры с образца, построим модель и подберём материал под нагрузку. Для первой оценки пришлите снимки с двух сторон и фото места установки."
+    },
+    {
+      "title": "Моделирование по эскизу",
+      "description": "Переведём набросок с размерами в объёмную модель. Для деталей с посадочными местами нужны точные диаметры, расстояния между отверстиями и размеры ответной части."
+    },
+    {
+      "title": "Печать прототипов и серий",
+      "description": "Напечатаем пробный экземпляр по вашему файлу. После примерки можно скорректировать форму и повторить деталь нужным тиражом."
+    },
+    {
+      "title": "Миниатюры и фигурки по фото",
+      "description": "Сделаем миниатюру любимого автомобиля или персональную фигурку для семейных шахмат. Пришлите несколько ракурсов и укажите высоту. Сложность моделирования и покраску согласуем отдельно."
+    },
+    {
+      "title": "Брелоки и сувениры с логотипом",
+      "description": "Подберём форму и сочетание цветов для рельефного логотипа. Для расчёта партии нужны изображение, размер одного изделия и количество."
+    }
+  ],
+  "works": [
+    {
+      "title": "Крыльчатка Stihl RME 443",
+      "description": "Крыльчатка газонокосилки с изогнутыми лопастями. На снимке видна геометрия посадочного узла.",
+      "image": "./assets/work-178-2.webp",
+      "url": "https://t.me/print3dirk/178",
+      "category": "Детали"
+    },
+    {
+      "title": "Челноки для фриволите",
+      "description": "Разноцветные челноки для плетения кружева. В наборе удобно различать инструменты для разных нитей.",
+      "image": "./assets/work-489-1.webp",
+      "url": "https://t.me/print3dirk/489",
+      "category": "Аксессуары"
+    },
+    {
+      "title": "Кот в наушниках",
+      "description": "Фигурка кота в наушниках с петлёй для подвеса. Небольшие детали передают выражение мордочки.",
+      "image": "./assets/work-437-1.webp",
+      "url": "https://t.me/print3dirk/437",
+      "category": "Фигурки"
+    },
+    {
+      "title": "Автомобильные брелоки",
+      "description": "Миниатюрные модели автомобилей на кольцах для ключей.",
+      "image": "./assets/work-360-1.webp",
+      "url": "https://t.me/print3dirk/360",
+      "category": "Аксессуары"
+    },
+    {
+      "title": "Шестерня мясорубки Moulinex",
+      "description": "Двухступенчатая шестерня для мясорубки Moulinex HV1 мощностью 1400 Вт. Крупный план показывает форму зубьев и центрального отверстия.",
+      "image": "./assets/work-78-2.webp",
+      "url": "https://t.me/print3dirk/78",
+      "category": "Детали"
+    },
+    {
+      "title": "Светильник-тыква",
+      "description": "Напечатанная тыква с внутренней подсветкой. Свет проходит через прорези в корпусе.",
+      "image": "./assets/work-473-4.webp",
+      "url": "https://t.me/print3dirk/473",
+      "category": "Декор"
+    },
+    {
+      "title": "Накладка на Яндекс Станцию",
+      "description": "Декоративная накладка на верхнюю часть умной колонки. На снимке — вариант со скульптурой.",
+      "image": "./assets/work-499-3.webp",
+      "url": "https://t.me/print3dirk/499",
+      "category": "Декор"
+    },
+    {
+      "title": "Крепление датчика Garmin",
+      "description": "Красный держатель для зимнего датчика Garmin Dual Beam. В сборке видны положение датчика и крепёж.",
+      "image": "./assets/work-381-2.webp",
+      "url": "https://t.me/print3dirk/381",
+      "category": "Детали"
+    },
+    {
+      "title": "Золотой Шива",
+      "description": "Скульптура с золотистым покрытием. Крупный план показывает мелкие элементы украшений и складки одежды.",
+      "image": "./assets/work-504-1.webp",
+      "url": "https://t.me/print3dirk/504",
+      "category": "Фигурки"
+    },
+    {
+      "title": "Брелоки с логотипом",
+      "description": "Три варианта с рельефным знаком компании. Контрастный пластик выделяет буквы и контур рисунка.",
+      "image": "./assets/work-497-1.webp",
+      "url": "https://t.me/print3dirk/497",
+      "category": "Аксессуары"
+    },
+    {
+      "title": "Крыльчатка привода Albany",
+      "description": "Крыльчатка привода секционных ворот. Вид сбоку показывает форму лопастей и высоту центральной втулки.",
+      "image": "./assets/work-405-2.webp",
+      "url": "https://t.me/print3dirk/405",
+      "category": "Детали"
+    },
+    {
+      "title": "BMW X7 до покраски",
+      "description": "Миниатюрная модель BMW X7 на рабочем поворотном столике. В однотонном пластике хорошо виден рельеф кузова.",
+      "image": "./assets/work-305-1.webp",
+      "url": "https://t.me/print3dirk/305",
+      "category": "Фигурки"
+    },
+    {
+      "title": "Крепление Eikosha",
+      "description": "Держатель автомобильного ароматизатора Eikosha. На снимке видна посадка банки на напечатанную опору.",
+      "image": "./assets/work-478-1.webp",
+      "url": "https://t.me/print3dirk/478",
+      "category": "Аксессуары"
+    },
+    {
+      "title": "Декоративные руки",
+      "description": "Рельефные фигуры для стены или стола. Две поверхности по-разному передают текстуру кожи.",
+      "image": "./assets/work-481-4.webp",
+      "url": "https://t.me/print3dirk/481",
+      "category": "Декор"
+    },
+    {
+      "title": "Насадка для «Донской 2П»",
+      "description": "Яркая жёлтая насадка с выступами для зацепления с инерционной катушкой.",
+      "image": "./assets/work-326-2.webp",
+      "url": "https://t.me/print3dirk/326",
+      "category": "Детали"
+    },
+    {
+      "title": "Светящийся брелок",
+      "description": "Миниатюрная фигурка на кольце. В темноте пластик светится бирюзовым.",
+      "image": "./assets/work-268-3.webp",
+      "url": "https://t.me/print3dirk/268",
+      "category": "Аксессуары"
+    },
+    {
+      "title": "Гайка для блендера",
+      "description": "Прижимная гайка для блендера Hamilton Beach HBB908. На фото видны внутренняя резьба и рёбра снаружи.",
+      "image": "./assets/work-422-2.webp",
+      "url": "https://t.me/print3dirk/422",
+      "category": "Детали"
+    },
+    {
+      "title": "Накладка Salomon",
+      "description": "Сменная пятка горнолыжного ботинка Salomon. Рабочая поверхность с рельефом и отверстиями под крепёж.",
+      "image": "./assets/work-402-2.webp",
+      "url": "https://t.me/print3dirk/402",
+      "category": "Детали"
+    }
+  ],
+  "media": [
+    {
+      "title": "Шахматные фигуры на платформе",
+      "description": "Фигуры ещё стоят на тонких поддержках. В мастерской готовят комплект семейных шахмат.",
+      "kind": "photo",
+      "src": "./assets/work-223-1.webp"
+    },
+    {
+      "title": "Печать в движении",
+      "description": "Здесь появится видео из мастерской.",
+      "kind": "video",
+      "src": ""
+    },
+    {
+      "title": "Land Cruiser Prado после печати",
+      "description": "Модель автомобиля на платформе фотополимерного принтера. Кузов виден сквозь ряд тонких поддержек.",
+      "kind": "photo",
+      "src": "./assets/work-316-1.webp"
+    }
+  ],
+  "reviews": [],
+  "faq": [
+    {
+      "question": "Какие файлы можно загрузить?",
+      "answer": "Калькулятор читает STL и OBJ до 64 МиБ, а также 3MF и STEP (.step или .stp) до 16 МиБ. Для расчёта нужна замкнутая объёмная модель. После загрузки проверьте размеры и единицы измерения."
+    },
+    {
+      "question": "Что делать, если есть только фотография?",
+      "answer": "Выберите расчёт по фотографии, загрузите чёткий снимок на контрастном фоне и укажите хотя бы один известный размер. Проверьте глубину и форму. Снимок даёт представление о силуэте, но по нему нельзя точно определить внутренние полости или масштаб."
+    },
+    {
+      "question": "Что входит в предварительную стоимость?",
+      "answer": "Калькулятор учитывает подготовку, материал, примерное время печати и тираж. Создание модели с нуля, сложные поддержки и ручную обработку оцениваем отдельно. Перед запуском согласуем с вами цену и срок."
+    },
+    {
+      "question": "Кто увидит загруженный файл?",
+      "answer": "Расчёт выполняется в вашем браузере. Файл остаётся на устройстве. Для проверки модели отправьте её мастеру сами вместе с текстом расчёта."
+    },
+    {
+      "question": "Как получить заказ в Иркутске?",
+      "answer": "Договоритесь с мастером о времени и месте самовывоза в Telegram. Если нужна отправка в другой город, напишите об этом до начала печати."
+    }
+  ],
+  "legal": {
+    "name": "Смирнов Алексей Александрович",
+    "status": "Продавец «Азбука 3D печати» на Wildberries · плательщик налога на профессиональный доход",
+    "inn": "381110857720",
+    "ogrn": "",
+    "authority": "",
+    "address": "",
+    "email": "azb38@ya.ru",
+    "hours": "",
+    "policy": "",
+    "terms": ""
+  },
+  "pricing": {
+    "setup": 120,
+    "minimum": 600,
+    "hourly": 130,
+    "flow": 15,
+    "wall": 1.2,
+    "materials": [
+      {
+        "name": "PETG",
+        "density": 1.27,
+        "perGram": 4
+      },
+      {
+        "name": "PLA",
+        "density": 1.24,
+        "perGram": 3
+      },
+      {
+        "name": "Нейлон",
+        "density": 1.14,
+        "perGram": 7
+      }
+    ]
+  },
+  "products": [
+    {
+      "id": "p78",
+      "sku": "00140401",
+      "title": "Шестерня Moulinex HV1",
+      "category": "Для техники",
+      "price": 850,
+      "oldPrice": 990,
+      "active": true,
+      "featured": true,
+      "stock": 9,
+      "description": "Двухступенчатая шестерня для мясорубки Moulinex HV1 мощностью 1400 Вт. Перед заказом сверьте диаметр и число зубьев с оригиналом.",
+      "specs": "Материал: полиамид\nДиаметр: 64 мм\nВысота: 28,5 мм\nЗубья: 30 и 10",
+      "image": "./assets/item-78-2.webp",
+      "images": [
+        "./assets/item-78-1.webp"
+      ],
+      "wb": "https://www.wildberries.ru/catalog/390355955/detail.aspx",
+      "ozon": ""
+    },
+    {
+      "id": "p326",
+      "sku": "23122501",
+      "title": "Насадка «Донская 2П»",
+      "category": "Рыбалка",
+      "price": 590,
+      "oldPrice": 0,
+      "active": true,
+      "featured": true,
+      "stock": 3,
+      "description": "Насадка для инерционной катушки «Донская 2П». Выступы на рабочей стороне входят в зацепление с катушкой.",
+      "specs": "Цвет: жёлтый",
+      "image": "./assets/item-326-2.webp",
+      "images": [
+        "./assets/item-326-3.webp"
+      ],
+      "wb": "https://www.wildberries.ru/catalog/722720173/detail.aspx",
+      "ozon": ""
+    },
+    {
+      "id": "p268",
+      "sku": "18112501",
+      "title": "Светящийся брелок «Скелет»",
+      "category": "Сувениры",
+      "price": 390,
+      "oldPrice": 0,
+      "active": true,
+      "featured": true,
+      "stock": 14,
+      "description": "Миниатюрный скелет на кольце для ключей или рюкзака. Пластик накапливает свет днём и светится в темноте.",
+      "specs": "В комплекте: 1 брелок",
+      "image": "./assets/item-268-3.webp",
+      "images": [
+        "./assets/item-268-2.webp"
+      ],
+      "wb": "https://www.wildberries.ru/catalog/624323004/detail.aspx",
+      "ozon": "https://www.ozon.ru/product/3122609581/"
+    },
+    {
+      "id": "p191",
+      "sku": "14092501",
+      "title": "Крыльчатка привода Albany",
+      "category": "Для техники",
+      "price": 1490,
+      "oldPrice": 0,
+      "active": true,
+      "featured": true,
+      "stock": 8,
+      "description": "Крыльчатка с изогнутыми лопастями для привода секционных ворот Albany. Проверьте посадочное отверстие по образцу.",
+      "specs": "Назначение: секционные ворота",
+      "image": "./assets/item-191-2.webp",
+      "images": [
+        "./assets/item-405-2.webp",
+        "./assets/item-191-1.webp"
+      ],
+      "wb": "https://www.wildberries.ru/catalog/531200026/detail.aspx",
+      "ozon": "https://www.ozon.ru/product/2849670467/"
+    },
+    {
+      "id": "p264",
+      "sku": "17112502",
+      "title": "Держатель Eikosha в воздуховод",
+      "category": "Авто",
+      "price": 650,
+      "oldPrice": 790,
+      "active": true,
+      "featured": false,
+      "stock": 2,
+      "description": "Крепление для ароматизатора Eikosha с установкой на решётку воздуховода. Ароматизатор на снимке показывает посадку.",
+      "specs": "Установка: в дефлектор",
+      "image": "./assets/item-264-3.webp",
+      "images": [
+        "./assets/item-264-2.webp",
+        "./assets/item-264-1.webp"
+      ],
+      "wb": "https://www.wildberries.ru/catalog/621750390/detail.aspx",
+      "ozon": "https://www.ozon.ru/product/3116950036/"
+    },
+    {
+      "id": "p499",
+      "sku": "01122601",
+      "title": "Накладка на Яндекс Станцию",
+      "category": "Для дома",
+      "price": 1290,
+      "oldPrice": 0,
+      "active": true,
+      "featured": false,
+      "stock": 13,
+      "description": "Декоративная верхняя накладка на колонку. Проверьте номер своей модели перед заказом. Колонка в комплект не входит.",
+      "specs": "Модель: Яндекс Станция 0001\nЦвет: чёрный",
+      "image": "./assets/item-499-3.webp",
+      "images": [
+        "./assets/item-499-2.webp",
+        "./assets/item-499-4.webp"
+      ],
+      "wb": "https://www.wildberries.ru/catalog/2415149636/detail.aspx",
+      "ozon": "https://www.ozon.ru/product/nakladka-na-yandeks-stantsiyu-0001-6534049702/"
+    },
+    {
+      "id": "p381",
+      "sku": "3479254401",
+      "title": "Крепление Garmin Dual Beam",
+      "category": "Рыбалка",
+      "price": 1150,
+      "oldPrice": 0,
+      "active": true,
+      "featured": false,
+      "stock": 7,
+      "description": "Держатель для зимнего датчика Garmin Dual Beam. На фотографиях показано расположение датчика в креплении.",
+      "specs": "Назначение: зимняя рыбалка",
+      "image": "./assets/item-381-2.webp",
+      "images": [
+        "./assets/item-381-3.webp",
+        "./assets/item-381-1.webp"
+      ],
+      "wb": "",
+      "ozon": "https://www.ozon.ru/product/3479254401/"
+    },
+    {
+      "id": "p402",
+      "sku": "13022601",
+      "title": "Накладка на ботинок Salomon",
+      "category": "Спорт",
+      "price": 980,
+      "oldPrice": 0,
+      "active": true,
+      "featured": false,
+      "stock": 1,
+      "description": "Сменная пяточная накладка для горнолыжного ботинка. Сопоставьте форму и расположение отверстий со своей подошвой.",
+      "specs": "Установка: пятка ботинка",
+      "image": "./assets/item-402-2.webp",
+      "images": [
+        "./assets/item-402-3.webp",
+        "./assets/item-402-1.webp"
+      ],
+      "wb": "https://www.wildberries.ru/catalog/823821051/detail.aspx",
+      "ozon": "https://www.ozon.ru/product/pyatka-nakladka-botinka-salomon-universalnaya-1-sht-3529389149/"
+    },
+    {
+      "id": "p72",
+      "sku": "00080302",
+      "title": "Шестерня миксера Braun",
+      "category": "Для техники",
+      "price": 750,
+      "oldPrice": 0,
+      "active": true,
+      "featured": false,
+      "stock": 12,
+      "description": "Запасная шестерня для привода ручного миксера. Для подбора проверьте маркировку на корпусе.",
+      "specs": "Модель: Braun HM1070WH",
+      "image": "./assets/item-72-2.webp",
+      "images": [
+        "./assets/item-72-3.webp",
+        "./assets/item-72-1.webp"
+      ],
+      "wb": "https://www.wildberries.ru/catalog/353241937/detail.aspx",
+      "ozon": ""
+    },
+    {
+      "id": "p178",
+      "sku": "29082501",
+      "title": "Крыльчатка Stihl RME 443",
+      "category": "Для техники",
+      "price": 1850,
+      "oldPrice": 0,
+      "active": true,
+      "featured": false,
+      "stock": 6,
+      "description": "Крыльчатка для газонокосилки Stihl RME 443. В карточке показаны форма лопастей и центральная втулка.",
+      "specs": "Модель: RME 443",
+      "image": "./assets/item-178-2.webp",
+      "images": [
+        "./assets/item-178-1.webp"
+      ],
+      "wb": "https://www.wildberries.ru/catalog/505956942/detail.aspx",
+      "ozon": "https://www.ozon.ru/product/2772988473/"
+    },
+    {
+      "id": "p215",
+      "sku": "18102501",
+      "title": "Корпус для метки StarLine",
+      "category": "Авто",
+      "price": 478,
+      "oldPrice": 0,
+      "active": true,
+      "featured": false,
+      "stock": 17,
+      "description": "Увеличенный корпус для метки автосигнализации. Сравните конфигурацию платы и штатного корпуса до заказа.",
+      "specs": "Назначение: метка StarLine",
+      "image": "./assets/item-215-2.webp",
+      "images": [
+        "./assets/item-215-3.webp",
+        "./assets/item-215-4.webp",
+        "./assets/item-215-1.webp"
+      ],
+      "wb": "https://www.wildberries.ru/catalog/570410579/detail.aspx",
+      "ozon": "https://www.ozon.ru/product/2997774011/"
+    },
+    {
+      "id": "p448",
+      "sku": "24042601",
+      "title": "Челнок «Пупс» для фриволите",
+      "category": "Для дома",
+      "price": 280,
+      "oldPrice": 0,
+      "active": true,
+      "featured": false,
+      "stock": 11,
+      "description": "Компактный челнок для плетения кружева в технике фриволите.",
+      "specs": "Длина: 45 мм\nЦвет: белый",
+      "image": "./assets/item-448-4.webp",
+      "images": [
+        "./assets/item-448-2.webp"
+      ],
+      "wb": "https://www.wildberries.ru/catalog/987790962/detail.aspx",
+      "ozon": ""
+    },
+    {
+      "id": "p422",
+      "sku": "3548464138",
+      "title": "Гайка блендера Hamilton Beach",
+      "category": "Для техники",
+      "price": 690,
+      "oldPrice": 0,
+      "active": true,
+      "featured": false,
+      "stock": 5,
+      "description": "Прижимная гайка с рёбрами на наружной поверхности и резьбой внутри.",
+      "specs": "Модель: HBB908",
+      "image": "./assets/item-422-2.webp",
+      "images": [
+        "./assets/item-422-3.webp",
+        "./assets/item-422-1.webp"
+      ],
+      "wb": "",
+      "ozon": "https://www.ozon.ru/product/3548464138/"
+    },
+    {
+      "id": "p147",
+      "sku": "2208490915",
+      "title": "Крыльчатка Oxygen Tesla HRC",
+      "category": "Спорт",
+      "price": 1950,
+      "oldPrice": 0,
+      "active": true,
+      "featured": false,
+      "stock": 16,
+      "description": "Крыльчатка для беговой дорожки Oxygen Tesla HRC. Для проверки совместимости пригодятся размеры вала.",
+      "specs": "Тип: крыльчатка",
+      "image": "./assets/item-147-2.webp",
+      "images": [
+        "./assets/item-147-1.webp"
+      ],
+      "wb": "",
+      "ozon": "https://www.ozon.ru/product/2208490915/"
+    },
+    {
+      "id": "p94",
+      "sku": "00241001",
+      "title": "Шестерня отопителя Nissan Qashqai",
+      "category": "Авто",
+      "price": 690,
+      "oldPrice": 0,
+      "active": true,
+      "featured": false,
+      "stock": 10,
+      "description": "Деталь привода заслонки отопителя. Перед заказом сравните высоту и форму обеих ступеней.",
+      "specs": "Автомобиль: Nissan Qashqai",
+      "image": "./assets/item-94-2.webp",
+      "images": [
+        "./assets/item-94-1.webp"
+      ],
+      "wb": "https://www.wildberries.ru/catalog/273918900/detail.aspx",
+      "ozon": ""
+    },
+    {
+      "id": "p393",
+      "sku": "3497203837",
+      "title": "Насадка на катушку Trek Tour",
+      "category": "Рыбалка",
+      "price": 550,
+      "oldPrice": 0,
+      "active": true,
+      "featured": false,
+      "stock": 4,
+      "description": "Насадка для инерционной катушки Trek Tour с центральным креплением.",
+      "specs": "Цвет: белый",
+      "image": "./assets/item-393-3.webp",
+      "images": [],
+      "wb": "",
+      "ozon": "https://www.ozon.ru/product/3497203837/"
+    },
+    {
+      "id": "p226",
+      "sku": "24102501",
+      "title": "Крепление швабры Defender Home",
+      "category": "Для дома",
+      "price": 550,
+      "oldPrice": 0,
+      "active": true,
+      "featured": false,
+      "stock": 15,
+      "description": "Держатель для швабры Defender Home. На дополнительном фото показано положение на ручке.",
+      "specs": "Совместимость: Defender Home",
+      "image": "./assets/item-226-3.webp",
+      "images": [
+        "./assets/item-226-1.webp"
+      ],
+      "wb": "https://www.wildberries.ru/catalog/579927324/detail.aspx",
+      "ozon": "https://www.ozon.ru/product/3015132204/"
+    },
+    {
+      "id": "p41",
+      "sku": "00021201",
+      "title": "Вертикальное крепление Eikosha",
+      "category": "Авто",
+      "price": 590,
+      "oldPrice": 0,
+      "active": true,
+      "featured": false,
+      "stock": 9,
+      "description": "Вертикальный держатель для банки ароматизатора Eikosha в салоне автомобиля.",
+      "specs": "Положение: вертикальное",
+      "image": "./assets/item-41-2.webp",
+      "images": [
+        "./assets/item-41-4.webp",
+        "./assets/item-41-1.webp"
+      ],
+      "wb": "https://www.wildberries.ru/catalog/295713108/detail.aspx",
+      "ozon": ""
+    },
+    {
+      "id": "p176",
+      "sku": "1656524267",
+      "title": "Держатель Garmin Striker Vivid",
+      "category": "Рыбалка",
+      "price": 1390,
+      "oldPrice": 0,
+      "active": true,
+      "featured": false,
+      "stock": 3,
+      "description": "Держатель для экрана эхолота Garmin Striker Vivid. Сравните размеры родного крепления с выбранным вариантом.",
+      "specs": "Серия: Striker Vivid",
+      "image": "./assets/item-176-2.webp",
+      "images": [
+        "./assets/item-176-1.webp"
+      ],
+      "wb": "",
+      "ozon": "https://www.ozon.ru/product/1656524267/"
+    },
+    {
+      "id": "p348",
+      "sku": "04012601",
+      "title": "Брелок «Шайбу!» на зеркало",
+      "category": "Сувениры",
+      "price": 490,
+      "oldPrice": 0,
+      "active": true,
+      "featured": false,
+      "stock": 14,
+      "description": "Декоративная подвеска со шнурком для зеркала заднего вида.",
+      "specs": "Вид: подвеска",
+      "image": "./assets/item-348-3.webp",
+      "images": [
+        "./assets/item-348-2.webp"
+      ],
+      "wb": "https://www.wildberries.ru/catalog/739891086/detail.aspx",
+      "ozon": ""
+    },
+    {
+      "id": "p425",
+      "sku": "3548470052",
+      "title": "Вставки под сиденье SunLong",
+      "category": "Авто",
+      "price": 710,
+      "oldPrice": 0,
+      "active": true,
+      "featured": false,
+      "stock": 8,
+      "description": "Вставки для крепления под сиденьем автобуса SunLong.",
+      "specs": "Модель: SLK6126",
+      "image": "./assets/item-425-2.webp",
+      "images": [
+        "./assets/item-425-1.webp"
+      ],
+      "wb": "",
+      "ozon": "https://www.ozon.ru/product/3548470052/"
+    },
+    {
+      "id": "p183",
+      "sku": "31082502",
+      "title": "Втулка отопителя Tank 300",
+      "category": "Авто",
+      "price": 790,
+      "oldPrice": 0,
+      "active": true,
+      "featured": false,
+      "stock": 2,
+      "description": "Модернизированная втулка для узла отопителя автомобиля. Перед покупкой сопоставьте форму с оригиналом.",
+      "specs": "Автомобиль: Tank 300",
+      "image": "./assets/item-183-2.webp",
+      "images": [
+        "./assets/item-183-1.webp"
+      ],
+      "wb": "https://www.wildberries.ru/catalog/507082495/detail.aspx",
+      "ozon": "https://www.ozon.ru/product/2785024317/"
+    },
+    {
+      "id": "p181",
+      "sku": "31082501",
+      "title": "Крыльчатка GetActive Run Mini Pro",
+      "category": "Спорт",
+      "price": 1450,
+      "oldPrice": 0,
+      "active": true,
+      "featured": false,
+      "stock": 13,
+      "description": "Крыльчатка для беговой дорожки GetActive Run Mini Pro. Сверьте форму ступицы и диаметр вала.",
+      "specs": "Назначение: беговая дорожка",
+      "image": "./assets/item-181-2.webp",
+      "images": [
+        "./assets/item-181-1.webp"
+      ],
+      "wb": "https://www.wildberries.ru/catalog/507069790/detail.aspx",
+      "ozon": "https://www.ozon.ru/product/2784909827/"
+    },
+    {
+      "id": "p150",
+      "sku": "00140601",
+      "title": "Плафон светильника Bayliner",
+      "category": "Для дома",
+      "price": 990,
+      "oldPrice": 0,
+      "active": true,
+      "featured": false,
+      "stock": 0,
+      "description": "Сменный плафон для штатного светильника катера Bayliner.",
+      "specs": "В комплекте: 1 шт.",
+      "image": "./assets/item-150-2.webp",
+      "images": [
+        "./assets/item-150-3.webp",
+        "./assets/item-150-1.webp"
+      ],
+      "wb": "https://www.wildberries.ru/catalog/442812153/detail.aspx",
+      "ozon": "https://www.ozon.ru/product/2291456731/"
+    },
+    {
+      "id": "p294",
+      "sku": "3172181902",
+      "title": "Защёлка пылесборника Tefal",
+      "category": "Для техники",
+      "price": 460,
+      "oldPrice": 0,
+      "active": true,
+      "featured": false,
+      "stock": 1,
+      "description": "Усиленная защёлка для фиксации пылесборника в пылесосе Tefal.",
+      "specs": "Назначение: фиксация пылесборника",
+      "image": "./assets/item-294-2.webp",
+      "images": [
+        "./assets/item-294-1.webp"
+      ],
+      "wb": "",
+      "ozon": "https://www.ozon.ru/product/3172181902/"
+    },
+    {
+      "id": "p80",
+      "sku": "00070401",
+      "title": "Крышка экрана Garmin",
+      "category": "Рыбалка",
+      "price": 850,
+      "oldPrice": 0,
+      "active": true,
+      "featured": false,
+      "stock": 12,
+      "description": "Защитная крышка для экрана эхолота. Сопоставьте размер экрана и форму корпуса перед заказом.",
+      "specs": "Марка: Garmin",
+      "image": "./assets/item-80-3.webp",
+      "images": [
+        "./assets/item-80-2.webp",
+        "./assets/item-80-1.webp"
+      ],
+      "wb": "https://www.wildberries.ru/catalog/384419354/detail.aspx",
+      "ozon": ""
+    },
+    {
+      "id": "p101",
+      "sku": "00170403",
+      "title": "Держатель троса Avalanche",
+      "category": "Спорт",
+      "price": 350,
+      "oldPrice": 0,
+      "active": true,
+      "featured": false,
+      "stock": 6,
+      "description": "Напечатанные на 3D-принтере держатели для фиксации троса на велосипедной раме.",
+      "specs": "Тип: велосипедный крепёж",
+      "image": "./assets/item-101-3.webp",
+      "images": [
+        "./assets/item-101-2.webp",
+        "./assets/item-101-1.webp"
+      ],
+      "wb": "https://www.wildberries.ru/catalog/394158828/detail.aspx",
+      "ozon": ""
+    },
+    {
+      "id": "p285",
+      "sku": "3147835342",
+      "title": "Крыльчатка Sungare 36E",
+      "category": "Для техники",
+      "price": 1680,
+      "oldPrice": 0,
+      "active": true,
+      "featured": false,
+      "stock": 17,
+      "description": "Деталь для газонокосилки Sungare 36E с радиальными лопастями.",
+      "specs": "Диаметр: 200 мм",
+      "image": "./assets/item-285-3.webp",
+      "images": [
+        "./assets/item-285-2.webp",
+        "./assets/item-285-1.webp"
+      ],
+      "wb": "",
+      "ozon": "https://www.ozon.ru/product/3147835342/"
+    },
+    {
+      "id": "p330",
+      "sku": "3278862444",
+      "title": "Шестерня кофемашины Jetinno",
+      "category": "Для техники",
+      "price": 820,
+      "oldPrice": 0,
+      "active": true,
+      "featured": false,
+      "stock": 11,
+      "description": "Шестерня для кофейного автомата Jetinno GL 300. Для точного подбора сравните деталь с образцом.",
+      "specs": "Модель: GL 300",
+      "image": "./assets/item-330-2.webp",
+      "images": [
+        "./assets/item-330-3.webp",
+        "./assets/item-330-1.webp"
+      ],
+      "wb": "",
+      "ozon": "https://www.ozon.ru/product/3278862444/"
+    },
+    {
+      "id": "p120",
+      "sku": "00280401",
+      "title": "Челноки для фриволите",
+      "category": "Для дома",
+      "price": 390,
+      "oldPrice": 0,
+      "active": true,
+      "featured": false,
+      "stock": 5,
+      "description": "Набор из двух челноков для ручного плетения узелкового кружева.",
+      "specs": "Количество: 2 шт.",
+      "image": "./assets/item-120-2.webp",
+      "images": [],
+      "wb": "https://www.wildberries.ru/catalog/401796492/detail.aspx",
+      "ozon": ""
+    },
+    {
+      "id": "p229",
+      "sku": "24102502",
+      "title": "Регулировочный винт Audi Q7",
+      "category": "Авто",
+      "price": 610,
+      "oldPrice": 0,
+      "active": true,
+      "featured": false,
+      "stock": 16,
+      "description": "Винт регулировки положения фары. Для уточнения совместимости пришлите мастеру фото исходной детали.",
+      "specs": "Модель: Audi Q7",
+      "image": "./assets/item-229-3.webp",
+      "images": [
+        "./assets/item-229-2.webp",
+        "./assets/item-229-1.webp"
+      ],
+      "wb": "https://www.wildberries.ru/catalog/579954340/detail.aspx",
+      "ozon": "https://www.ozon.ru/product/3015448227/"
+    },
+    {
+      "id": "p258",
+      "sku": "14112503",
+      "title": "Крепление Eikosha в дефлектор",
+      "category": "Авто",
+      "price": 620,
+      "oldPrice": 0,
+      "active": true,
+      "featured": false,
+      "stock": 0,
+      "description": "Держатель для крепления ароматизатора на решётку автомобильного дефлектора.",
+      "specs": "Установка: в дефлектор",
+      "image": "./assets/item-258-3.webp",
+      "images": [
+        "./assets/item-258-4.webp",
+        "./assets/item-258-2.webp",
+        "./assets/item-258-1.webp"
+      ],
+      "wb": "https://www.wildberries.ru/catalog/617688042/detail.aspx",
+      "ozon": "https://www.ozon.ru/product/3107007028/"
+    },
+    {
+      "id": "p249",
+      "sku": "13112501",
+      "title": "Ручка опорного колеса прицепа",
+      "category": "Авто",
+      "price": 850,
+      "oldPrice": 0,
+      "active": true,
+      "featured": false,
+      "stock": 4,
+      "description": "Ручка с кольцом для опорного колеса автомобильного прицепа.",
+      "specs": "Диаметр кольца: 60 мм",
+      "image": "./assets/item-249-2.webp",
+      "images": [
+        "./assets/item-249-3.webp",
+        "./assets/item-249-1.webp"
+      ],
+      "wb": "https://www.wildberries.ru/catalog/614279912/detail.aspx",
+      "ozon": "https://www.ozon.ru/product/3100190300/"
+    },
+    {
+      "id": "p115",
+      "sku": "00250402",
+      "title": "Крепление зеркала Suzuki Jimny",
+      "category": "Авто",
+      "price": 790,
+      "oldPrice": 0,
+      "active": true,
+      "featured": false,
+      "stock": 15,
+      "description": "Крепление салонного зеркала заднего вида. Сравните посадочную площадку и точки фиксации.",
+      "specs": "Автомобиль: Suzuki Jimny",
+      "image": "./assets/item-115-2.webp",
+      "images": [
+        "./assets/item-115-3.webp",
+        "./assets/item-115-1.webp"
+      ],
+      "wb": "https://www.wildberries.ru/catalog/400499527/detail.aspx",
+      "ozon": ""
+    },
+    {
+      "id": "p86",
+      "sku": "00090906",
+      "title": "Козырёк Garmin Striker 4 Plus",
+      "category": "Рыбалка",
+      "price": 750,
+      "oldPrice": 0,
+      "active": true,
+      "featured": false,
+      "stock": 9,
+      "description": "Козырёк над экраном эхолота для защиты от яркого бокового света.",
+      "specs": "Модель: Garmin Striker 4 Plus",
+      "image": "./assets/item-86-2.webp",
+      "images": [
+        "./assets/item-86-1.webp"
+      ],
+      "wb": "https://www.wildberries.ru/catalog/259812165/detail.aspx",
+      "ozon": ""
+    },
+    {
+      "id": "p407",
+      "sku": "3536371288",
+      "title": "Шестерня мясорубки «Аксион»",
+      "category": "Для техники",
+      "price": 850,
+      "oldPrice": 0,
+      "active": true,
+      "featured": false,
+      "stock": 3,
+      "description": "Сменная шестерня привода электромясорубки. Иллюстрации показывают геометрию модели.",
+      "specs": "Совместимость: М21 и М25",
+      "image": "./assets/item-407-3.webp",
+      "images": [
+        "./assets/item-407-2.webp",
+        "./assets/item-407-1.webp"
+      ],
+      "wb": "",
+      "ozon": "https://www.ozon.ru/product/3536371288/"
+    }
+  ],
+  "shop": {
+    "title": "Каталог товаров",
+    "intro": "Цены и остатки указаны для демонстрации. Оплата отключена.",
+    "pickup": "Самовывоз в Иркутске",
+    "delivery": "Доставка по России",
+    "deliveryPrice": 350,
+    "freeFrom": 3500,
+    "promoCode": "IRK10",
+    "promoPercent": 10,
+    "wb": "https://www.wildberries.ru/seller/4221911",
+    "ozon": "https://www.ozon.ru/seller/azbuka-3d-pechati/",
+    "enabled": true
+  },
+  "stage": {
+    "autoplay": true,
+    "pieces": [
+      {
+        "id": "car",
+        "title": "Брелок-внедорожник",
+        "visible": true
+      },
+      {
+        "id": "gear",
+        "title": "Шестерня Moulinex HV1",
+        "visible": true
+      },
+      {
+        "id": "fan",
+        "title": "Крыльчатка Albany",
+        "visible": true
+      },
+      {
+        "id": "lamp",
+        "title": "Светильник-тыква",
+        "visible": true
+      }
+    ]
+  },
+  "layout": [
+    {
+      "id": "catalog",
+      "visible": true
+    },
+    {
+      "id": "calculator",
+      "visible": true
+    },
+    {
+      "id": "works",
+      "visible": true
+    },
+    {
+      "id": "services",
+      "visible": true
+    },
+    {
+      "id": "media",
+      "visible": true
+    },
+    {
+      "id": "reviews",
+      "visible": true
+    },
+    {
+      "id": "faq",
+      "visible": true
+    }
+  ]
+}

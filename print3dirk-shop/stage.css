@@ -1,0 +1,34 @@
+.exhibit{--light:#ff6722;display:grid;grid-template-rows:minmax(0,1fr) auto;position:relative;min-width:0;align-self:stretch;isolation:isolate}
+.exhibit::before,.ex-base,.ex-orbit{position:absolute;inset:0;pointer-events:none;z-index:-1}
+.exhibit::before{content:"";inset:-10% -16%;background:radial-gradient(ellipse at 51% 47%,color-mix(in srgb,var(--light) 17%,transparent),transparent 56%);opacity:.88}
+.ex-base{top:auto;bottom:9%;height:13%;background:radial-gradient(closest-side,#040405ad,transparent);filter:blur(.68rem)}
+.ex-orbit{inset:6.5% 3.5% 15%}
+.ex-orbit::before,.ex-orbit::after{content:"";position:absolute;inset:0;margin:auto auto;aspect-ratio:1;border:1px dashed #ffffff24;border-radius:50%;height:min(100%,36vw)}
+.ex-orbit::after{height:min(114%,41vw);inset:-7%;border:1px solid #ffffff0f}
+.ex-orbit i{position:absolute;width:14px;height:14px;color:#ffffff48;background:linear-gradient(currentColor,currentColor) center/100% 1px no-repeat,linear-gradient(currentColor,currentColor) center/1px 100% no-repeat}
+.ex-orbit i:nth-child(even){right:0}.ex-orbit i:nth-child(n+3){bottom:0}
+#showpiece{position:relative;touch-action:pan-y pinch-zoom;outline-offset:-3px;cursor:grab}
+#showpiece:active{cursor:grabbing}
+#showpiece:focus-visible{outline:2px solid var(--signal);border-radius:1rem}
+#showpiece canvas,#static-piece{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;user-select:none;pointer-events:none}
+.ex-controls{display:flex;align-items:center;justify-content:center;gap:clamp(.65rem,1.3vw,1.5rem);position:relative;z-index:2;margin:0 auto;width:min(100%,33rem);padding-right:2.7rem;min-height:3.3rem}
+.ex-controls button{display:grid;place-items:center;flex:none;width:2.82rem;height:2.82rem;border-radius:50%;background:#15171a8a;border:1px solid #ffffff32;color:var(--ink);padding:0;transition:border-color .2s,transform .25s,background .25s}
+.ex-controls button:active{transform:scale(.92)}
+.ex-controls .ex-play{position:absolute;right:0;background:transparent;border-color:transparent;color:var(--muted)}
+.ex-controls button:hover{border-color:var(--signal);color:var(--signal);background:var(--panel)}
+.ex-play .ic{width:1rem;height:1rem;stroke-width:2.6}
+.ex-back svg{transform:rotate(180deg)}
+.ex-copy{display:grid;justify-items:center;gap:.56rem;min-width:0;width:min(100%,16.4rem)}
+#ex-title{font:550 clamp(.93rem,1.14vw,1.15rem)/1.28 var(--sans);text-align:center;letter-spacing:-.012em;max-width:100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ex-track{display:flex;justify-content:center;gap:6px;max-width:92%}
+.ex-track i{height:3px;width:2rem;border-radius:4px;background:#ffffff2e;position:relative;overflow:hidden}
+.ex-track i::after{content:"";position:absolute;inset:0;transform-origin:left;transform:scaleX(0);background:var(--signal)}
+.ex-track i.active::after{transform:scaleX(var(--part,1))}
+#ex-hint{position:absolute;left:2%;bottom:4.7rem;color:var(--muted);font:500 .76rem/1.4 var(--mono);display:flex;align-items:center;gap:.42rem;pointer-events:none;transition:opacity .4s}
+#ex-hint .ic{width:1.75rem;height:1.75rem}
+.exhibit[data-grabbed] #ex-hint{opacity:0}
+@media(min-width:62rem){.hero-grid{min-height:clamp(33rem,40.5vw,43.5rem);padding-block:1.65rem}.hero-copy{padding-block:1.25rem}.hero-copy h1{font-size:clamp(4.3rem,6.85vw,7.2rem)}.hero-actions{margin-top:clamp(1.7rem,2.1vw,2.35rem)}}
+@media(max-width:70rem){#ex-hint{font-size:0}.ex-controls{padding-right:2.4rem}.ex-controls .ex-play{width:2.15rem}.ex-copy{width:min(100%,14rem)}}
+@media(max-width:47rem){.exhibit{margin-top:.7rem;grid-template-rows:clamp(15.6rem,71vw,24rem) auto}.ex-controls{min-height:3.15rem;margin-top:.25rem;padding:0 2.45rem 0 0}.ex-controls button{width:2.42rem;height:2.42rem}.ex-copy{width:min(100%,14rem)}#ex-hint{bottom:4.2rem}#ex-title{font-size:.92rem}.ex-track i{width:1.52rem}.ex-orbit::before{height:89%}.ex-orbit::after{height:101%}.hero-copy{padding-top:2rem}.ex-orbit{inset:5% 2.7% 21%}}
+@media(max-width:23rem){.ex-controls{gap:.42rem;padding-right:2.14rem}.ex-controls button{width:2.1rem;height:2.1rem}#ex-title{font-size:.82rem}}
+@media(prefers-reduced-motion:no-preference){.ex-orbit::before{animation:ex-spin 96s linear infinite}@keyframes ex-spin{to{transform:rotate(360deg)}}.hero .primary{position:relative;overflow:hidden;isolation:isolate}.hero .primary::after{content:"";position:absolute;inset:-80% auto -80% -70%;width:30%;transform:rotate(25deg);background:linear-gradient(90deg,transparent,#fff6,transparent);pointer-events:none;animation:ex-glint 6s 1.8s infinite}@keyframes ex-glint{0%{left:-70%}22%,100%{left:150%}}}
