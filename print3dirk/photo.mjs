@@ -263,6 +263,45 @@ const numeric=field=>{
 const round=n=>Math.round(n*10)/10;
 const isDim=n=>Number.isFinite(n)&&n>=0.1&&n<=1000;
 
+// A gallery click may only select an existing pair from the current catalogue.
+// Never use event data by itself as a fetch destination.
+function galleryPhoto(works, detail) {
+  if (!Array.isArray(works) || !detail || typeof detail.title!=='string' || !detail.title.trim() ||
+      typeof detail.image!=='string' || !detail.image) return;
+  const work=works.find(item=>item?.title===detail.title && item.image===detail.image);
+  if (!work) return;
+  let url;
+  try {url=new URL(work.image,import.meta.url);} catch {return;}
+  if(url.origin!==location.origin || url.username || url.password || url.search || url.hash) return;
+  if(url.protocol==='blob:'){
+    if(location.origin==='null' || !url.href.startsWith('blob:'+location.origin+'/')) return;
+  }else{
+    if(!['http:','https:'].includes(url.protocol)) return;
+    const dir=new URL('./assets/',import.meta.url).pathname;
+    const approved=[dir,'/uploads/'].some(prefix=>url.pathname.startsWith(prefix) &&
+      /^[\w.-]+$/.test(url.pathname.slice(prefix.length)));
+    if(!approved) return;
+  }
+  return {url,title:work.title};
+}
+
+function draftLink(telegram, title, intro, lines){
+  const href=new URL(telegram);
+  // Telegram rejects long request lines. Bound the encoded URL, not the
+  // source string. Cut whole Unicode characters and retain measurements.
+  const name=Array.from(title.replace(/\s+/g,' ').trim()).slice(0,200);
+  const setText=n=>{
+    const first=title?'Здравствуйте! Интересует печать по примеру из портфолио «'+
+      name.slice(0,n).join('')+(n<title.length?'…':'')+'».':intro;
+    href.searchParams.set('text',[first,...lines].join('\n'));
+    return href.href;
+  };
+  let n=name.length;
+  while(setText(n).length>1800 && n>0) n=Math.max(0,n-8);
+  if(href.href.length>1800) href.searchParams.set('text',['Здравствуйте! Хочу уточнить стоимость печати.',lines[0],lines[2]].join('\n'));
+  return href.href;
+}
+
 export function mountPhoto(host,content={}) {
   installed.get(host)?.();
   const events=new AbortController(), {signal}=events;
@@ -273,7 +312,7 @@ export function mountPhoto(host,content={}) {
   const telegram=content.contact?.telegram;
   const hasChat=typeof telegram==='string' && /^https:\/\/t\.me\/[a-z\d_]+\/?$/i.test(telegram);
   const listen=(el,name,fn)=>el.addEventListener(name,fn,{signal});
-  let profile,job,isExample=false;
+  let profile,job,isExample=false,workTitle='';
   const measured=new Set();
   for(const [value,name] of Object.entries(labels)) ui.shape.add(new Option(name,value));
   for(const material of pricing.materials??[]) ui.material.add(new Option(material.name,material.name));
@@ -298,6 +337,9 @@ export function mountPhoto(host,content={}) {
       !measured.has('depth')?'Глубина пока условная — 30 мм. Измерьте расстояние от лицевой стороны до задней.':
       !planar?'Проверьте ширину и высоту. Размеры на снимке могут быть искажены перспективой.':
       'Сверьте размеры с реальным предметом. Глубина — расстояние от лицевой стороны до задней.';
+    if(workTitle) ui.scale.textContent=measured.size?
+      'Размеры оценочные. Укажите, какой размер нужен вам. Оригинал на фото может отличаться.':
+      'Размеры оценочные. Для примера приняты 100 мм по длинной стороне и 30 мм в глубину. Задайте размеры своего изделия.';
     hideContact();
     ui.warning.hidden=true;
     ui.formula.textContent='';
@@ -314,15 +356,13 @@ export function mountPhoto(host,content={}) {
         ui.warning.textContent='Для крупного изделия мастер проверит ориентацию или предложит печать по частям.';
       }
       if(hasChat){
-        const draft=[isExample?'Здравствуйте! Хочу обсудить печать шестерни по примеру с сайта.':'Здравствуйте! Хочу уточнить стоимость печати по фото.',
-          'Размеры '+[width,height,depth].map(mm).join(' × ')+' мм'+(measured.size===3?'':' (примерные)'),
-          'Форма — '+ui.shape.selectedOptions[0].textContent+', материал — '+material+', тираж — '+quantity+' шт.',
-          'Ориентир по калькулятору — '+range+'.'+(isExample?'':' Фото приложу отдельно.')].join('\n');
-        const href=new URL(telegram);
-        href.searchParams.set('text',draft);
-        ui.contact.href=href.href;
+        const intro=isExample?'Здравствуйте! Хочу обсудить печать шестерни по примеру с сайта.':'Здравствуйте! Хочу уточнить стоимость печати по фото.';
+        ui.contact.href=draftLink(telegram,workTitle,intro,[
+          'Размеры '+[width,height,depth].map(mm).join(' × ')+' мм'+(!workTitle && measured.size===3?'':' (примерные)'),
+          'Форма — '+ui.shape.selectedOptions[0].textContent.toLocaleLowerCase('ru')+', материал — '+material+', тираж — '+quantity+' шт.',
+          'Ориентир по калькулятору — '+range+'.'+(isExample||workTitle?'':' Фото приложу отдельно.')]);
         ui.contact.hidden=false;
-        ui.privacy.textContent=isExample?'В черновик попадут параметры примера и цена.':'В черновик попадут параметры и цена. Само фото можно прикрепить в Telegram вручную.';
+        ui.privacy.textContent=workTitle?'В черновик попадут название работы, параметры и ориентир стоимости.':isExample?'В черновик попадут параметры примера и цена.':'В черновик попадут параметры и цена. Само фото можно прикрепить в Telegram вручную.';
         ui.privacy.hidden=false;
       }
     } catch(error) {
@@ -333,7 +373,8 @@ export function mountPhoto(host,content={}) {
     ui.running.textContent=ui.price.textContent?'За '+quantity+' шт. ≈ '+ui.price.textContent:ui.explanation.textContent;
   }
   function reset(){
-    job?.abort();job=undefined;profile=undefined;measured.clear();isExample=false;
+    job?.abort();job=undefined;profile=undefined;measured.clear();isExample=false;workTitle='';
+    root.classList.remove('pe-from-gallery');
     ui.example.disabled=false;
     root.removeAttribute('aria-busy');
     ui.start.hidden=false;ui.result.hidden=true;
@@ -342,27 +383,31 @@ export function mountPhoto(host,content={}) {
     ui.filename.textContent=ui.price.textContent=ui.formula.textContent=ui.running.textContent='';
     ui.file.value='';hideContact();message();
   }
-  async function load(file,example=false){
-    if((!file&&!example) || signal.aborted) return;
+  async function load(file,example=false,work=null){
+    if((!file&&!example&&!work) || signal.aborted) return;
     reset();
     const run=job=new AbortController();
-    root.setAttribute('aria-busy','true');message(example?'Открываем пример…':'Проверяем снимок…');
+    root.setAttribute('aria-busy','true');message(work?'Открываем работу из портфолио…':example?'Открываем пример…':'Проверяем снимок…');
     try {
-      if(example){
+      if(example||work){
         ui.example.disabled=true;
-        const response=await fetch(new URL('./gear.webp',import.meta.url),{signal:run.signal,credentials:'omit',cache:'force-cache'});
+        const response=await fetch(work?.url??new URL('./gear.webp',import.meta.url),{signal:run.signal,credentials:'omit',cache:'force-cache',redirect:'error'});
         if(!response.ok) throw new Error('Пример не загрузился. Повторите попытку или выберите своё фото.');
-        file=new File([await response.blob()],'Шестерня.webp',{type:'image/webp'});
+        const image=await response.blob();
+        file=new File([image],work?'Портфолио':'Шестерня.webp',{type:image.type});
         if(run.signal.aborted) return;
       }
       const canvas=await decode(file,run.signal);
       if(!canvas||run.signal.aborted) return;
       isExample=example;
+      workTitle=work?.title??'';
+      root.classList.toggle('pe-from-gallery',!!work);
       profile=analyse(canvas);
       paint(ui.preview,canvas,profile);
-      ui.filename.textContent=example?'Пример · Шестерня':file.name;
+      ui.filename.textContent=work?'Из портфолио · '+workTitle:example?'Пример · Шестерня':file.name;
+      ui.preview.setAttribute('aria-label',work?'Фото работы «'+workTitle+'»':example?'Пример с шестернёй':'Загруженное фото детали');
       ui.analysis.textContent=profile.found?'Рамка показывает найденный предмет. Если контур неточный, снимите деталь на другом фоне или задайте форму вручную.':'Не удалось уверенно выделить предмет. Для оценки взяли пропорции всего кадра. Проверьте размеры и выберите форму.';
-      ui.shape.options[0].textContent=profile.found?labels.auto:'Форма неизвестна';
+      ui.shape.options[0].textContent=profile.found?labels.auto:'Нужна проверка';
       ui.shape.value='auto';ui.lock.checked=true;
       ui.width.value=Math.max(0.1,round(100*Math.min(profile.aspect,1)));
       ui.height.value=Math.max(0.1,round(100*Math.min(1/profile.aspect,1)));
@@ -372,11 +417,15 @@ export function mountPhoto(host,content={}) {
     }catch(error){
       if(run.signal.aborted)return;
       reset();
-      message(example?'Пример не загрузился. Повторите попытку или выберите своё фото.':error instanceof Error && /[А-Яа-я]/.test(error.message)?error.message:'Не удалось прочитать фото. Попробуйте JPG или PNG.',true);
+      message(work?'Фото работы не загрузилось. Выберите другую работу или загрузите свой снимок.':example?'Пример не загрузился. Повторите попытку или выберите своё фото.':error instanceof Error && /[А-Яа-я]/.test(error.message)?error.message:'Не удалось прочитать фото. Попробуйте JPG или PNG.',true);
     } finally {
       if(job===run)root.removeAttribute('aria-busy');
     }
   }
+  listen(host,'azbuka:estimate-work',event=>{
+    const work=galleryPhoto(content.works,event.detail);
+    if(work) load(null,false,work);
+  });
   listen(ui.choose,'click',()=>ui.file.click());
   listen(ui.example,'click',()=>load(null,true));
   listen(ui.change,'click',()=>ui.file.click());

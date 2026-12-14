@@ -92,6 +92,18 @@
   filter: grayscale(1) sepia(.65) saturate(2.4) hue-rotate(339deg);
 }
 .vcalc-screen canvas:focus-visible { outline-offset: -4px; }
+.vcalc-screen canvas.vcalc-gear {
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+}
+.vcalc-screen:has(.vcalc-gear:focus-visible) {
+  outline: 2px solid #ff692e;
+  outline-offset: 3px;
+}
+@media (max-width: 32rem) {
+  .vcalc-screen canvas.vcalc-gear { inset: -7%; width: 114%; height: 114%; }
+}
 .vcalc-measure {
   position: absolute;
   z-index: 1;

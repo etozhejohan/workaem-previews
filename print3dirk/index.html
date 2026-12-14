@@ -21,13 +21,13 @@
   <link rel="preload" href="./assets/fonts/golos-text-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./gear.webp" as="image">
   <link rel="stylesheet" href="./fonts.css">
-  <link rel="stylesheet" href="./studio.css">
-  <link rel="stylesheet" href="./showcase.css">
-  <link rel="stylesheet" href="./calculator.css">
-  <link rel="stylesheet" href="./photo.css">
+  <link rel="stylesheet" href="./studio.css?v=e05405f09b">
+  <link rel="stylesheet" href="./showcase.css?v=e05405f09b">
+  <link rel="stylesheet" href="./calculator.css?v=e05405f09b">
+  <link rel="stylesheet" href="./photo.css?v=e05405f09b">
   <link rel="stylesheet" href="./legal.css" data-vk-legal-css>
   <link rel="stylesheet" href="./holiday.css">
-  <script type="module" src="./studio.mjs"></script>
+  <script type="module" src="./studio.mjs?v=e05405f09b"></script>
 </head>
 <body id="top" data-holiday="off">
 <a class="skip" href="#main">К содержанию</a>
@@ -71,13 +71,22 @@
          <img id="fallback" src="./gear.webp" alt="Оранжевая шестерня с шевронными зубьями, пример модели" fetchpriority="high">
          <div id="gear" tabindex="0" role="group" aria-label="Пример шестерни. Потяните за модель, чтобы повернуть."></div>
        </div>
+       <div id="layer-tools" role="group" aria-label="Симуляция послойной печати" hidden>
+         <button id="layer-play" type="button" aria-label="Запустить печать" title="Запустить печать">
+          <svg class="ic play" viewBox="0 0 24 24"><path d="M7 4v16l13-8Z"/></svg>
+          <svg class="ic pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14"/></svg>
+         </button>
+         <input type="range" min="1" max="100" step="1" value="1" id="layers" aria-label="Высота напечатанной части в процентах">
+         <output id="layer-value" for="layers" aria-live="off">1%</output>
+         <a id="gear-price" href="#calculator" title="Рассчитать печать шестерни" aria-label="Рассчитать печать шестерни">Цена <svg viewBox="0 0 24 24" class="ic"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+       </div>
        <img id="hero-photo" hidden alt="">
        <div id="hero-album" aria-label="Фото из портфолио" role="group" hidden>
          <button type="button" aria-label="Предыдущая работа"><svg class="ic" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
          <button type="button" aria-label="Следующая работа"><svg class="ic" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
          <small></small>
        </div>
-       <div class="rotation-hint" aria-hidden="true"><svg class="ic"><use href="#turn"/></svg><span>Вращайте модель</span></div>
+       <div class="rotation-hint" aria-hidden="true"><svg class="ic"><use href="#turn"/></svg><span>Вращайте</span></div>
        <button class="reset" type="button" aria-label="Сбросить ракурс" title="Сбросить ракурс" hidden><svg class="ic"><use href="#restore"/></svg></button>
        <div id="colors" class="colors" role="group" aria-label="Цвет 3D-модели">
          <button class="orange" aria-label="Оранжевый" aria-pressed="true" data-color="#ff6724"></button>
@@ -89,6 +98,7 @@
        <div class="segments" role="group" aria-label="3D-образец и фотографии из мастерской">
          <button data-view-mode="solid" aria-pressed="true"><svg class="ic"><use href="#box"/></svg>3D</button>
          <button data-view-mode="wire" aria-pressed="false"><svg class="ic"><use href="#net"/></svg>Сетка</button>
+         <button data-view-mode="layers" aria-pressed="false" title="Посмотреть послойную печать"><svg class="ic" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>Слои</button>
          <button data-view-mode="photo" title="Фотографии из портфолио" aria-pressed="false"><svg class="ic"><use href="#cam"/></svg>Фото</button>
        </div>
        <span id="photo-caption" aria-live="polite" hidden></span>
@@ -106,7 +116,7 @@
     <button id="mode-model" aria-controls="calculator-body" aria-pressed="true"><svg class="ic"><use href="#box"/></svg>По 3D-модели</button>
     <button id="mode-photo" aria-controls="photo-body" aria-pressed="false"><svg class="ic"><use href="#cam"/></svg>По фотографии</button>
    </div>
-   <div id="calculator-body"></div><div id="photo-body" hidden></div>
+   <div id="calculator-body"><p class="pending" role="status">Загружаем параметры печати…</p></div><div id="photo-body" hidden><p class="pending" role="status">Готовим расчёт по снимку…</p></div>
    <p class="safe-info"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>Файлы обрабатываются на вашем устройстве. Для заказа приложите их к сообщению мастеру.</p>
  </div></section>
  <section class="shell section two-col" id="services"><div><h2 data-copy="servicesTitle">Услуги</h2><a class="inline-contact" data-chat href="https://t.me/durdenirk" target="_blank" rel="noopener noreferrer"><svg class="ic"><use href="#message"/></svg>Обсудить задачу</a></div><div id="services-body"></div></section>

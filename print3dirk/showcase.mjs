@@ -5,6 +5,7 @@ const icons = {
   back: 'M20 12H4m7-7-7 7 7 7',
   next: 'M4 12h16m-7-7 7 7-7 7',
   play: 'M7 4v16l13-8Z',
+  camera: 'M3 6h4l2-3h6l2 3h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1ZM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
   more: 'M12 3v18M3 12h18',
   zoom: 'M10 6v8M6 10h8m1 5 6 6M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',
   unzoom: 'M6 10h8m1 5 6 6M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',
@@ -65,6 +66,7 @@ function normalize(items, works) {
     const video = !works && row.kind === 'video'
     return {
       video, works, src:source(works ? row.image : row.src), url:href(row.url),
+      originalImage:works ? row.image : null,
       name:clean(row.title) || (video ? 'Видео из мастерской' : 'Работа мастерской'),
       category:works ? clean(row.category) : (video ? 'Видео' : 'Фото'),
       description:clean(row.description), failed:false
@@ -84,7 +86,7 @@ function drawing(video, error = false) {
   return plate
 }
 
-function loadedAsset(item, full, onError, observer) {
+function loadedAsset(item, full, onError, observer, eager=false) {
   if (!item.src || item.failed) return drawing(item.video,item.failed)
   const asset = el(item.video?'video':'img','sc-asset')
   if (item.video) {
@@ -100,7 +102,7 @@ function loadedAsset(item, full, onError, observer) {
   } else {
     asset.alt = full ? item.name : ''
     asset.decoding = 'async'
-    asset.loading = full ? 'eager' : 'lazy'
+    asset.loading = full || eager ? 'eager' : 'lazy'
     asset.draggable = false
   }
   asset.addEventListener('error',() => {
@@ -179,7 +181,11 @@ function makeViewer(telegram) {
     releaseVideo()
     start = null
     resetZoom()
-    const asset = loadedAsset(item,true,()=>{zoom.hidden=true})
+    const asset = loadedAsset(item,true,()=>{
+      zoom.hidden=true
+      actions.querySelector('.sc-estimate')?.remove()
+      actions.hidden = !actions.childElementCount
+    })
     hero.classList.toggle('sc-video',item.video)
     hero.replaceChildren(asset)
     prev.hidden = next.hidden = current.length < 2
@@ -200,6 +206,17 @@ function makeViewer(telegram) {
         target.searchParams.set('text','Здравствуйте! Хочу обсудить похожий заказ по работе «'+item.name+'».')
       }
       actions.append(external(target,'Обсудить похожий заказ','sc-discuss'))
+    }
+    if (item.works && !item.video && item.src && !item.failed) {
+      const estimate = button('sc-estimate','Оценить по фото','camera')
+      estimate.append('Оценить по фото')
+      estimate.addEventListener('click',()=>{
+        if (!dialog.open || current[index] !== item) return
+        const detail = {image:item.originalImage,title:item.name}
+        dismiss()
+        window.dispatchEvent(new CustomEvent('azbuka:work-photo',{detail}))
+      })
+      actions.append(estimate)
     }
     if (item.url) actions.append(external(item.url,'Публикация мастера','sc-source'))
     actions.hidden = !actions.childElementCount
@@ -295,7 +312,7 @@ function card(item, collection, viewer, observer, i) {
     box.append(drawing(item.video,true))
     media.replaceWith(box)
   }
-  media.append(loadedAsset(item,false,failed,observer))
+  media.append(loadedAsset(item,false,failed,observer,item.works && i<2))
   if (available) {
     const mark = el('span','sc-media-action'+(item.video?' sc-play':''))
     mark.append(icon(item.video?'play':'expand'))

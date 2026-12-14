@@ -12,7 +12,7 @@ const up=unit(-right[0]*light[1],right[0]*light[2]-right[2]*light[0],right[2]*li
 const basis=[right[0],up[0],light[0],right[1],up[1],light[1],right[2],up[2],light[2]];
 
 function machine(){
-  const verts=[],tri=[],lines=[];
+  const verts=[],tri=[],lines=[],quickTri=[],quickLines=[];
   // Surface patches use separate analytic normals to keep bevels continuous.
   function ring(n,make){
     const row=[];
@@ -22,20 +22,34 @@ function machine(){
     }
     return row;
   }
-  function strip(a,b,density=0,edge=false){
+  // Keep the same vertices and bevel normals for a second, cheaper set of
+  // indices. Slow GPUs can skip intermediate rings while the part is moving.
+  function strip(a,b,density=0,edge=false,shortcut=a){
     for(let i=0;i<a.length;i++){
       const j=(i+1)%a.length;
       tri.push(a[i],a[j],b[i],b[i],a[j],b[j]);
       if(edge)lines.push(a[i],a[j]);
       if(density && !(i%density))lines.push(a[i],b[i]);
     }
+    if(!shortcut)return;
+    const stride=a.length===260 ? 4 : a.length===114 ? 3 : 2;
+    for(let i=0;i<a.length;){
+      // The last eight keyway vertices describe sharp corners.
+      const step=a.length===168&&i>=160 ? 1 : stride,j=(i+step)%a.length;
+      quickTri.push(shortcut[i],shortcut[j],b[i],b[i],shortcut[j],b[j]);
+      if(edge)quickLines.push(shortcut[i],shortcut[j]);
+      if(density&&!(i%density))quickLines.push(shortcut[i],b[i]);
+      i+=step;
+    }
   }
   // A row consists of radius, height, radial normal, axial normal, cavity factor.
   function lathe(profile,s,n=260){
-    let prev;
+    let prev,shortcut;
     for(const [r,z,nr,nz,ao,wire] of profile){
       const rr=ring(n,t=>[r*cos(t),r*sin(t),s*z,...unit(nr*cos(t),nr*sin(t),s*nz),ao]);
-      if(prev)strip(prev,rr,10,wire);
+      const keep=!prev||wire||z<=.224||z===.311||z===.308||z===.314||z===.240||z===.332;
+      if(prev)strip(prev,rr,10,wire,keep?shortcut:null);
+      if(keep)shortcut=rr;
       prev=rr;
     }
   }
@@ -54,7 +68,7 @@ function machine(){
     return [(Math.floor(i/steps)+u)*pitch,r,dr,ao];
   }
   for(const s of [-1,1]){
-    let prev;
+    let prev,shortcut;
     function teeth(z,inset,bend,rim=false){
       const rr=ring(N,(_,i)=>{
         const [u,r,d,ao]=tooth(i),t=(u+.77*z),c=cos(t),sn=sin(t);
@@ -64,7 +78,9 @@ function machine(){
         const norm=unit(a*radial[0],a*radial[1],a*radial[2]+s*b);
         return [radius*c,radius*sn,s*z,...norm,rim?1:ao+(1-ao)*(b*.90+.08)];
       });
-      if(prev)strip(prev,rr,rim?steps:steps/4,z===0||z===.240||z===.115||rim);
+      const keep=!prev||rim||z===.240||z<=.23&&Math.round(z/.23*12)%4===0;
+      if(prev)strip(prev,rr,rim?steps:steps/4,z===0||z===.240||z===.115||rim,keep?shortcut:null);
+      if(keep)shortcut=rr;
       prev=rr;
     }
     for(let i=0;i<=12;i++)teeth(i/12*.23,0,0);
@@ -126,7 +142,7 @@ function machine(){
     const a=TAU*k/holes,ca=cos(a),sa=sin(a);
     const rot=(x,y)=>[x*ca-y*sa,x*sa+y*ca];
     for(const s of [-1,1]){
-      let prev;
+      let prev,shortcut;
       for(const [z,r,angle,ao,edge] of [[0,R,0,.43],[.06,R,0,.59],[.087,R,0,.74],[.095,R,.1,.79,1],
         [.099,R+.001,.39,.87],[.106,R+.008,1.10,.97,1],[.108,R+.014,Math.PI*.5,1],
         [.108,R+.018,Math.PI*.5,1,1]]){
@@ -136,7 +152,9 @@ function machine(){
           const d=min(hypot(x,y)-.337,.727-hypot(x,y));
           return [x,y,z*s,nx*cos(angle),ny*cos(angle),s*sin(angle),ao*min(1,.70+max(0,d)*4.1)];
         });
-        if(prev)strip(prev,row,6,edge);
+        const keep=!prev||z===.095||z===.106||z===.108;
+        if(prev)strip(prev,row,6,edge,keep?shortcut:null);
+        if(keep)shortcut=row;
         prev=row;
       }
       for(const f of [.15,.45,.75,1]){
@@ -145,11 +163,12 @@ function machine(){
           const [x,y]=rot((1-f)*(C+r*cos(phi))+f*bx,(1-f)*r*sin(phi)+f*by);
           const d=min(hypot(x,y)-.337,.727-hypot(x,y));
           return [x,y,s*.108,0,0,s,min(1,.70+max(0,d)*4.1)];
-        });strip(prev,row,0,false);prev=row;
+        });strip(prev,row,0,false,f===1?shortcut:null);prev=row;
       }
     }
   }
-  return {v:new Float32Array(verts),t:new Uint32Array(tri),l:new Uint32Array(lines)};
+  const Index=verts.length/7<65536?Uint16Array:Uint32Array;
+  return {v:new Float32Array(verts),t:new Index(tri),l:new Index(lines),quickT:new Index(quickTri),quickL:new Index(quickLines)};
 }
 
 const vertex=`#version 300 es
@@ -183,6 +202,7 @@ precision highp sampler2DShadow;
 in vec3 localPos, worldPos, worldN, mapCoord;
 in float ao;
 uniform vec3 pigment;
+uniform vec4 buildPlane;
 uniform mat3 turn, sun;
 uniform highp int mode;
 uniform sampler2DShadow depthMap;
@@ -214,9 +234,48 @@ float glint(vec3 r,vec3 source,float power){
 }
 void main(){
  if(mode==2){outColor=vec4(vec3(.052,.067,.081)+.048*ao+pigment*.037,1.);return;}
- if(mode==3){outColor=vec4(pigment*.81+vec3(.16,.18,.18),1.);return;}
  vec3 N=normalize(worldN),L=vec3(sun[0].z,sun[1].z,sun[2].z);
- vec3 V=normalize(vec3(0.,0.,5.13)-worldPos);
+ vec3 eye=vec3(0.,0.,1./.195);
+ vec3 V=normalize(eye-worldPos);
+ bool printing=buildPlane.w>-2.;
+ float cut=dot(buildPlane.xyz,localPos)-buildPlane.w;
+ float halo=0.,hot=0.;
+ const vec3 ember=vec3(1.,.43,.04),fire=vec3(1.,.984,.73);
+ if(printing){
+   if(mode==3||mode==5){
+     if(cut<=0.)discard;
+     float rim=1.-clamp(dot(N,V),0.,1.);
+     if(mode==5&&dot(N,V)<0.)discard;
+     float alpha=mode==3 ? .23 : .048+.2*rim*rim+.019*cos(cut*205.);
+     float glow=exp(-22.*cut);
+     vec3 tone=mix(vec3(.66,.83,.97),ember,min(1.,glow*2.7));
+     tone=mix(tone,fire,1.-smoothstep(.0,.014,cut));
+     alpha=mix(alpha,.98,glow);
+     outColor=vec4(tone*alpha,alpha);
+     return;
+   }
+   if(cut>0.)discard;
+   halo=exp(cut*26.);
+   hot=1.-smoothstep(.002,.012,-cut);
+   // The nearest exposed inner face marks a solid section of the part.
+   // Reproject it onto the actual clipping plane for stable infill under drag.
+   float towards=dot(turn*buildPlane.xyz,V);
+   if(dot(N,V)<0.&&towards>.001){
+     vec3 p=localPos-(transpose(turn)*V)*(cut/towards);
+     vec3 axis=buildPlane.xyz;
+     vec3 u=normalize(cross(axis,abs(axis.z)<.92 ? vec3(0.,0.,1.) : vec3(1.,0.,0.)));
+     vec2 q=vec2(dot(p,u),dot(p,cross(axis,u)));
+     vec2 grid=(q.xx+vec2(q.y,-q.y))*10.;
+     vec2 bar=abs(fract(grid)-.5);
+     float cell=min(bar.x,bar.y);
+     float trail=1.-smoothstep(.03,.15,cell);
+     vec3 tone=mix(pigment*.53,ember*.9,trail);
+     tone=mix(tone,fire,hot*.8+trail*.22);
+     tone+=ember*(.22+.32*halo);
+     outColor=vec4(tone,1.);
+     return;
+   }
+ }else if(mode==3){outColor=vec4(pigment*.81+vec3(.16,.18,.18),1.);return;}
  vec3 objN=transpose(turn)*N;
  float radius=length(localPos.xy);
  float upward=abs(objN.z);
@@ -256,6 +315,7 @@ void main(){
  rgb=pow(max(rgb,vec3(0.)),vec3(.49));
  rgb=rgb*1.10-.041+grain*.58;
  rgb=rgb-min(vec3(.23),max(vec3(0.),rgb-.84))*.25;
+ if(printing)rgb=mix(rgb+ember*halo*.91,fire,hot);
  outColor=vec4(rgb,1.);
 }`;
 function makeProgram(gl,vs,fs){
@@ -280,9 +340,11 @@ export async function mountGear(host){
   if(!gl)throw Error('Для интерактивного просмотра требуется WebGL 2');
   const model=machine();
   const programs=[makeProgram(gl,vertex,'#version 300 es\nprecision highp float;void main(){}'),makeProgram(gl,vertex,fragment)];
-  const uniforms=programs.map(p=>Object.fromEntries(['size','mode','turn','sun','pigment','depthMap'].map(name=>[name,gl.getUniformLocation(p,name)])));
+  const uniforms=programs.map(p=>Object.fromEntries(['size','mode','turn','sun','pigment','depthMap','buildPlane'].map(name=>[name,gl.getUniformLocation(p,name)])));
   const upload=(target,arr)=>{const b=gl.createBuffer();gl.bindBuffer(target,b);gl.bufferData(target,arr,gl.STATIC_DRAW);return b};
   const vbo=upload(gl.ARRAY_BUFFER,model.v),indices=upload(gl.ELEMENT_ARRAY_BUFFER,model.t),wire=upload(gl.ELEMENT_ARRAY_BUFFER,model.l);
+  const quickIndices=upload(gl.ELEMENT_ARRAY_BUFFER,model.quickT),quickWire=upload(gl.ELEMENT_ARRAY_BUFFER,model.quickL);
+  const indexType=model.t.BYTES_PER_ELEMENT===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT;
   for(let i=0;i<3;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,i===2?1:3,gl.FLOAT,false,28,i*12)}
   const mapSize=1024, depth=gl.createTexture(), framebuffer=gl.createFramebuffer();
   gl.bindTexture(gl.TEXTURE_2D,depth);
@@ -307,32 +369,57 @@ export async function mountGear(host){
   let live=true,visible=true,frame=0,last=0,spin=0,drag=null,stopped=false,pitch=0,yaw=0;
   let pigment=parseColor('#ff661f'),wires=false;
   let sx=1,sy=1,slowFrames=0,limited=false,coarse=false;
+  let progress=null,plane=null,shadowPose=null,layerTime=0,layerDelays=0;
+  const slicing=()=>progress!==null&&progress<1;
+  const poseMatrix=()=>mul(rotY(yaw),mul(rotX(pitch),mul(rotZ(.19),mul(rotY(-.64),mul(rotX(-.56),rotZ(-.28+spin))))));
+  // Lock the build direction to the part, including when a visitor rotates it.
+  function makePlane(){
+    const m=poseMatrix();
+    const axis=unit(m[1]+m[2]*.32,m[4]+m[5]*.32,m[7]+m[8]*.32);
+    let bottom=Infinity,top=-Infinity;
+    for(let i=0,v=model.v;i<v.length;i+=7){
+      const h=axis[0]*v[i]+axis[1]*v[i+1]+axis[2]*v[i+2];
+      bottom=min(bottom,h);top=max(top,h);
+    }
+    return {axis,bottom,range:top-bottom};
+  }
   function draw(){
     if(!live||gl.isContextLost())return;
-    const pose=mul(rotY(yaw),mul(rotX(pitch),mul(rotZ(.19),mul(rotY(-.64),mul(rotX(-.56),rotZ(-.28+spin))))));
+    const pose=poseMatrix(),printing=slicing(),outline=wires&&!printing;
+    const fast=coarse||(printing&&limited);
+    const count=fast?model.quickT.length:model.t.length;
     function bind(i,mode){
       gl.useProgram(programs[i]);const loc=uniforms[i];
       gl.uniform1i(loc.mode,mode);gl.uniformMatrix3fv(loc.turn,false,pose);gl.uniformMatrix3fv(loc.sun,false,basis);gl.uniform2f(loc.size,sx,sy);
     }
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indices);
-    if(!wires&&!coarse){
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,fast?quickIndices:indices);
+    if(!outline&&!fast&&(!shadowPose||shadowPose.some((x,i)=>x!==pose[i]))){
       gl.bindTexture(gl.TEXTURE_2D,null);gl.bindFramebuffer(gl.FRAMEBUFFER,framebuffer);
       gl.viewport(0,0,mapSize,mapSize);gl.clear(gl.DEPTH_BUFFER_BIT);bind(0,0);
-      gl.drawElements(gl.TRIANGLES,model.t.length,gl.UNSIGNED_INT,0);
+      gl.drawElements(gl.TRIANGLES,count,indexType,0);
       gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+      shadowPose=pose;
     }
     gl.bindTexture(gl.TEXTURE_2D,depth);
     gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    bind(1,wires?2:coarse?4:1);gl.uniform3fv(uniforms[1].pigment,pigment);gl.uniform1i(uniforms[1].depthMap,0);
-    gl.drawElements(gl.TRIANGLES,model.t.length,gl.UNSIGNED_INT,0);
-    if(wires){
-      gl.uniform1i(uniforms[1].mode,3);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,wire);
-      gl.drawElements(gl.LINES,model.l.length,gl.UNSIGNED_INT,0);
+    bind(1,outline?2:fast?4:1);gl.uniform3fv(uniforms[1].pigment,pigment);gl.uniform1i(uniforms[1].depthMap,0);
+    if(printing)gl.uniform4f(uniforms[1].buildPlane,...plane.axis,plane.bottom+plane.range*progress);
+    else gl.uniform4f(uniforms[1].buildPlane,0,0,0,-3);
+    gl.drawElements(gl.TRIANGLES,count,indexType,0);
+    if(printing){
+      gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+      gl.uniform1i(uniforms[1].mode,5);
+      gl.drawElements(gl.TRIANGLES,count,indexType,0);
     }
+    if(outline||printing){
+      gl.uniform1i(uniforms[1].mode,3);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,fast?quickWire:wire);
+      gl.drawElements(gl.LINES,fast?model.quickL.length:model.l.length,indexType,0);
+    }
+    if(printing)gl.disable(gl.BLEND);
   }
   function animate(now){
     frame=0;
-    if(!live||document.hidden||!visible||reduced.matches||stopped||limited)return;
+    if(!live||document.hidden||!visible||reduced.matches||stopped||limited||slicing())return;
     const delta=now-last;
     if(delta>=32){
       // On very slow GPUs keep the high-detail still frame available without
@@ -345,7 +432,7 @@ export async function mountGear(host){
   }
   function resume(){
     cancelAnimationFrame(frame);frame=0;
-    if(!limited&&!stopped&&!reduced.matches&&visible&&live&&!document.hidden){
+    if(!limited&&!stopped&&!reduced.matches&&visible&&live&&!document.hidden&&!slicing()){
       last=performance.now();frame=requestAnimationFrame(animate);
     }
   }
@@ -353,7 +440,7 @@ export async function mountGear(host){
     if(!live)return;
     const w=host.clientWidth,h=host.clientHeight;
     if(!w||!h)return;
-    const dpr=coarse?min(1,580/max(w,h)):min(window.devicePixelRatio||1,2,1280/max(w,h));
+    const dpr=coarse||limited&&slicing()?min(1,580/max(w,h)):min(window.devicePixelRatio||1,2,1280/max(w,h));
     const width=Math.round(w*dpr),height=Math.round(h*dpr);
     if(!force&&canvas.width===width&&canvas.height===height)return;
     canvas.width=width;canvas.height=height;
@@ -361,7 +448,27 @@ export async function mountGear(host){
   }
   function reset(){
     if(!live)return;
-    spin=yaw=pitch=0;drag=null;stopped=coarse=false;canvas.style.cursor='grab';fit(true);resume();
+    spin=yaw=pitch=0;drag=null;stopped=coarse=false;canvas.style.cursor='grab';
+    if(slicing())plane=makePlane();
+    fit(true);resume();
+  }
+  function setLayer(value){
+    if(!live)return;
+    const next=value==null||!Number.isFinite(+value)?null:max(0,min(1,+value));
+    if(next===progress)return;
+    const wasPrinting=slicing();
+    progress=next;
+    if(slicing()!==wasPrinting){
+      plane=slicing()?makePlane():null;
+      layerTime=performance.now();layerDelays=0;
+      resume();
+      if(limited){fit(true);return}
+    }else if(slicing()&&!limited&&!reduced.matches){
+      const now=performance.now(),delta=now-layerTime;
+      layerTime=now;layerDelays=delta>77&&delta<1200?layerDelays+1:0;
+      if(layerDelays>=3){limited=true;fit(true);return}
+    }
+    redraw();
   }
   function stop(){stopped=true;cancelAnimationFrame(frame);frame=0}
   on(canvas,'pointerdown',e=>{
@@ -403,12 +510,12 @@ export async function mountGear(host){
     live=false;stop();cancelAnimationFrame(userFrame);events.abort();observer.disconnect();resize.disconnect();
     canvas.remove();
     gl.deleteTexture(depth);gl.deleteFramebuffer(framebuffer);
-    for(const b of [vbo,indices,wire])gl.deleteBuffer(b);
+    for(const b of [vbo,indices,wire,quickIndices,quickWire])gl.deleteBuffer(b);
     for(const p of programs)gl.deleteProgram(p);
   }
   on(canvas,'webglcontextlost',()=>{destroy();host.dispatchEvent(new CustomEvent('gear-unavailable',{bubbles:true}))});
   host.append(canvas);fit(true);resize.observe(host);observer.observe(host);resume();
-  return {reset,destroy,setWireframe(value){wires=!!value;draw()},setColor(hex){const rgb=parseColor(hex);if(rgb){pigment=rgb;draw()}}};
+  return {reset,destroy,setLayer,setWireframe(value){wires=!!value;draw()},setColor(hex){const rgb=parseColor(hex);if(rgb){pigment=rgb;draw()}}};
 }
 
 

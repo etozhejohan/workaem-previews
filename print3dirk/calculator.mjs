@@ -91,6 +91,31 @@ function makeExample() {
   return new File([facets.join('\n')], 'Втулка с фаской.stl', { type: 'model/stl' });
 }
 
+// Shared between mounts. Only our public sample is cached, never local uploads.
+let exampleTask;
+async function prepareExample() {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 9000);
+  try {
+    const response = await fetch(new URL('./assets/gear.stl', import.meta.url), {
+      signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer'
+    });
+    const limit = MODEL_FORMATS.stl.maxBytes;
+    if (!response.ok || Number(response.headers.get('content-length')) > limit) throw new Error();
+    const blob = await response.blob();
+    if (!blob.size || blob.size > limit || blob.type.startsWith('text/html')) throw new Error();
+    const file = new File([blob], 'Шестерня.stl', { type: 'model/stl' });
+    const parsed = await analyzeModel(file, { signal: controller.signal });
+    if (parsed.reviewReason) throw new Error();
+    return { file, parsed };
+  } catch {
+    // The local example also works offline or on hosts serving an HTML error page.
+    return { file: makeExample(), parsed: null };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 function prettyTime(hours) {
   const minutes = Math.max(1, Math.round(hours * 60));
   if (minutes < 60) return minutes + ' мин';
@@ -159,7 +184,7 @@ export function mountCalculator(el, data = {}) {
       <p class="vcalc-status" role="status" data-c="status"></p>
       <a class="vcalc-download" data-c="fileContact" hidden>Обсудить исходный файл с мастером</a>
       <p class="vcalc-filehint" id="${instanceId}-filehint" data-c="fileHint"></p>
-      <a class="vcalc-download" data-c="sampleDownload">Скачать STL образца</a>
+      <a class="vcalc-download" data-c="sampleDownload" hidden>Скачать STL образца</a>
       <details class="vcalc-filetypes"><summary>У меня другой формат или CAD-файл</summary>
         <p data-c="cadHint"></p>
         <a class="vcalc-download" data-c="cadContact">Обсудить CAD-файл</a>
@@ -205,10 +230,7 @@ export function mountCalculator(el, data = {}) {
     ' учитываются единицы файла. Файл остаётся на вашем устройстве.';
   ui.cadHint.textContent = 'Для IGES и исходников SolidWorks нужен экспорт. ' + cadExportTip +
     ' Можно передать исходник мастеру для проверки.';
-  const sample = makeExample();
-  const sampleUrl = URL.createObjectURL(sample);
-  ui.sampleDownload.href = sampleUrl;
-  ui.sampleDownload.download = sample.name;
+  let sampleUrl = '';
   ui.pricingDisclaimer.textContent = data.editorial?.pricingDisclaimer ?? defaultEditorial.pricingDisclaimer;
   if (data.snapshotPriceNote) ui.pricingDisclaimer.append(' ' + data.snapshotPriceNote);
   const pricing = data.pricing || defaultPricing;
@@ -296,6 +318,7 @@ export function mountCalculator(el, data = {}) {
     if (telegram) {
       // Only include the public estimate, never local file names or geometry.
       const request = [
+        isExample && selectedName === 'Шестерня.stl' ? 'Здравствуйте! Хочу обсудить печать шестерни с вашего сайта.' :
         isExample ? 'Здравствуйте! Хочу обсудить пример печати с вашего сайта.' :
           quote ? 'Здравствуйте! Хочу уточнить стоимость 3D-печати.' : 'Здравствуйте! Нужна проверка модели.',
         ui.size.textContent + ', ' + ui.material.value + ', заполнение ' + ui.infill.value + ' %, ' + ui.qty.value + ' шт.',
@@ -463,7 +486,23 @@ export function mountCalculator(el, data = {}) {
     updatePrice();
   }
 
-  async function loadFile(file, example = false) {
+  async function openExample() {
+    const version = resetFile('Загружаем образец…', true);
+    ui.drop.setAttribute('aria-busy', 'true');
+    const { file, parsed } = await (exampleTask ??= prepareExample());
+    if (signal.aborted) return;
+    if (!sampleUrl) {
+      sampleUrl = URL.createObjectURL(file);
+      ui.sampleDownload.href = sampleUrl;
+      ui.sampleDownload.download = file.name;
+      ui.sampleDownload.textContent = parsed ? 'Скачать STL шестерни' : 'Скачать STL втулки';
+      ui.sampleDownload.hidden = false;
+    }
+    // A user may already be viewing a local file when the download finishes.
+    if (version === generation) loadFile(file, true, parsed);
+  }
+
+  async function loadFile(file, example = false, parsedSample = null) {
     if (!file) return;
     const version = resetFile(file.name, example);
     const extension = /\.([a-z0-9_]+)$/i.exec(file.name)?.[1].toLowerCase();
@@ -482,11 +521,13 @@ export function mountCalculator(el, data = {}) {
     ui.drop.setAttribute('aria-busy', 'true');
     ui.status.textContent = 'Проверяем геометрию модели…';
     try {
-      const parsed = await analyzeModel(file, { signal: reading.signal });
+      const parsed = parsedSample ?? await analyzeModel(file, { signal: reading.signal });
       if (version !== generation) return;
       sourceModel = model = parsed;
       ui.unitRow.hidden = example || !['obj','stl'].includes(extension);
-      ui.size.textContent = Array.from(model.dimensions, formatDimension).join(' × ') + ' мм';
+      // Round the sample's tessellated tooth tips for display only.
+      ui.size.textContent = Array.from(model.dimensions, parsedSample ? numbers.format : formatDimension).join(' × ') + ' мм';
+      ui.canvas.classList.toggle('vcalc-gear', Boolean(parsedSample));
       ui.canvas.hidden = false;
       try {
         viewerCleanup = createViewer(ui.canvas, model.preview);
@@ -526,7 +567,8 @@ export function mountCalculator(el, data = {}) {
     updatePrice();
   });
   listen(ui.input, 'change', () => { const file = ui.input.files[0]; ui.input.value = ''; loadFile(file); });
-  listen(ui.example, 'click', () => loadFile(sample, true));
+  listen(ui.example, 'click', openExample);
+  listen(window, 'azbuka:gear-example', openExample);
   listen(ui.report, 'click', () => {
     clearTimeout(copyFeedback);
     ui.feedback.textContent = 'TXT-файл можно приложить к сообщению мастеру.';
@@ -580,18 +622,20 @@ export function mountCalculator(el, data = {}) {
     }
   });
   const cleanup = () => {
+    if (activeCalculators.get(el) !== cleanup) return;
+    delete el.dataset.ready;
     generation++;
     hideMeasurement();
     reading?.abort();
     aborter.abort();
     clearTimeout(copyFeedback);
     viewerCleanup?.();
-    URL.revokeObjectURL(sampleUrl);
+    if (sampleUrl) URL.revokeObjectURL(sampleUrl);
     if (reportUrl) URL.revokeObjectURL(reportUrl);
     activeCalculators.delete(el);
   };
   activeCalculators.set(el, cleanup);
-  updatePrice();
-  loadFile(sample, true);
+  openExample();
+  el.dataset.ready = 'true';
   return cleanup;
 }

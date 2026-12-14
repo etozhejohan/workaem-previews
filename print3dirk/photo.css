@@ -89,6 +89,9 @@
 }
 .photo-estimator .pe-tools {display:flex;align-items:center;gap:1rem;border-bottom:1px solid var(--pe-line);padding: .28rem 0}
 .photo-estimator .pe-tools>span {flex:1;min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;font-size:.9rem;color:var(--pe-secondary)}
+.photo-estimator.pe-from-gallery .pe-tools {flex-wrap:wrap;row-gap:0}
+.photo-estimator.pe-from-gallery .pe-tools>span {flex-basis:100%;margin-top:.55rem;font-weight:650;color:var(--pe-text);white-space:normal;overflow-wrap:anywhere}
+.photo-estimator.pe-from-gallery .pe-note {border-inline-start:3px solid var(--pe-accent);padding-inline-start:.85rem;color:#ffe1ce}
 .photo-estimator .pe-text {min-height:44px;background:transparent;color:#fff;border:0;padding:0;font-size:.9rem;font-weight:600;text-decoration:underline;text-decoration-color:#84898f;text-underline-offset:.2em}
 .photo-estimator .pe-text:hover {color:#ffac80}
 .photo-estimator .pe-status {margin-top:1rem;color:var(--pe-secondary);font-size:.92rem}

@@ -1,8 +1,9 @@
+import {layerControl} from './layers.mjs?v=e05405f09b';
 import {initHoliday} from './holiday.mjs';
-import {mountShowcase} from './showcase.mjs';
+import {mountShowcase} from './showcase.mjs?v=e05405f09b';
 import {loadPublicContent} from './source.mjs';
-import {mountCalculatorWhenNeeded} from './calculator-boot.mjs';
-import {mountPhoto} from './photo.mjs';
+import {mountCalculatorWhenNeeded} from './calculator-boot.mjs?v=e05405f09b';
+import {mountPhoto} from './photo.mjs?v=e05405f09b';
 import {defaultEditorial} from './editorial.mjs';
 
 const $=id=>document.getElementById(id);
@@ -81,6 +82,8 @@ function viewer(){
  const hint=query('.rotation-hint'),photo=$('hero-photo');
  const controls=query('.segments');
  let engine,view='solid',color=colors[0].dataset.color;
+ const photoButton=query('[data-view-mode=photo]'),layers=query('[data-view-mode=layers]');
+ const printing=layerControl(query('.stage'),()=>engine);
  function choose(next){
     const isPhoto=next==='photo';
     view=next;figure.dataset.view=view;
@@ -90,6 +93,7 @@ function viewer(){
     $('photo-caption').hidden=!isPhoto;
     reset.hidden=true;
     if(!isPhoto)engine?.setWireframe(next==='wire');
+    printing(next==='layers'&&!!engine);
  }
  buttons.forEach(b=>b.onclick=()=>choose(b.dataset.viewMode));
  colors.forEach(b=>b.onclick=()=>{
@@ -100,26 +104,28 @@ function viewer(){
  holder.addEventListener('pointerdown',()=>{reset.hidden=false;hint.classList.add('touched')});
  holder.addEventListener('keydown',e=>{if(e.key==='Home')reset.click()});
  choose('solid');
- buttons[1].disabled=true;
+ buttons[1].disabled=layers.disabled=photoButton.disabled=true;
  function fallback(){
     engine=null;
-    buttons[1].hidden=true;
+    buttons[1].hidden=layers.hidden=true;
     holder.hidden=true;
     $('fallback').hidden=false;
     setText('viewer-status','В этом браузере доступно статичное изображение модели.');
     buttons[0].lastChild.textContent='Образец';
     choose(view==='photo'?view:'solid');
-    controls.hidden=buttons[2].hidden;
+    controls.hidden=photoButton.hidden;
  }
  holder.addEventListener('gear-unavailable',fallback,{once:true});
- import('./gear.mjs').then(mod=>mod.mountGear(holder)).then(api=>{
+ import('./gear.mjs?v=e05405f09b').then(mod=>mod.mountGear(holder)).then(api=>{
     engine=api;engine.setColor(color);holder.removeAttribute('tabindex');
-    buttons[1].disabled=false;
+    buttons[1].disabled=layers.disabled=false;
+    layers.hidden=!engine.setLayer;
     $('fallback').hidden=true;choose(view);
  }).catch(fallback);
  window.addEventListener('pagehide',e=>{if(!e.persisted)engine?.destroy()});
  return (hero,works)=>{
-    buttons[2].hidden=!hero.image;
+    photoButton.disabled=false;
+    photoButton.hidden=!hero.image;
     if(!hero.image){controls.hidden=buttons[1].hidden;return}
     const album=$('hero-album');
     const pictures=[{image:hero.image,title:hero.caption||'Образец из мастерской'}];
@@ -128,7 +134,7 @@ function viewer(){
     function frame(n){
       pos=(n+pictures.length)%pictures.length;
       const current=pictures[pos];
-      if(!current){buttons[2].hidden=true;album.hidden=true;if(view==='photo')choose('solid');return}
+      if(!current){photoButton.hidden=true;album.hidden=true;if(view==='photo')choose('solid');return}
       photo.src=current.image;
       photo.alt=current.title;
       setText('photo-caption',current.title);
@@ -147,19 +153,40 @@ function viewer(){
  };
 }
 
-function calculator(content){
+function prepareCalculator(){
  const model=$('calculator-body'),photo=$('photo-body');
  const a=$('mode-model'),b=$('mode-photo');
- let mounted=false;
+ let mounted=false,content,chosen=null;
  const switchMode=byPhoto=>{
+   chosen=byPhoto;
    a.setAttribute('aria-pressed',String(!byPhoto));b.setAttribute('aria-pressed',String(byPhoto));
    model.hidden=byPhoto;photo.hidden=!byPhoto;
-   if(byPhoto&&!mounted){mountPhoto(photo,content);mounted=true}
+   if(content&&byPhoto&&!mounted){mountPhoto(photo,content);mounted=true}
  };
  a.onclick=()=>switchMode(false);b.onclick=()=>switchMode(true);
- mountCalculatorWhenNeeded(model,content);
- const routed=()=>{if(location.hash==='#photo-body')switchMode(true)};
+ $('gear-price').addEventListener('click',e=>{
+   if(e.ctrlKey||e.shiftKey||e.metaKey||e.altKey)return;
+   switchMode(false);
+   if(model.dataset.ready==='true')window.dispatchEvent(new CustomEvent('azbuka:gear-example'));
+ });
+ const routed=()=>{
+   if(location.hash==='#photo-body')switchMode(true);
+   else if(location.hash==='#calculator-body')switchMode(false);
+ };
  routed();window.addEventListener('hashchange',routed);
+ return data=>{
+   content=data;
+   mountCalculatorWhenNeeded(model,content);
+   if(chosen!==null)switchMode(chosen);
+   window.addEventListener('azbuka:work-photo',e=>{
+     if(!content.works.some(x=>x.image&&x.image===e.detail?.image&&x.title===e.detail?.title))return;
+     switchMode(true);
+     photo.dispatchEvent(new CustomEvent('azbuka:estimate-work',{detail:e.detail}));
+     if(location.hash!=='#calculator')history.replaceState(null,'','#calculator');
+     b.focus({preventScroll:true});
+     requestAnimationFrame(()=>query('.calc-tabs').scrollIntoView({block:'start'}));
+   });
+ };
 }
 
 function motion(){
@@ -177,6 +204,7 @@ function notice(text){$('startup-error').hidden=false;setText('startup-error',te
 async function start(){
  navigation();
  initHoliday(query('[data-holiday-toggle]'));
+ const calculator=prepareCalculator();
  const photo=viewer();
  window.addEventListener('vaske:content-fallback',e=>notice(e.detail.message));
  const data=demo?await (await import('./demo-admin.mjs')).loadDemoContent():await loadPublicContent();
@@ -184,12 +212,16 @@ async function start(){
  photo(data.hero,data.works);
  for(const id of ['media','reviews','faq'])$(id).hidden=!data[id]?.length;
  mountShowcase(data);
- for(const link of all('.navigation a'))link.hidden=!!query(link.hash)?.hidden;
+ for(const link of all('.navigation a,.hero-actions a'))link.hidden=!!query(link.hash)?.hidden;
  calculator(data);
  for(const b of all('[data-legal]'))b.onclick=async()=>{
    try{const legal=await import('./legal.mjs');if(!query('#legal-root dialog[open]'))legal.mountLegal($('legal-root'),data,b.dataset.legal)}
    catch{notice('Документ не загрузился. Обновите страницу или напишите мастеру.')}
  };
  motion();
+ if(/^(#calculator|#calculator-body|#photo-body|#contacts|#services|#works|#media|#faq)$/.test(location.hash)){
+   const target=location.hash;
+   requestAnimationFrame(()=>{if(location.hash===target)query(target)?.scrollIntoView({block:'start',behavior:'instant'})});
+ }
 }
 start().catch(e=>{console.error(e);notice('Не удалось загрузить часть страницы. Обновите её или напишите мастеру в Telegram.')});
