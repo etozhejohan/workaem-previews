@@ -6,6 +6,61 @@ const models={
 }
 const mod=(n,len)=>(n%len+len)%len,clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
 const speed=8400
+
+// Bake the fixed child transforms once. The silhouette must include small parts
+// far outside the pivot, such as the chain and the split ring on the key fob.
+export function createFraming(T,root){
+ root.updateMatrixWorld(true)
+ let length=0
+ root.traverseVisible(mesh=>{if(mesh.isMesh)length+=mesh.geometry.attributes.position.count*3})
+ const points=new Float32Array(length),point=new T.Vector3()
+ let cursor=0
+ root.traverseVisible(mesh=>{
+   if(!mesh.isMesh)return
+   const positions=mesh.geometry.attributes.position
+   for(let i=0;i<positions.count;i++){
+     point.fromBufferAttribute(positions,i).applyMatrix4(mesh.matrixWorld)
+     points[cursor++]=point.x;points[cursor++]=point.y;points[cursor++]=point.z
+   }
+ })
+ let zoom=1,shiftX=0,shiftY=0
+ const blend=(a,b,k)=>Math.abs(a-b)<.00015?b:a+(b-a)*k
+ return function frame(camera,manual,dt,instant=false){
+   // Project real vertices with the unadjusted lens. Using the last frame's
+   // crop for this calculation would cause zoom feedback during rotation.
+   root.updateMatrix()
+   const m=root.matrix.elements,depth=camera.position.z-m[14]
+   let left=Infinity,right=-Infinity,bottom=Infinity,top=-Infinity
+   for(let i=0;i<points.length;i+=3){
+     const x=points[i],y=points[i+1],z=points[i+2]
+     const w=1/(depth-m[2]*x-m[6]*y-m[10]*z)
+     const px=(m[0]*x+m[4]*y+m[8]*z+m[12])*w
+     const py=(m[1]*x+m[5]*y+m[9]*z+m[13])*w
+     left=Math.min(left,px);right=Math.max(right,px)
+     bottom=Math.min(bottom,py);top=Math.max(top,py)
+   }
+   const aspect=camera.aspect,f=1/Math.tan(camera.fov*Math.PI/360)
+   left*=f/aspect;right*=f/aspect;bottom*=f;top*=f
+   const span=Math.max(right-left,top-bottom)*.5
+   // Aim for 5% breathing room. The outer 3.5% stays clear even on a large
+   // single-frame swipe, while zoom and optical centering catch up smoothly.
+   const target=.9,limit=.93,k=instant?1:1-Math.exp(-Math.min(dt,36)/65)
+   const ideal=Math.min(1,target/span)
+   const center=manual ? .72 : 0
+   const x=clamp(-center*(left+right)*ideal*.5,-target-left*ideal,target-right*ideal)
+   const y=clamp(-center*(top+bottom)*ideal*.5,-target-bottom*ideal,target-top*ideal)
+   zoom=Math.min(blend(zoom,ideal,k),limit/span)
+   shiftX=clamp(blend(shiftX,x,k),-limit-left*zoom,limit-right*zoom)
+   shiftY=clamp(blend(shiftY,y,k),-limit-bottom*zoom,limit-top*zoom)
+   const offsetX=-shiftX*aspect*.5,offsetY=shiftY*.5
+   if(camera.zoom!==zoom||camera.view?.fullWidth!==aspect||camera.view.offsetX!==offsetX||camera.view.offsetY!==offsetY){
+     camera.zoom=zoom
+     camera.setViewOffset(aspect,1,offsetX,offsetY,aspect,1)
+   }
+   return zoom!==ideal||shiftX!==x||shiftY!==y
+ }
+}
+
 function studio(T,renderer){
  const scene=new T.Scene()
  scene.background=new T.Color('#14141a')
@@ -33,6 +88,7 @@ export function mountStage(settings){
  const reduce=matchMedia('(prefers-reduced-motion: reduce)'),mobile=matchMedia('(pointer:coarse)')
  let playing=!!settings.autoplay&&!reduce.matches,visible=true,active=0,stopped=false,loading=0,fallback=false,ready=false
  let renderer,scene,camera,local,env,T,frame=0,last=0,elapsed=0,drag=null,spinX=0,spinY=0,velocity=0,hoverX=0,hoverY=0,tiltX=0,tiltY=0,transition=0,direction=1,scrolling=0
+ let manual=false,settling=false,returnPose=null,roll=0,bob=0
  const cache=new Map()
  const beam={value:0}
  // One light sweep across the actual surfaces during the entrance. No additional pass.
@@ -73,7 +129,7 @@ export function mountStage(settings){
    }
  }
  function staticMode(){
-   fallback=true;host.querySelector('canvas')?.remove()
+   fallback=true;manual=settling=false;returnPose=null;roll=bob=0;host.querySelector('canvas')?.remove()
    host.style.cursor='auto';host.removeAttribute('tabindex');host.removeAttribute('aria-label')
    get('#ex-hint').hidden=true
    if(items.length<2)play.hidden=true
@@ -87,18 +143,37 @@ export function mountStage(settings){
    renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false)
    camera.aspect=w/h;camera.updateProjectionMatrix();request()
  }
- function render(){
+ function easeReturn(){
+   if(!local||fallback||reduce.matches)return
+   returnPose={q:local.quaternion.clone(),p:local.position.clone(),size:local.scale.x,remaining:1}
+ }
+ function render(dt){
    const {id}=items[active],config=models[id]
    if(!fallback&&renderer&&local){
      const u=clamp(transition,0,1),t=u*u*u
-     const auto=playing&&!drag&&!reduce.matches
+     const auto=playing&&!drag?.grabbed&&!reduce.matches
      const drift=auto?Math.sin(elapsed*.00085)*.31:0
      const angle=config.angle+spinX+(auto?Math.sin(elapsed*.0013)*.056:0)+tiltY
      const yaw=config.pan+spinY+(id==='gear'||id==='fan'?drift*2.52:drift)+tiltX
-     local.rotation.set(angle+t*.28,yaw+direction*t*1.32,auto?Math.sin(elapsed*.00083)*.026:0,'XYZ')
+     if(auto){roll=Math.sin(elapsed*.00083)*.026;bob=.027*Math.sin(elapsed*.0015)}
+     else{
+       const decay=reduce.matches?0:Math.exp(-Math.min(dt,36)/88)
+       roll=Math.abs(roll)>.0001?roll*decay:0
+       bob=Math.abs(bob)>.0001?bob*decay:0
+     }
+     local.rotation.set(angle+t*.28,yaw+direction*t*1.32,roll,'XYZ')
      const scale=Math.min(1,camera.aspect/(id==='car'?1.5:1.16))
      local.scale.setScalar(config.size*scale*(1-.27*t))
-     local.position.set(t*direction*.31,(config.lift||0)*scale+(auto ? .027*Math.sin(elapsed*.0015) : 0)-.12*t,0)
+     local.position.set(t*direction*.31,(config.lift||0)*scale+bob-.12*t,0)
+     if(returnPose){
+       returnPose.remaining=Math.max(0,returnPose.remaining-Math.min(dt,36)/330)
+       const weight=returnPose.remaining**3
+       local.quaternion.slerp(returnPose.q,weight)
+       local.position.lerp(returnPose.p,weight)
+       local.scale.setScalar(local.scale.x+(returnPose.size-local.scale.x)*weight)
+       if(!weight)returnPose=null
+     }
+     settling=local.userData.frame(camera,manual,dt,reduce.matches||(!manual&&u>.94))
      beam.value=reduce.matches?0:u
      renderer.render(scene,camera)
      poster.hidden=true
@@ -121,13 +196,15 @@ export function mountStage(settings){
    else velocity=0
    tiltX+=(hoverX-tiltX)*.135;tiltY+=(hoverY-tiltY)*.135
    if(playing&&elapsed>=speed&&items.length>1){elapsed=0;select(active+1);return}
-   render()
-   if(playing||velocity||transition>0||Math.abs(hoverX-tiltX)+Math.abs(hoverY-tiltY)>.001)request()
+   render(dt)
+   if(playing||velocity||transition>0||settling||returnPose||roll||bob||Math.abs(hoverX-tiltX)+Math.abs(hoverY-tiltY)>.001)request()
  }
  function pause(){
-   if(playing&&local&&!fallback){
-     spinX=local.rotation.x-models[items[active].id].angle-tiltY
-     spinY=local.rotation.y-models[items[active].id].pan-tiltX
+   if((playing||returnPose)&&local&&!fallback){
+     const t=transition**3
+     spinX=local.rotation.x-models[items[active].id].angle-tiltY-t*.28
+     spinY=local.rotation.y-models[items[active].id].pan-tiltX-direction*t*1.32
+     returnPose=null
    }
    playing=false;syncPlay();track.style.setProperty('--part','1')
  }
@@ -150,6 +227,7 @@ export function mountStage(settings){
          const base=new T.Group();base.add(group)
          const scale=id==='car'?60:box.getSize(new T.Vector3()).x
          const transform=new T.Group();base.scale.setScalar(2/scale);transform.add(base)
+         transform.userData.frame=createFraming(T,transform)
          cache.set(id,transform)
        }catch(error){console.warn('Показана резервная визуализация модели.',error);staticMode()}
      }
@@ -166,13 +244,14 @@ export function mountStage(settings){
      if(!reduce.matches)renderer.domElement.animate?.([{opacity:0},{opacity:1}],{duration:290,easing:'ease-out'})
    }
    active=idx;elapsed=last=spinX=spinY=velocity=0;transition=reduce.matches||fallback?0:1
+   manual=settling=false;returnPose=null;roll=bob=0
    ready=true;update();request()
  }
  function move(step){if(!ready)return;pause();select(active+step)}
  syncPlay();update()
  poster.src='./assets/stage-'+items[0].id+'.webp';poster.alt=items[0].title;poster.hidden=false
  forward.onclick=()=>move(1);back.onclick=()=>move(-1)
- play.onclick=()=>{if(playing)pause();else{playing=true;spinX=spinY=elapsed=0;syncPlay();request()}}
+ play.onclick=()=>{if(playing)pause();else{easeReturn();manual=false;playing=true;spinX=spinY=elapsed=velocity=0;syncPlay();request()}}
  const load=async()=>{
    try{
      T=await import('./three.module.mjs')
@@ -206,7 +285,7 @@ export function mountStage(settings){
    const dx=e.clientX-drag.x,dy=e.clientY-drag.y
    if(!drag.grabbed){
      if(Math.abs(dx)+Math.abs(dy)<5||e.pointerType==='touch'&&Math.abs(dx)<Math.abs(dy))return
-     pause();transition=0;drag.a=spinX;drag.b=spinY;drag.grabbed=true;wrap.dataset.grabbed=''
+     pause();manual=true;velocity=0;drag.a=spinX;drag.b=spinY;drag.grabbed=true;wrap.dataset.grabbed=''
    }
    const k=4.5/Math.max(240,Math.min(host.clientWidth,host.clientHeight))
    spinY=drag.b+dx*k;spinX=drag.a+dy*k
@@ -221,8 +300,9 @@ export function mountStage(settings){
  host.addEventListener('pointerleave',()=>{hoverX=hoverY=0;request()})
  host.onkeydown=e=>{
    if(!['ArrowLeft','ArrowUp','ArrowDown','ArrowRight','Home'].includes(e.key))return
-   e.preventDefault();pause();transition=velocity=0
-   if(e.key==='Home')spinX=spinY=tiltX=tiltY=hoverX=hoverY=0
+   e.preventDefault();pause();velocity=0;manual=e.key!=='Home'
+   if(!manual){easeReturn();spinX=spinY=transition=tiltX=tiltY=hoverX=hoverY=0}
+   else wrap.dataset.grabbed=''
    if(e.key==='ArrowRight')spinY+=.22;if(e.key==='ArrowLeft')spinY-=.22
    if(e.key==='ArrowUp')spinX-=.22;if(e.key==='ArrowDown')spinX+=.22
    request()

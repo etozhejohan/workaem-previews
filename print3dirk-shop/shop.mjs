@@ -1,5 +1,7 @@
 import {mountCart} from './cart.mjs'
 import {mountProductView} from './product-view.mjs'
+import {mountRatingBadges} from './rating-view.mjs'
+import {setupShelf,animateCatalog} from './shelf.mjs'
 import {remaining} from './orders.mjs'
 const $=id=>document.getElementById(id)
 const node=(tag,cls,label)=>{
@@ -38,7 +40,11 @@ function animateBuy(from){
 }
 export function mountShop(content){
  const section=$('catalog'),config=content.shop,heart=$('favorites-open'),bag=$('cart-open')
- section.hidden=!config?.enabled;heart.hidden=bag.hidden=section.hidden
+ const home=section.classList.contains('shop-rail')
+ const demo=new URLSearchParams(location.search).get('demo')==='1'
+ const catalog='./catalog.html'+(demo?'?demo=1':'')
+ const goFavorites=catalog+(demo?'&':'?')+'favorites=1'
+ section.hidden=!config?.enabled||content.layout?.find(b=>b.id==='catalog')?.visible===false;heart.hidden=bag.hidden=section.hidden
  if(section.hidden)return
  heart.disabled=bag.disabled=false
  const products=content.products.filter(p=>p.active),cart=mountCart(content)
@@ -46,7 +52,9 @@ export function mountShop(content){
  const searchText=new Map(products.map(p=>[p.id,norm([p.title,p.category,p.sku,p.specs,p.description,p.wb,p.ozon].join(' '))]))
  const categories=[...new Set(products.map(p=>p.category))]
  const grid=$('sh-grid'),cats=$('sh-cats'),search=$('sh-search'),sort=$('sh-sort'),stock=$('sh-stock'),more=$('sh-more'),empty=$('sh-empty')
- let saved=readFavorites(),favOnly=false,category='',limit=8,matched=[],previous='',selected=null
+ const shelf=home?setupShelf(grid):null
+ if(!home)animateCatalog()
+ let saved=readFavorites(),favOnly=!home&&new URLSearchParams(location.search).has('favorites'),category='',limit=8,matched=[],previous='',selected=null
  const favorites={
    has:id=>saved.has(id),
    toggle(id){
@@ -92,7 +100,10 @@ export function mountShop(content){
     button.classList.toggle('is-added',qty>0)
     button.disabled=available<1
     button.replaceChildren(icon('bag'),node('span','',!available?'Нет в наличии':qty?'В корзине · '+qty:'В корзину'))
+    button.classList.toggle('has-qty',qty>0&&available>0)
+    button.dataset.qty=qty
     button.ariaLabel=(!available?'Нет в наличии':qty?'Открыть корзину':'В корзину')+' · '+p.title
+    button.title=button.ariaLabel
  }
  function reflect(){
     heart.setAttribute('aria-pressed',String(favOnly))
@@ -106,7 +117,7 @@ export function mountShop(content){
        fav.ariaLabel=(saved.has(p.id)?'Убрать из избранного · ':'В избранное · ')+p.title
        showButton(p,card.querySelector('.sh-buy'))
        const availability=card.querySelector('.sh-left')
-       availability.textContent=remaining(p)>0?'В наличии · '+remaining(p)+' шт.':'Нет в наличии'
+       availability.textContent=remaining(p)>0?'В наличии':'Нет в наличии'
        availability.classList.toggle('sold',!remaining(p))
     }
  }
@@ -115,12 +126,24 @@ export function mountShop(content){
    tile.style.setProperty('--delay',Math.min(i%8,5)*48+'ms')
    const a=node('a','sh-link');a.href='#product/'+p.id
    const pic=node('div','sh-pic')
-   if(p.image){const img=photo(p);if(i<4)img.loading='eager';pic.append(img)}else pic.append(icon('box'))
+   if(p.image){
+     const img=photo(p);if(i<4)img.loading='eager'
+     if(/\/item-(268-3|499-3|402-2|249-2|86-2)\.webp$/.test(p.image)){
+       const soft=img.cloneNode();soft.className='sh-soft';pic.classList.add('sh-full-frame');pic.append(soft)
+     }
+     pic.append(img)
+   }else pic.append(icon('box'))
    const discount=p.oldPrice>p.price?Math.floor(100*(p.oldPrice-p.price)/p.oldPrice):0
+   if(p.images?.[0]&&p.images[0]!==p.image){
+     const preview=photo({image:p.images[0]});preview.classList.add('sh-alt')
+     preview.onerror=()=>preview.remove()
+     preview.onload=()=>pic.classList.add('has-alternate')
+     if(matchMedia('(hover:hover)').matches)pic.append(preview)
+   }
    if(discount)pic.append(node('span','sh-badge','−'+discount+'%'))
    const fav=node('button','sh-heart');fav.type='button';fav.append(icon('heart'))
    fav.onclick=()=>favorites.toggle(p.id)
-   const head=node('div','sh-name');head.append(node('small','',p.category),node('h3','',p.title))
+   const head=node('div','sh-name');head.append(node('h3','',p.title))
    a.append(pic,head)
    a.onclick=e=>{if(e.ctrlKey||e.shiftKey||e.metaKey||e.altKey)return;e.preventDefault();open(p)}
    const price=node('div','sh-price')
@@ -132,11 +155,16 @@ export function mountShop(content){
       if(cart.count(p.id)){cart.open();return}
       if(cart.add(p.id,1)){animateBuy(buy);$('sh-results').textContent='В корзине · '+p.title}
    }
-   foot.append(node('span','sh-left'),buy)
-   tile.append(a,fav,price,foot)
+   const ratings=node('button','sh-score');ratings.type='button';ratings.dataset.ratingFor=p.id
+   ratings.title='Оценки и отзывы · '+p.title
+   ratings.onclick=()=>{open(p);requestAnimationFrame(()=>document.querySelector('dialog[open] .pv-rating')?.click())}
+   foot.append(ratings,node('span','sh-left'))
+   const cost=node('div','sh-cost');cost.append(price,buy)
+   tile.append(a,fav,foot,cost)
    return tile
  }
  function clear(){
+   if(favOnly&&!home)history.replaceState(null,'',catalog)
    favOnly=false;category='';search.value='';stock.checked=false;sort.value='top'
    $('sh-alert').hidden=true
  }
@@ -145,15 +173,17 @@ export function mountShop(content){
    matched=products.filter(p=>(!favOnly||saved.has(p.id))&&(!category||p.category===category)&&(!stock.checked||remaining(p)>0)&&terms.every(word=>searchText.get(p.id).includes(word)))
    matched.sort((a,b)=>sort.value==='low'?a.price-b.price:sort.value==='high'?b.price-a.price:sort.value==='name'?a.title.localeCompare(b.title,'ru'):Number(b.featured)-Number(a.featured))
    for(const b of cats.children)b.setAttribute('aria-pressed',String(b.value===category))
-   $('shop-title').textContent=favOnly?'Избранное':config.title
+   $('shop-title').textContent=favOnly?'Избранное':home&&config.title==='Каталог товаров'?'Готовые изделия':config.title
    $('sh-num').textContent=String(matched.length)
    $('sh-results').textContent=matched.length+' '+noun(matched.length)
-   if(!append){grid.replaceChildren();limit=8}
+   if(!append){grid.replaceChildren();limit=home?Math.min(matched.length,12):12}
    const begin=grid.childElementCount
    grid.append(...matched.slice(begin,limit).map((p,i)=>card(p,i+begin)))
    reflect()
-   more.hidden=matched.length<=limit
-   more.textContent='Показать ещё '+Math.min(8,Math.max(0,matched.length-limit))
+   mountRatingBadges(grid)
+   if(shelf)shelf()
+   more.hidden=home||matched.length<=limit
+   more.textContent='Показать ещё '+Math.min(12,Math.max(0,matched.length-limit))
    empty.hidden=!!matched.length
    if(!matched.length){
      empty.querySelector('h3').textContent=!products.length?'Каталог обновляется':favOnly?'Здесь пока пусто':'Ничего не нашлось'
@@ -168,12 +198,22 @@ export function mountShop(content){
  for(const entry of ['',...categories]){
    const b=node('button','sh-tab',entry||'Все товары');b.type='button';b.value=entry;b.onclick=()=>{category=entry;list()};cats.append(b)
  }
- empty.querySelector('button').onclick=()=>{if(!products.length){location.hash='contacts';return}clear();list();search.focus({preventScroll:true})}
- more.onclick=()=>{const begin=grid.childElementCount;limit+=8;list(true);grid.children[begin]?.querySelector('a').focus({preventScroll:true})}
+ empty.querySelector('button').onclick=()=>{if(!products.length){location.href='./'+(demo?'?demo=1':'')+'#contacts';return}clear();list();search.focus({preventScroll:true})}
+ more.onclick=()=>{const begin=grid.childElementCount;limit+=12;list(true);grid.children[begin]?.querySelector('a').focus({preventScroll:true})}
  search.oninput=()=>list();stock.onchange=sort.onchange=()=>list()
- heart.onclick=()=>{const next=!favOnly;clear();favOnly=next;list();section.scrollIntoView()}
+ heart.onclick=()=>{
+   if(home){location.href=goFavorites;return}
+   const next=!favOnly;clear();favOnly=next
+   if(next)history.replaceState(null,'',goFavorites)
+   list();section.scrollIntoView()
+ }
  for(const link of document.querySelectorAll('a[href="#catalog"]'))link.addEventListener('click',()=>{if(favOnly){clear();list()}})
  window.addEventListener('shop:cart',reflect)
+ window.addEventListener('pageshow',e=>{
+   if(!e.persisted)return
+   saved=readFavorites()
+   window.dispatchEvent(new StorageEvent('storage',{key:null}))
+ })
  window.addEventListener('shop:orders',()=>stock.checked?list():reflect())
  window.addEventListener('shop:favorites',()=>favOnly?list():reflect())
  window.addEventListener('storage',e=>{

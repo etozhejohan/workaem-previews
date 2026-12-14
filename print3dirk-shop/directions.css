@@ -1,0 +1,180 @@
+#directions{
+  grid-column:1/-1;
+  display:grid;
+  grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);
+  gap:clamp(2rem,4vw,4.5rem);
+  align-items:center;
+  border-top:1px solid var(--line);
+  padding-top:clamp(2rem,4vw,4.25rem);
+}
+#directions[hidden]{display:none}
+#directions .dir-info:only-child{grid-column:1/-1}
+#directions h3{
+  margin:0 0 .85rem;
+  font:635 clamp(1.95rem,3vw,3.35rem)/1.07 var(--sans);
+  letter-spacing:-.04em;
+}
+#directions .dir-address{
+  font-weight:550;
+  font-size:clamp(1.05rem,1.36vw,1.32rem);
+  letter-spacing:-.025em;
+  overflow-wrap:anywhere;
+  text-decoration-color:#ffffff45;
+  text-underline-offset:.2em;
+}
+#directions .dir-hint,#directions .dir-call{
+  color:var(--muted);
+  font-size:clamp(.9rem,1.07vw,1rem);
+  line-height:1.45;
+  margin:.28rem 0 0;
+  max-width:none;
+}
+#directions .dir-modes{
+  position:relative;
+  display:flex;
+  background:#10111499;
+  border-radius:.85rem;
+  padding:.25rem;
+  border:1px solid var(--line);
+  margin:1.42rem 0 .92rem;
+  min-width:0;
+  max-width:27.5rem;
+}
+#directions .dir-modes label{position:relative;flex:1}
+#directions .dir-modes label:nth-of-type(2){flex:1.36}
+#directions .dir-modes input{
+  position:absolute;
+  margin:0;
+  inset:0;
+  width:100%;
+  height:100%;
+  cursor:pointer;
+  opacity:0;
+}
+#directions .dir-modes span,#directions .dir-entrance,#directions .dir-call a{
+  display:inline-flex;
+  align-items:center;
+  gap:.45rem;
+  font-weight:550;
+  text-decoration:none;
+  letter-spacing:-.02em;
+  transition:background .22s,color .22s;
+}
+#directions .dir-modes span{
+  width:100%;
+  justify-content:center;
+  min-height:2.8rem;
+  padding:.46rem .2rem;
+  font-size:.96rem;
+  color:#c0c3c9;
+  border-radius:.63rem;
+}
+#directions .dir-modes input:hover+span{background:#ffffff10;color:var(--ink)}
+#directions .dir-modes input:checked+span{background:var(--ink);color:#16171a}
+#directions .dir-modes input:focus-visible+span{outline:2px solid var(--signal);outline-offset:3px}
+#directions .dir-links{display:flex;align-items:center;gap:.45rem 1.4rem;flex-wrap:wrap}
+#directions .dir-route{min-height:3.3rem;padding:.8rem 1.15rem;gap:.55rem}
+#directions .dir-entrance{min-height:2.8rem;font-size:.96rem}
+#directions .dir-links .ic{width:1.15rem;height:1.15rem;transition:transform .24s}
+#directions .dir-links a:hover .ic{transform:translate(.1rem,-.1rem)}
+#directions .dir-call{display:flex;align-items:center;flex-wrap:wrap;gap:.2rem .8rem;margin-top:1.1rem}
+#directions .dir-call a{min-height:2rem;color:var(--ink);overflow-wrap:anywhere}
+#directions .dir-call .ic{color:var(--signal);width:1.05rem;height:1.05rem}
+#directions :is(.dir-entrance,.dir-call a,.dir-address):hover{color:var(--signal)}
+
+#directions .dir-map{
+  position:relative;
+  isolation:isolate;
+  container-type:inline-size;
+  overflow:hidden;
+  background:#191c20;
+  border-radius:1.25rem;
+  border:1px solid var(--line);
+}
+#directions .dir-place{display:block;position:relative;overflow:hidden}
+#directions .dir-place:focus-visible{outline-offset:-4px;border-radius:inherit}
+#directions .dir-art{
+  position:relative;
+  left:50%;
+  width:max(100%,26rem);
+  transform:translateX(-50%);
+  aspect-ratio:720/450;
+}
+#directions .dir-art :is(img,svg){display:block;position:absolute;inset:0;width:100%;height:100%}
+#directions .dir-roads,#directions .dir-stop{
+  fill:#c6cbd2;
+  font:510 17px var(--sans);
+  paint-order:stroke;
+  stroke:#25292e;
+  stroke-width:5px;
+  stroke-linejoin:round;
+  text-anchor:middle;
+}
+#directions .dir-stop{font-weight:620;font-size:19px;fill:#fff;text-anchor:start}
+#directions .dir-expand{
+  position:absolute;
+  right:.8rem;
+  top:.8rem;
+  display:grid;
+  place-items:center;
+  width:2.4rem;
+  height:2.4rem;
+  border-radius:50%;
+  color:#fff;
+  background:#15171bdd;
+  border:1px solid #ffffff42;
+  transition:background .2s,color .2s;
+}
+#directions .dir-place:hover .dir-expand{color:var(--paper);background:var(--signal)}
+#directions figcaption{position:absolute;bottom:0;right:0;font-size:.69rem}
+#directions figcaption a{
+  display:block;
+  padding:.38rem .7rem;
+  border-radius:.54rem 0 0;
+  background:#141519e0;
+  color:#dbdee4;
+  text-decoration:none;
+}
+#directions figcaption a:hover{text-decoration:underline}
+#directions figcaption a:focus-visible{outline-offset:-2px}
+@media(prefers-reduced-motion:no-preference){
+  #directions .dir-visible .dir-walk{animation:dir-step 1.45s linear 3}
+  #directions .dir-visible .dir-halo{animation:dir-locate 1.45s ease-out 3}
+  #directions .dir-visible .dir-pin{animation:dir-drop .58s cubic-bezier(.12,.7,.42,1.4)}
+}
+@keyframes dir-step{to{stroke-dashoffset:-39}}
+@keyframes dir-locate{from{transform:scale(.6);opacity:.5}to{transform:scale(1.7);opacity:0}}
+@keyframes dir-drop{from{transform:translateY(-13px)}to{transform:none}}
+@media(min-width:55.01rem) and (max-width:74rem){
+  #directions{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  #directions .dir-modes span{font-size:.875rem;gap:.3rem}
+  #directions .dir-links{gap:.15rem .8rem}
+  #directions .dir-route{font-size:.93rem;padding:.7rem .88rem}
+}
+@media(max-width:55rem){
+  #directions{grid-template-columns:1fr;gap:1.5rem}
+  #directions .dir-info{min-width:0}
+}
+@media(max-width:35rem){
+  #directions .dir-map{border-radius:1rem}
+  #directions .dir-modes span{flex-direction:column;gap:.24rem;font-size:.84rem;line-height:1.3}
+  #directions .dir-links{gap:.22rem}
+  #directions .dir-route{width:100%;font-size:.94rem;padding-inline:.65rem}
+  #directions .dir-entrance{width:100%;justify-content:center}
+  #directions .dir-call{margin-top:.64rem}
+}
+@container (max-width:34rem){
+  #directions .dir-edge{display:none}
+  #directions .dir-roads{font-size:21px}
+  #directions .dir-stop{font-size:22px}
+}
+@container (max-width:20rem){
+  #directions .dir-expand{left:.8rem;right:auto}
+  #directions .dir-baikal{font-size:18px}
+  #directions .dir-roads{font-size:19px}
+  #directions .dir-stop{font-size:20px}
+}
+@media(prefers-reduced-motion:reduce){
+  #directions *,#directions .dir-links .ic{transition:none!important}
+  #directions .dir-links a:hover,#directions .dir-links a:hover .ic{transform:none}
+}

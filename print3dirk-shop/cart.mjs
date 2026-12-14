@@ -27,7 +27,7 @@ const cartMarkup=`
       <div class="cr-stamp">${icons.cube}</div>
       <h3>В корзине пока пусто</h3>
       <p>Выберите готовое изделие в каталоге и добавьте его сюда.</p>
-      <a class="cr-primary" href="#catalog">Перейти в каталог ${icons.arrow}</a>
+      <a class="cr-primary" data-browse href="./catalog.html${new URLSearchParams(location.search).get('demo')==='1'?'?demo=1':''}">Перейти в каталог ${icons.arrow}</a>
     </section>
     <section class="cr-scene" data-cr="success" hidden>
       <div class="cr-stamp">${icons.tick}</div>
@@ -38,7 +38,7 @@ const cartMarkup=`
         <p><span>Получение</span><strong data-cr="receive"></strong></p>
         <p><span>Итого</span><strong data-cr="paid"></strong></p>
       </div>
-      <a class="cr-primary" href="#catalog">Продолжить покупки ${icons.arrow}</a>
+      <a class="cr-primary" data-browse href="./catalog.html${new URLSearchParams(location.search).get('demo')==='1'?'?demo=1':''}">Продолжить покупки ${icons.arrow}</a>
     </section>
     <div data-cr="basket" hidden>
       <ul class="cr-items" data-cr="list" aria-label="Товары в корзине"></ul>
@@ -445,7 +445,7 @@ export function mountCart(content){
   dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
   dialog.addEventListener('pointerdown',e=>{backdrop=e.target===dialog && e.clientX<dialog.getBoundingClientRect().left;});
   dialog.addEventListener('click',e=>{
-    if(e.target.closest('a[href="#catalog"]'))close();
+    if(e.target.closest('a[data-browse]'))close();
     else if(backdrop&&e.target===dialog&&e.clientX<dialog.getBoundingClientRect().left)close();
     backdrop=false;
   });

@@ -28,7 +28,7 @@
     "telegram": "https://t.me/durdenirk",
     "channel": "https://t.me/print3dirk",
     "phone": "+7 950 090-30-58",
-    "address": "",
+    "address": "Иркутск, ул. Донская, 24/1",
     "hours": "",
     "reviewsUrl": ""
   },
@@ -55,6 +55,13 @@
     }
   ],
   "works": [
+    {
+      "title": "Доктор Хаус",
+      "description": "Пять фотографий одной фигурки. От серой заготовки до росписи лица и установки на подставку.",
+      "image": "./assets/house-439_2.jpg",
+      "url": "https://t.me/print3dirk/439",
+      "category": "Фигурки"
+    },
     {
       "title": "Крыльчатка Stihl RME 443",
       "description": "Крыльчатка газонокосилки с изогнутыми лопастями. На снимке видна геометрия посадочного узла.",

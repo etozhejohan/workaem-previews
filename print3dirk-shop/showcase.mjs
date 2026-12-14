@@ -15,6 +15,15 @@ const noun = {one:'работу', few:'работы', many:'работ', other:'
 const pad = n => String(n).padStart(2,'0')
 const byId = id => document.getElementById(id)
 const clean = value => typeof value === 'string' ? value.trim() : ''
+// Keep the series tied to the exact bundled cover, never to an editable title or post URL.
+const houseAlbum = [
+  ['439_2','Готовая фигурка','Фигурка в синем пиджаке с тростью на круглой чёрной подставке.'],
+  ['435_1','После печати','Серая заготовка до росписи. На рубашке уже видны пуговицы, на пиджаке — карманы.'],
+  ['439_1','После росписи','Вид спереди. Фигурка ещё без чёрной подставки.'],
+  ['439_3','Сборка','Фигурка установлена на подставку. С этого ракурса хорошо видны трость и складки одежды.'],
+  ['439_4','Роспись лица','Крупный план. Видны отдельные волоски бороды и красно-белая капсула на языке.']
+].map(([key,stage,alt])=>({image:'./assets/house-'+key+'.jpg',stage,alt}))
+const houseCover = new URL(houseAlbum[0].image,import.meta.url).href
 function el(tag, name = '', text = '') {
   const node = document.createElement(tag)
   if (name) node.className = name
@@ -64,13 +73,21 @@ function external(url, label, name) {
 function normalize(items, works) {
   return (Array.isArray(items) ? items : []).filter(Boolean).map(row => {
     const video = !works && row.kind === 'video'
-    return {
+    const item = {
       video, works, src:source(works ? row.image : row.src), url:href(row.url),
       originalImage:works ? row.image : null,
       name:clean(row.title) || (video ? 'Видео из мастерской' : 'Работа мастерской'),
       category:works ? clean(row.category) : (video ? 'Видео' : 'Фото'),
       description:clean(row.description), failed:false
     }
+    if (works && item.src===houseCover) {
+      item.album = houseAlbum.map(({image,stage,alt},index)=>({
+        ...item,stage,alt,src:new URL(image,import.meta.url).href,
+        url:index===1 && item.url?.href==='https://t.me/print3dirk/439' ? href('https://t.me/print3dirk/435') : item.url,
+        description:index ? alt : (item.description || alt)
+      }))
+    }
+    return item
   })
 }
 function drawing(video, error = false) {
@@ -100,7 +117,7 @@ function loadedAsset(item, full, onError, observer, eager=false) {
       asset.setAttribute('aria-hidden','true')
     }
   } else {
-    asset.alt = full ? item.name : ''
+    asset.alt = full ? item.alt || item.name : ''
     asset.decoding = 'async'
     asset.loading = full || eager ? 'eager' : 'lazy'
     asset.draggable = false
@@ -135,13 +152,19 @@ function makeViewer(telegram) {
   const zoom = button('sc-step sc-zoom','Увеличить фото','zoom')
   const close = button('sc-step sc-viewer-close','Закрыть просмотр','close')
   const caption = el('div','sc-caption')
+  const stage = el('p','sc-stage-name')
+  stage.hidden = true
+  const strip = el('div','sc-strip')
+  strip.hidden = true
+  strip.setAttribute('role','group')
+  strip.setAttribute('aria-label','Фотографии работы')
   const status = el('span','sc-assistive')
   status.setAttribute('role','status')
   status.setAttribute('aria-atomic','true')
   toolbar.append(position,category,prev,next,zoom,close)
-  caption.append(title,details)
+  caption.append(stage,title,details)
   footer.append(caption,actions)
-  dialog.append(toolbar,hero,footer,status)
+  dialog.append(toolbar,hero,strip,footer,status)
   document.body.append(dialog)
   let current = [], index = 0, opener = null, lock, start = null, enlarged = false
   let panX = 0, panY = 0
@@ -166,7 +189,7 @@ function makeViewer(telegram) {
     img.style.transform = 'translate(' + panX + 'px,' + panY + 'px) scale(2)'
   }
   function toggle() {
-    if (hero.querySelector('img')?.naturalWidth) resetZoom(!enlarged)
+    if (!zoom.hidden && hero.querySelector('img')?.naturalWidth) resetZoom(!enlarged)
   }
   function releaseVideo() {
     const video = hero.querySelector('video')
@@ -176,28 +199,63 @@ function makeViewer(telegram) {
       video.load()
     }
   }
+  function enterAlbum(item) {
+    current = item.album
+    index = 0
+    strip.replaceChildren()
+    current.forEach((photo,i)=>{
+      const thumb = button('sc-thumb','Фото '+(i+1)+' из '+current.length+'. '+photo.stage)
+      const img = el('img')
+      img.src = photo.src
+      img.alt = ''
+      img.draggable = false
+      thumb.append(img)
+      thumb.addEventListener('click',()=>{
+        if (index!==i) { index=i;show() }
+      })
+      strip.append(thumb)
+    })
+  }
   function show() {
     const item = current[index]
+    const inAlbum = !!item.stage
+    dialog.classList.toggle('sc-static',inAlbum || !!item.album)
+    dialog.classList.toggle('sc-album',inAlbum)
+    strip.hidden = stage.hidden = !inAlbum
+    if (inAlbum) {
+      stage.textContent = item.stage
+      Array.from(strip.children).forEach((thumb,i)=>thumb.setAttribute('aria-current',String(i===index)))
+    }
     releaseVideo()
     start = null
     resetZoom()
     const asset = loadedAsset(item,true,()=>{
       zoom.hidden=true
-      actions.querySelector('.sc-estimate')?.remove()
+      actions.querySelector('.sc-estimate:not(.sc-open-album)')?.remove()
       actions.hidden = !actions.childElementCount
     })
     hero.classList.toggle('sc-video',item.video)
     hero.replaceChildren(asset)
     prev.hidden = next.hidden = current.length < 2
-    zoom.hidden = item.video || item.failed
+    prev.setAttribute('aria-label',inAlbum?'Предыдущее фото':'Предыдущая работа')
+    next.setAttribute('aria-label',inAlbum?'Следующее фото':'Следующая работа')
+    zoom.hidden = item.video || item.failed || inAlbum || !!item.album
     title.textContent = item.name
     details.textContent = item.description
     details.hidden = !item.description
     position.textContent = pad(index+1) + ' / ' + pad(current.length)
     category.textContent = item.category
-    status.textContent = 'Работа ' + (index+1) + ' из ' + current.length + '. ' + item.name
+    status.textContent = (inAlbum?'Фото ':'Работа ') + (index+1) + ' из ' + current.length + '. ' + item.name +
+      (inAlbum ? '. '+item.stage+'. '+item.alt : '')
     if (item.video) asset.play?.().catch(()=>{})
     actions.replaceChildren()
+    if (item.album) {
+      // Reaching the cover from another work keeps the ordinary portfolio arrows.
+      const open = button('sc-estimate sc-open-album','Открыть серию фото','camera')
+      open.append('Все '+item.album.length+' фото')
+      open.addEventListener('click',()=>{enterAlbum(item);show();strip.firstElementChild.focus({preventScroll:true})})
+      actions.append(open)
+    }
     const target = href(telegram)
     if (item.works && target?.hostname === 't.me' && !target.port && /^\/[\w]+\/?$/.test(target.pathname)) {
       target.search = ''
@@ -208,8 +266,9 @@ function makeViewer(telegram) {
       actions.append(external(target,'Обсудить похожий заказ','sc-discuss'))
     }
     if (item.works && !item.video && item.src && !item.failed) {
-      const estimate = button('sc-estimate','Оценить по фото','camera')
-      estimate.append('Оценить по фото')
+      const estimateLabel = inAlbum && index>0 ? 'Оценить по обложке' : 'Оценить по фото'
+      const estimate = button('sc-estimate',estimateLabel,'camera')
+      estimate.append(estimateLabel)
       estimate.addEventListener('click',()=>{
         if (!dialog.open || current[index] !== item) return
         const detail = {image:item.originalImage,title:item.name}
@@ -231,6 +290,7 @@ function makeViewer(telegram) {
     if (dialog.open || lock === undefined) return
     releaseVideo()
     hero.replaceChildren()
+    strip.replaceChildren()
     document.documentElement.style.overflow = lock
     lock = undefined
     if (opener?.isConnected) opener.focus({preventScroll:true})
@@ -283,6 +343,8 @@ function makeViewer(telegram) {
       current = items.filter(entry=>entry.src && !entry.failed)
       index = current.indexOf(item)
       if (index<0 || !dialog.isConnected) return false
+      if (item.album) enterAlbum(item)
+      dialog.classList.toggle('sc-static',!!item.album)
       opener = trigger
       if (!dialog.open) {
         lock = document.documentElement.style.overflow
@@ -314,6 +376,14 @@ function card(item, collection, viewer, observer, i) {
   }
   media.append(loadedAsset(item,false,failed,observer,item.works && i<2))
   if (available) {
+    if (item.album) {
+      tile.classList.add('sc-series')
+      const count = item.album.length+' фото'
+      media.setAttribute('aria-label','Открыть «'+item.name+'», '+count)
+      const badge=el('span','sc-series-count',count)
+      badge.prepend(icon('camera'))
+      media.append(badge)
+    }
     const mark = el('span','sc-media-action'+(item.video?' sc-play':''))
     mark.append(icon(item.video?'play':'expand'))
     media.append(mark)

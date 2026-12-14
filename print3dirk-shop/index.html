@@ -31,6 +31,9 @@
   <link rel="stylesheet" href="./stage.css">
   <link rel="stylesheet" href="./cart.css">
   <link rel="stylesheet" href="./product-view.css">
+  <link rel="stylesheet" href="./rating-view.css">
+  <link rel="stylesheet" href="./shelf.css">
+  <link rel="stylesheet" href="./directions.css">
   <script type="module" src="./studio.mjs"></script>
 </head>
 <body id="top" data-holiday="off">
@@ -53,7 +56,7 @@
 <header class="mast"><div class="shell mast-inner">
  <a href="#top" class="brand"><img src="./mark.svg" width="43" height="42" alt=""><b data-brand>Азбука 3D</b></a>
  <nav id="navigation" class="navigation" aria-label="Основное меню">
-   <a class="shop-nav" href="#catalog">Каталог</a><a href="#calculator">3D-печать</a><a href="#works">Работы</a><a href="#services">Услуги</a><a href="#contacts">Контакты</a>
+   <a class="shop-nav" href="./catalog.html">Каталог</a><a href="#calculator">3D-печать</a><a href="#works">Работы</a><a href="#services">Услуги</a><a href="#contacts">Контакты</a>
  </nav>
  <div class="head-tools">
    <button class="season" type="button" data-holiday-toggle aria-pressed="false" aria-label="Новогодний режим" title="Новогодний режим"><svg class="ic"><use href="#snow"/></svg></button>
@@ -69,7 +72,7 @@
      <h1 id="headline"><span id="title-main">3D-печать</span> <em id="title-accent">в Иркутске</em></h1>
      <p id="hero-text">Детали для техники, аксессуары и сувениры. Выберите готовое изделие или рассчитайте печать по фото и 3D-модели.</p>
      <div class="hero-actions">
-       <a class="action primary" href="#catalog"><svg class="ic"><use href="#i-grid"/></svg><span data-copy="heroPrimary">В каталог</span></a>
+       <a class="action primary shop-nav" href="./catalog.html"><svg class="ic"><use href="#i-grid"/></svg><span data-copy="heroPrimary">В каталог</span></a>
        <a class="action outline" href="#calculator"><svg class="ic"><use href="#cal"/></svg><span data-copy="heroSecondary">Рассчитать печать</span></a>
      </div>
    </div>
@@ -88,9 +91,14 @@
       </figcaption>
    </figure>
  </div></section>
- <section class="shell section" id="catalog" aria-labelledby="shop-title">
+ <section class="shell section shop-rail" id="catalog" aria-labelledby="shop-title">
    <div class="sh-head">
-    <div><h2 id="shop-title">Каталог товаров</h2><sup id="sh-num"></sup></div>
+    <div><h2 id="shop-title">Готовые изделия</h2><sup id="sh-num"></sup></div>
+    <div class="rail-tools">
+      <a class="shop-nav catalog-all" href="./catalog.html">Весь каталог<svg class="ic"><use href="#i-arr"/></svg></a>
+      <button id="rail-prev" type="button" aria-label="Предыдущие товары" disabled><svg class="ic"><use href="#i-arr"/></svg></button>
+      <button id="rail-next" type="button" aria-label="Следующие товары"><svg class="ic"><use href="#i-arr"/></svg></button>
+    </div>
     <div class="sh-tools">
       <label class="sh-search"><svg class="ic"><use href="#i-search"/></svg><input id="sh-search" type="search" autocomplete="off" placeholder="Название или артикул" aria-label="Поиск по названию или артикулу"></label>
       <div class="sh-select"><svg class="ic" viewBox="0 0 24 24"><path d="M7 3v18m-4-4 4 4 4-4M17 3v18m-4-14 4-4 4 4"/></svg>
@@ -126,6 +134,7 @@
  <section class="contact-wrap" id="contacts"><div class="shell section two-col">
    <div><h2 data-copy="contactTitle">Обсудим вашу идею?</h2><p data-copy="contactIntro"></p><a class="action primary" data-chat id="contact-btn" href="https://t.me/durdenirk" target="_blank" rel="noopener noreferrer"><svg class="ic"><use href="#message"/></svg><span data-copy="contactButton">Написать Алексею</span></a></div>
    <address id="contact-details"></address>
+   <div id="directions"></div>
  </div></section>
 </main>
 <footer class="footer"><div class="shell">

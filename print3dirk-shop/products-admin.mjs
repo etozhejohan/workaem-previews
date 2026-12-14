@@ -710,7 +710,7 @@ function productCard(api,p,options) {
     el('p','field-hint','На витрине отмеченные товары идут первыми при сортировке «Рекомендуем».'),rank)
   if (!options.fresh && p.active) {
     const visit = el('a','pa-link','Открыть сохранённую версию ↗')
-    visit.href = (api.demo?'./?demo=1':'./')+'#product/'+encodeURIComponent(p.id)
+    visit.href = api.catalogURL+'#product/'+encodeURIComponent(p.id)
     visit.target = '_blank'
     visit.rel = 'noopener noreferrer'
     settings.append(visit)

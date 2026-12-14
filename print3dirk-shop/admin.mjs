@@ -3,6 +3,7 @@ import { isValidInn, innErrorMessage } from './inn.mjs';
 import { estimate } from './pricing.mjs';
 import { renderProducts, validateProducts } from './products-admin.mjs';
 import { renderOrders, loadOrders, resetOrders } from './orders-admin.mjs';
+import { createModeration } from './ratings-admin.mjs';
 import { remaining, quote } from './orders.mjs';
 import * as displayEditor from './layout-admin.mjs';
 
@@ -10,6 +11,7 @@ const $ = (id) => document.getElementById(id);
 const staticHost = /(^|\.)github\.io$/i.test(location.hostname) && !document.querySelector('meta[name="content-origin"]')?.content.trim();
 const demo = staticHost || new URLSearchParams(location.search).get('demo') === '1';
 const viewURL = demo ? './?demo=1' : './';
+const catalogURL = demo ? './catalog.html?demo=1' : './catalog.html';
 const demoAPI = demo ? import('./demo-admin.mjs') : null;
 const configuredOrigin = demo ? '' : document.querySelector('meta[name="content-origin"]')?.content.trim();
 let remoteOrigin = '';
@@ -25,6 +27,7 @@ const telegram = (key, label) => text(key, label, 1500, { type: 'url', check: 't
 const sections = {
   overview: { title: 'Обзор', heading: 'Моя мастерская', intro: 'Управляйте магазином и сайтом мастерской.' },
   orders: { title:'Заказы', intro:'Заказы хранятся в этом браузере. Статусы сохраняются сразу.' },
+  ratings: { title:'Отзывы о товарах', intro:'Проверяйте анонимные оценки и отзывы из карточек товаров перед публикацией.' },
   products: { title:'Товары', intro:'Добавляйте товары, меняйте цены и следите за остатками.' },
   layout: { title:'Порядок блоков', intro:'Выберите, какие разделы увидит посетитель и в какой последовательности.' },
   stage: { title:'3D-витрина', intro:'Выберите модели для первого экрана и настройте порядок показа.' },
@@ -53,7 +56,7 @@ const sections = {
     fields: [text('title', 'Название работы', 200, { required: true }), text('category', 'Категория', 120), prose('description', 'О проекте', 2500), imageField('image', 'Фотография'), text('url', 'Ссылка на проект', 1500, { type: 'url', wide: true, check: 'https', placeholder: 'https://…' })] },
   media: { title: 'Фото и видео', intro: 'Покажите процесс печати и готовые изделия. Пустая карточка оставляет место для будущего файла.', collection: 'media', item: 'Материал', add: 'Добавить фото или видео', limit: 120,
     fields: [text('title', 'Название', 200, { required: true }), { key: 'kind', label: 'Формат', type: 'select', options: [['photo','Фото'],['video','Видео']] }, imageField('src', 'Файл'), prose('description', 'Подпись', 2000)] },
-  reviews: { title: 'Отзывы', intro: 'Добавляйте отзывы клиентов, которые разрешили их опубликовать.', collection: 'reviews', item: 'Отзыв', add: 'Добавить отзыв', limit: 150,
+  reviews: { title: 'Отзывы о мастерской', intro: 'Добавляйте отзывы клиентов, которые разрешили их опубликовать на главной странице.', collection: 'reviews', item: 'Отзыв', add: 'Добавить отзыв', limit: 150,
     fields: [text('name', 'Имя для публикации', 150, { required: true }), prose('text', 'Текст отзыва', 3500, true)] },
   faq: { title: 'Вопросы и ответы', intro: 'Ответьте на вопросы о файлах, сроках изготовления и получении заказа.', collection: 'faq', item: 'Вопрос', add: 'Добавить вопрос', limit: 65,
     fields: [text('question', 'Вопрос', 350, { required: true, wide: true }), prose('answer', 'Ответ', 2500, true)] },
@@ -81,6 +84,7 @@ const materials = { collection: 'pricing.materials', item: 'Материал', a
 ] };
 
 const icons = {
+  ratings:'m12 2 3.2 6.4 7 1-5.1 5 1.2 7.1L12 18l-6.3 3.5 1.2-7.1-5.1-5 7-1Z',
   orders:'M5 5h14v16l-3-2-4 2-4-2-3 2z M8 5V3h8v2 M9 10h6 M9 14h4',
   products:'M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10 M7.5 4.5l9 5',
   layout:'M3 3h18v5H3z M3 12h6v9H3z M13 12h8v9h-8z',
@@ -106,11 +110,22 @@ const icons = {
 const touchedOpen = new WeakSet();
 const state = { key: 'overview', content: null, baseline: '', revision: null, dirty: false, locked: false, conflict: false };
 const groups = [
-  ['Магазин', ['orders','products','shop']],
+  ['Магазин', ['orders','products','ratings','shop']],
   ['Сайт', ['hero','stage','layout','editorial','services','works','media','reviews','faq']],
   ['Настройки', ['pricing','contact','legal']]
 ];
 let orders = [], panelAPI, ordersError=false;
+let pendingRatings=null;
+function ratingBadge(target, count) {
+  target.textContent=count===null?'–':String(count);
+  target.setAttribute('aria-label',count===null?'Число отзывов недоступно':'На проверке '+count);
+  target.classList.toggle('has-pending',count>0);
+}
+const moderation=createModeration(count=>{
+  pendingRatings=count;
+  for(const badge of document.querySelectorAll('.pending-ratings'))ratingBadge(badge,count);
+  if($('ratings-ready'))$('ratings-ready').hidden=!(count>0);
+});
 const stock = p => p.active && remaining(p) > 0 && remaining(p) <= 3;
 const out = p => p.active && remaining(p) === 0;
 const money = amount => Number(amount).toLocaleString('ru-RU') + ' ₽';
@@ -249,6 +264,11 @@ function renderNav() {
     item.append(icon(key), el('span', '', key==='shop'?'Доставка и скидки':section.title));
     if (section.collection) item.append(el('span', 'nav-count', countEntries(key)));
     if (key==='products') item.append(el('span','nav-count',state.content.products.length));
+    if (key==='ratings') {
+      const count=el('span','nav-count pending-ratings');
+      ratingBadge(count,pendingRatings);count.title='Ожидают проверки';
+      item.append(count);
+    }
     if (key==='orders') {
       const count=el('span','nav-count',ordersError?'–':newOrders().length);
       count.title='Новые заказы';item.append(count);
@@ -285,7 +305,7 @@ async function resolveMedia(src) {
 }
 function controls(options={}) {
   const content=state.content;
-  return {content:state.content, upload, save, request, note, ask, demo, resolveMedia, updateOrders,
+  return {content:state.content, upload, save, request, note, ask, demo, resolveMedia, updateOrders, reauthenticate, catalogURL,
     action:'', disabled:false, busy:lock, ...options,
     dirty() {
       if (content!==state.content) return;
@@ -308,12 +328,13 @@ async function refreshOrders() {
 }
 async function resetShop() {
   if (!demo || state.locked) return;
-  if (!await ask('Вернуть исходную демоверсию?', 'В этом браузере удалятся правки, загруженные файлы, заказы, избранное и корзина этого магазина. Отменить удаление нельзя.', 'Сбросить демо')) return;
+  if (!await ask('Вернуть исходную демоверсию?', 'В этом браузере удалятся правки, загруженные файлы, заказы, отзывы о товарах, избранное и корзина этого магазина. Отменить удаление нельзя.', 'Сбросить демо')) return;
   lock(true);
   try {
     await (await demoAPI).resetDemo();
     const base=new URL('./',import.meta.url).pathname;
     let cleared=true;
+    try { moderation.reset(); } catch { cleared=false; }
     try {
       localStorage.removeItem('az-shop-favs:'+base);
       localStorage.removeItem('azbuka:cart:v1:'+base);
@@ -326,7 +347,7 @@ async function resetShop() {
     await refreshOrders();
     choose('overview');
     if(cleared) note('Демоверсия восстановлена.');
-    else note('Содержимое восстановлено. Не удалось очистить все данные заказов, корзины и избранного.',true);
+    else note('Содержимое восстановлено. Часть локальных данных магазина не удалось очистить.',true);
   } catch(error) { note(error.message || 'Не удалось сбросить демоверсию.',true); }
   finally {lock(false);}
 }
@@ -351,7 +372,7 @@ function findSections() {
   for(const [key,section] of Object.entries(sections).sort((a,b)=>priority(b)-priority(a))) {
     const title=section.heading||section.title;
     const desc=groups.find(([,keys])=>keys.includes(key))?.[0]||'Панель';
-    const labels=key==='stage'?'3д витрина автосмена интерактивные детали':section.fields?.map(f=>f.label).join(' ')||'';
+    const labels=key==='stage'?'3д витрина автосмена интерактивные детали':key==='ratings'?'модерация отзывы рейтинг оценки товары':section.fields?.map(f=>f.label).join(' ')||'';
     if(match([title,section.title,section.intro,labels].join(' '))) jump(key==='overview'?'Обзор':title,desc,key);
   }
   if(terms.length) for(const product of state.content.products) {
@@ -467,6 +488,10 @@ function overview(panel) {
   }
   const quick=block('Быстрые действия');
   const list=el('div','quick-list');
+  const moderate=link(list,'ratings','Проверить отзывы','Оценки товаров перед публикацией',()=>choose('ratings',{action:'pending'}));
+  moderate.id='ratings-ready';moderate.hidden=!(pendingRatings>0);
+  const badge=el('span','nav-count pending-ratings');
+  ratingBadge(badge,pendingRatings);moderate.append(badge);
   link(list,'add','Добавить товар','Фотографии, цена и остаток',()=>choose('products',{action:'add'}));
   link(list,'shop','Настроить доставку и скидку','Самовывоз, стоимость и промокод',()=>choose('shop'));
   link(list,'layout','Собрать главную страницу','Видимость и порядок блоков',()=>choose('layout'));
@@ -483,7 +508,7 @@ function overview(panel) {
   if(!orders.length){
     const empty=el('div','shop-empty');
     empty.append(icon('orders'),el('strong','',ordersError?'Заказы недоступны':'Заказов пока нет'),el('p','',ordersError||'Добавьте товары в корзину на сайте и оформите пробный заказ. Он появится здесь в этом браузере.'));
-    const a=el('a','button subtle','Открыть магазин ↗');a.href=viewURL+'#catalog';a.target='_blank';a.rel='noopener';
+    const a=el('a','button subtle','Открыть магазин ↗');a.href=catalogURL;a.target='_blank';a.rel='noopener';
     if(state.content.shop.enabled&&!ordersError)empty.append(a);
     recent.append(empty);
   }
@@ -593,6 +618,9 @@ function renderPanel(options={}) {
   for(const name of document.querySelectorAll('.wordmark span'))name.textContent=state.content.brand||'Азбука 3D';
   panel.replaceChildren(heading);
   panel.dataset.section=state.key;
+  const catalogSection=['orders','products','shop','ratings'].includes(state.key);
+  $('preview').href=catalogSection?catalogURL:viewURL;
+  $('preview').textContent=catalogSection?'Открыть каталог':'Открыть сайт';
   if (state.conflict) {
     const banner = el('div','status-note error');
     banner.append(el('p','','Сайт уже изменён в другой сессии. Ваш черновик остаётся на экране.'), button('Загрузить свежую версию','button subtle', reloadVersion));
@@ -601,12 +629,13 @@ function renderPanel(options={}) {
   panelAPI=controls(options);
   if (state.key === 'overview') return overview(panel);
   if (state.key === 'shop') return shopPanel(panel);
-  if (['orders','products','layout','stage'].includes(state.key)) {
+  if (['orders','products','layout','stage','ratings'].includes(state.key)) {
     const container=el('div','shop-module');
     panel.append(container);
     try {
       const result=state.key==='products'?renderProducts(container,panelAPI):
         state.key==='orders'?renderOrders(container,panelAPI):
+        state.key==='ratings'?moderation.render(container,panelAPI):
         state.key==='stage'?displayEditor.renderStageAdmin(container,state.content,refreshDirty):
         displayEditor.renderLayoutAdmin(container,state.content,refreshDirty,{openShop:()=>choose('shop')});
       Promise.resolve(result).catch(error=>{if(container.isConnected)note(error.message,true);});
@@ -1023,11 +1052,14 @@ function showStudio() {
     } catch (error) { note(error.message,true); }
     finally { lock(false); }
   }));
+  moderation.start();
   choose(location.hash.slice(1) || 'overview', {focus:false});
   refreshOrders();
   saveStatus();
 }
 function loginScreen(resume) {
+  moderation.stop();
+  if(state.key==='ratings') $('panel').replaceChildren();
   $('studio').hidden = true;
   $('start').hidden = false;
   const entry = $('entry-info');

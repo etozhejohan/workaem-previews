@@ -463,6 +463,10 @@ html { scroll-padding-block-end: 7rem; }
 #sections .nav-item{min-height:2.4rem;padding:.45rem .72rem;gap:.63rem;font-size:.9rem}
 #sections .nav-icon{width:1.16rem;height:1.16rem}
 #sections .nav-count{font:500 .76rem/1.6 "IBM Plex Mono",monospace}
+#sections .pending-ratings.has-pending,#ratings-ready .pending-ratings{color:#241916;background:#ff8c56;font-weight:650}
+#ratings-ready .nav-icon{color:#a63a0a;background:#fff0e8}
+#ratings-ready::after{margin-left:0}
+#sections .nav-item>span:first-of-type{overflow-wrap:anywhere;line-height:1.28}
 #side-controls{scrollbar-width:thin}
 #side-actions{padding:.75rem 0 1rem}
 #side-actions button{min-height:2.5rem}

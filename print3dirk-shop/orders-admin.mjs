@@ -230,7 +230,7 @@ export function renderOrders(panel, api) {
     }
     if (!orders.length) {
       const link = node('a', 'button lime', 'Открыть каталог')
-      link.href = api.demo ? './?demo=1#catalog' : './#catalog'
+      link.href = api.catalogURL
       link.target = '_blank'
       link.rel = 'noopener'
       results.replaceChildren(emptyPanel('Заказов пока нет', api.content.shop?.enabled

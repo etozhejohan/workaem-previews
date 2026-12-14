@@ -1,7 +1,7 @@
-import {mountStage} from './stage.mjs';
+import {configureReviews} from './rating-view.mjs';
 import {mountShop} from './shop.mjs';
 import {initHoliday} from './holiday.mjs';
-import {mountShowcase} from './showcase.mjs';
+
 import {loadPublicContent} from './source.mjs';
 import {mountCalculatorWhenNeeded} from './calculator-boot.mjs';
 import {mountPhoto} from './photo.mjs';
@@ -10,6 +10,7 @@ import {defaultEditorial} from './editorial.mjs';
 const $=id=>document.getElementById(id);
 const query=s=>document.querySelector(s);
 const all=s=>[...document.querySelectorAll(s)];
+const isCatalog=document.body.classList.contains('catalog-page');
 const demo=new URLSearchParams(location.search).get('demo')==='1';
 const local=location.hostname==='127.0.0.1'||location.hostname==='localhost';
 const setText=(id,text)=>{$(id).textContent=text};
@@ -34,6 +35,8 @@ function studioInfo(data){
   for(const node of all('[data-copy]'))node.textContent=copy[node.dataset.copy]||'';
   for(const node of all('[data-brand]'))node.textContent=data.brand;
   document.title=data.brand+' — '+data.hero.title+' '+data.hero.accent;
+  if(isCatalog)document.title=data.shop.title+' · '+data.brand;
+  if(!isCatalog){
   setText('title-main',data.hero.title);
   setText('title-accent',data.hero.accent);
   setText('hero-text',data.hero.description);
@@ -64,6 +67,7 @@ function studioInfo(data){
     head.append(el('i'));row.append(head,el('p',s.description));$('services-body').append(row);
   }
   $('services').hidden=!data.services.length;
+  }
   if(demo){
     const aside=el('aside'),link=el('a','Вернуться в редактор');
     link.href='./admin.html?demo=1';aside.className='demo-strip';
@@ -124,14 +128,23 @@ function notice(text){$('startup-error').hidden=false;setText('startup-error',te
 async function start(){
  navigation();
  initHoliday(query('[data-holiday-toggle]'));
- const calculator=prepareCalculator();
+ const calculator=isCatalog?null:prepareCalculator();
+ for(const a of all('.shop-nav,[data-home]'))if(demo)a.search='?demo=1';
 
  window.addEventListener('vaske:content-fallback',e=>notice(e.detail.message));
  const data=demo?await (await import('./demo-admin.mjs')).loadDemoContent():await loadPublicContent();
  studioInfo(data);
- mountStage(data.stage);
+ configureReviews(data);
+ if(!isCatalog){
+   import('./stage.mjs').then(({mountStage})=>mountStage(data.stage)).catch(()=>notice('Не удалось загрузить 3D-витрину.'));
+   import('./directions.mjs').then(({mountDirections})=>mountDirections($('directions'),data)).catch(()=>{$('directions').hidden=true});
+ }
  mountShop(data);
+ const shopVisible=data.shop.enabled&&data.layout.find(x=>x.id==='catalog')?.visible!==false;
+ for(const link of all('.shop-nav'))link.hidden=!shopVisible;
+ if(!isCatalog){
  for(const id of ['media','reviews','faq'])$(id).hidden=!data[id]?.length;
+ const {mountShowcase,openWorkPhoto}=await import('./showcase.mjs');
  mountShowcase(data);
  for(const {id,visible} of data.layout){
    const section=$(id);
@@ -139,10 +152,22 @@ async function start(){
    if(!visible)section.hidden=true;
    $('main').insertBefore(section,$('contacts'));
  }
+ const favoriteWork=data.works.find(w=>w.image?.endsWith('/house-439_2.jpg'));
+ if(favoriteWork&&!$('works').hidden){
+   const b=el('button');b.type='button';b.className='feature-album'
+   b.innerHTML='<span class="album-prints" aria-hidden="true"><img src="./assets/house-435_1.jpg" width="32" height="42" alt=""><img src="./assets/house-439_2.jpg" width="32" height="42" alt=""></span><span class="album-info"><b></b><small>От печати до росписи · 5 фото</small></span><svg class="ic"><use href="#i-arr"/></svg>'
+   b.querySelector('b').textContent=favoriteWork.title
+   b.onclick=()=>openWorkPhoto(favoriteWork.image,b)
+   query('.hero-grid').append(b)
+ }
  for(const element of all('.sc-estimate'))element.hidden=$('calculator').hidden;
  if($('calculator').hidden)document.body.classList.add('no-calculator');
- for(const link of all('.navigation a,.hero-actions a'))link.hidden=!!query(link.hash)?.hidden;
+ for(const link of all('.navigation a,.hero-actions a'))if(link.hash)link.hidden=!!query(link.hash)?.hidden;
  calculator(data);
+ }else{
+   for(const a of all('[data-home]'))if(a.hash&&data.layout.some(b=>('#'+b.id)===a.hash&&!b.visible))a.hidden=true
+   if(!shopVisible){$('catalog').hidden=true;notice('Каталог временно закрыт. Вернитесь на главную страницу.')}
+ }
  for(const b of all('[data-legal]'))b.onclick=async()=>{
    try{const legal=await import('./legal.mjs');if(!query('#legal-root dialog[open]'))legal.mountLegal($('legal-root'),data,b.dataset.legal)}
    catch{notice('Документ не загрузился. Обновите страницу или напишите мастеру.')}

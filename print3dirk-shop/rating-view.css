@@ -1,0 +1,40 @@
+.rate-mini,.rate-meta,.rate-head,.rate-choose,.rate-help,.rate-actions,.rate-stars{display:flex;align-items:center}
+.rate-mini{font:500 .8rem/1.35 var(--sans);color:var(--muted);gap:.33rem;white-space:nowrap;letter-spacing:0}
+.rate-mini svg,.rate-stars svg,.rate-pick svg{width:1rem;height:1rem;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linejoin:round;flex:none}
+.rate-mini.has-votes svg,.rate-stars svg,.rate-pick.marked svg{color:#ffb443;fill:currentColor}
+button.rate-mini{background:none;border:0;padding:0;min-height:1.75rem;text-align:left;color:var(--ink);font-size:.92rem;width:fit-content;margin:.45rem 0}
+button.rate-mini:not(.has-votes) svg,button.rate-mini:hover,.rate-policy:hover{color:var(--signal)}
+.rate{margin-top:clamp(1.35rem,3vw,2.4rem);padding-top:1.65rem;min-width:0;border-top:1px solid var(--line);font-size:.96rem;line-height:1.45;color:var(--ink)}
+.rate-head,.rate-meta,.rate-help{justify-content:space-between;gap:.55rem;flex-wrap:wrap}
+.rate-head h3{margin:0 0 .45rem;font-size:clamp(1.26rem,2vw,1.63rem);line-height:1.1;letter-spacing:-.03em}
+.rate-caption,.rate-meta,.rate-help,.rate-body span,.rate-agree,.rate-policy{font-size:.86rem;color:var(--muted)}
+.rate-write,.rate-more,.rate-actions button{background:transparent;border:1px solid #ffffff3b;border-radius:.72rem;min-height:2.86rem;padding:.56rem 1.04rem;font:560 .92rem/1.25 var(--sans);transition:color .2s,background .2s,border-color .2s}
+.rate-write:hover,.rate-more:hover,.rate-actions button:hover{border-color:var(--signal);color:var(--signal)}
+.rate-actions [type=submit]{background:var(--signal);color:#141414;border-color:transparent}
+.rate-actions [type=submit]:hover{color:#151515;filter:brightness(1.1)}
+.rate-actions button:disabled{opacity:.55}
+.rate-form{padding:1.2rem 0 .2rem}
+.rate-form fieldset{margin:0;padding:0;border:0;min-width:0}
+.rate-form legend,.rate-body{font-weight:550;padding:0}
+.rate-body span{margin-left:.32rem;font-weight:400}
+.rate-choose{flex-wrap:wrap;padding:.35rem 0 .9rem}
+.rate-pick{cursor:pointer;position:relative;display:grid;place-items:center;width:2.7rem;height:2.8rem;max-width:20%;color:#9ba0a9}
+.rate-pick input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0}
+.rate-pick svg{width:1.9rem;height:1.9rem;transition:transform .19s;pointer-events:none}
+.rate-pick:has(input:focus-visible){outline:2px solid var(--signal);border-radius:.5rem}
+@media (hover:hover){.rate-pick:hover svg{transform:translateY(-3px) scale(1.09)}.rate-choose:has(.rate-pick:hover) .rate-pick svg{fill:none;color:#9ba0a9}.rate-choose .rate-pick:is(:hover,:has(~.rate-pick:hover)) svg{fill:#ffb443!important;color:#ffb443!important}}
+.rate-value{color:var(--muted);font-size:.9rem;margin-inline:.6rem}
+.rate-body textarea{display:block;width:100%;margin:.52rem 0;padding:.86rem 1rem;font:400 1rem/1.4 var(--sans);background:var(--paper);color:inherit;border:1px solid var(--line);border-radius:.75rem;resize:vertical;min-height:5.4rem}
+.rate-help{font-size:.8rem;gap:.2rem .5rem}
+.rate-agree{display:flex;gap:.62rem;align-items:flex-start;margin-top:1.08rem;cursor:pointer}
+.rate-agree input{width:1.16rem;height:1.16rem;accent-color:var(--signal);flex:none;margin:.07rem 0}
+.rate-policy{border:none;background:none;text-decoration:underline;text-underline-offset:.2rem;padding:.38rem 0;margin-left:1.78rem;text-align:left}
+.rate-actions{gap:.65rem;flex-wrap:wrap;margin-top:.85rem}
+.rate-note,.rate-item{margin:1rem 0 0;padding:1.15rem;border-radius:.86rem;background:var(--surface);font-size:.94rem}
+.rate-note{border-left:3px solid var(--signal)}
+.rate-error{color:#ffb097}
+.rate-feed{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));column-gap:1rem}
+.rate-item p{margin:.5rem 0 0;word-break:break-word;white-space:pre-wrap}
+.rate-stars{gap:.12rem}
+.rate-more{margin-top:1rem;grid-column:1/-1}
+@media(max-width:34rem){.rate-value{width:100%;margin:0;font-size:.81rem}.rate-write{width:100%}.rate-head{gap:.9rem}.rate-actions button{flex:auto}.rate-actions [type=submit]{flex-basis:100%}.rate-head h3{font-size:1.3rem}}

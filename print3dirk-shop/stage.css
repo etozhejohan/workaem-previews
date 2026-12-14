@@ -7,10 +7,14 @@
 .ex-orbit::after{height:min(114%,41vw);inset:-7%;border:1px solid #ffffff0f}
 .ex-orbit i{position:absolute;width:14px;height:14px;color:#ffffff48;background:linear-gradient(currentColor,currentColor) center/100% 1px no-repeat,linear-gradient(currentColor,currentColor) center/1px 100% no-repeat}
 .ex-orbit i:nth-child(even){right:0}.ex-orbit i:nth-child(n+3){bottom:0}
-#showpiece{position:relative;touch-action:pan-y pinch-zoom;outline-offset:-3px;cursor:grab}
+#showpiece{position:relative;touch-action:pan-y pinch-zoom;cursor:grab;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 #showpiece:active{cursor:grabbing}
-#showpiece:focus-visible{outline:2px solid var(--signal);border-radius:1rem}
-#showpiece canvas,#static-piece{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;user-select:none;pointer-events:none}
+#showpiece:focus-visible{outline:2px solid var(--signal);border-radius:50%}
+@supports selector(:has(*)){
+  #showpiece:focus-visible{outline:none}
+  .exhibit:has(#showpiece:focus-visible) .ex-orbit::before{border:2px dashed var(--signal)}
+}
+#showpiece canvas,#static-piece{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;user-select:none;pointer-events:none;background:transparent;border:0;box-shadow:none}
 .ex-controls{display:flex;align-items:center;justify-content:center;gap:clamp(.65rem,1.3vw,1.5rem);position:relative;z-index:2;margin:0 auto;width:min(100%,33rem);padding-right:2.7rem;min-height:3.3rem}
 .ex-controls button{display:grid;place-items:center;flex:none;width:2.82rem;height:2.82rem;border-radius:50%;background:#15171a8a;border:1px solid #ffffff32;color:var(--ink);padding:0;transition:border-color .2s,transform .25s,background .25s}
 .ex-controls button:active{transform:scale(.92)}

@@ -1,4 +1,5 @@
 import { remaining } from './orders.mjs'
+import { mountProductReviews } from './rating-view.mjs'
 
 const rubles = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 })
 const shapes = {
@@ -50,29 +51,36 @@ export function mountProductView(content, cart, onClose, favorites) {
   dialog.setAttribute('aria-labelledby', 'pv-title')
   dialog.innerHTML = `
     <header class="pv-head">
-      <span class="pv-category"></span>
+      <div class="pv-reference"><span class="pv-category"></span><span class="pv-sku"></span></div>
       ${roundButton('heart', 'В избранное')}
       ${roundButton('close', 'Закрыть карточку')}
     </header>
     <div class="pv-body">
+      <div class="pv-overview">
       <section class="pv-gallery" aria-label="Фотографии товара" aria-roledescription="Карусель">
         <div class="pv-stage">
+          <img class="pv-wash" alt="" aria-hidden="true" draggable="false" decoding="async" hidden>
           <div class="pv-pan">
             <button type="button" class="pv-photo" aria-label="Увеличить фото">
               <img class="pv-main" alt="" draggable="false" decoding="async">
             </button>
           </div>
           <div class="pv-empty" hidden>${icon('box')}Фото пока нет</div>
-          ${roundButton('left', 'Предыдущее фото')}
-          ${roundButton('right', 'Следующее фото')}
-          <span class="pv-counter" aria-live="polite" aria-atomic="true"></span>
+          <div class="pv-navigate">
+            ${roundButton('left', 'Предыдущее фото')}
+            <span class="pv-counter" aria-live="polite" aria-atomic="true"></span>
+            ${roundButton('right', 'Следующее фото')}
+          </div>
           ${roundButton('expand', 'Увеличить фото')}
         </div>
         <div class="pv-thumbs" role="group" aria-label="Выбор фотографии"></div>
       </section>
       <article class="pv-info">
         <h2 id="pv-title" class="pv-title"></h2>
-        <div class="pv-meta"><span class="pv-stock"></span><span class="pv-sku"></span></div>
+        <div class="pv-meta">
+          <button type="button" class="pv-rating" aria-controls="pv-reviews"></button>
+          <span class="pv-stock"></span>
+        </div>
         <div class="pv-money">
           <strong class="pv-price"></strong><s class="pv-before"></s><span class="pv-saving"></span>
         </div>
@@ -100,11 +108,14 @@ export function mountProductView(content, cart, onClose, favorites) {
           <p class="pv-delivery">${icon('truck')}<span></span></p>
         </div>
       </article>
+      </div>
+      <div class="pv-reviews" id="pv-reviews"></div>
     </div>`
   document.body.append(dialog)
   const find = name => dialog.querySelector('.pv-' + name)
   const head = find('close'), favorite = find('heart'), body = find('body')
-  const stage = find('stage'), photo = find('photo'), image = find('main'), pan = find('pan')
+  const photo = find('photo'), image = find('main'), wash = find('wash'), pan = find('pan')
+  const reviews = find('reviews'), summaryButton = find('rating')
   const thumbs = find('thumbs'), counter = find('counter'), expand = find('expand')
   const add = find('add'), qty = find('qty'), minus = find('minus'), plus = find('plus')
   const shop = content.shop || {}
@@ -120,6 +131,15 @@ export function mountProductView(content, cart, onClose, favorites) {
   favorite.hidden = !favorites
   let product, sources, index, mode = 0, returnFocus, savedTop = 0
   let gesture = null, suppressClick = false
+  let releaseReviews
+
+  function clearReviews() {
+    releaseReviews?.()
+    releaseReviews = null
+    reviews.replaceChildren()
+    summaryButton.replaceChildren()
+    delete summaryButton.dataset.current
+  }
 
   function setLabel(button, text) {
     button.title = text
@@ -184,11 +204,13 @@ export function mountProductView(content, cart, onClose, favorites) {
     if (mode === 2) setMode(1)
     const multiple = sources.length > 1
     index = multiple ? (next + sources.length) % sources.length : 0
-    find('left').hidden = find('right').hidden = counter.hidden = thumbs.hidden = !multiple
+    find('navigate').hidden = thumbs.hidden = !multiple
     counter.textContent = multiple ? (index + 1) + ' / ' + sources.length : ''
     const src = sources[index]
     find('empty').hidden = Boolean(src)
     photo.hidden = expand.hidden = !src
+    wash.hidden = true
+    wash.removeAttribute('src')
     if (!src) {
       image.removeAttribute('src')
       return
@@ -224,12 +246,15 @@ export function mountProductView(content, cart, onClose, favorites) {
   image.addEventListener('error', () => {
     if (!product || image.naturalWidth) return
     find('empty').hidden = false
-    photo.hidden = expand.hidden = true
+    photo.hidden = expand.hidden = wash.hidden = true
   })
   image.addEventListener('load', () => {
     if (!product || !image.naturalWidth) return
     find('empty').hidden = true
     photo.hidden = expand.hidden = false
+    // Reuse the decoded photograph behind its uncropped foreground.
+    wash.src = image.currentSrc || image.src
+    wash.hidden = false
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       image.animate([{ opacity: .35, transform: 'scale(.98)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 230, easing: 'ease-out' })
     }
@@ -238,6 +263,7 @@ export function mountProductView(content, cart, onClose, favorites) {
   function open(item) {
     if (!item || item.active === false) return
     if (mode) setMode(0)
+    clearReviews()
     product = item
     find('title').textContent = item.title
     find('category').textContent = item.category
@@ -259,6 +285,7 @@ export function mountProductView(content, cart, onClose, favorites) {
     refreshCart()
     prepareGallery()
     if (!dialog.open) dialog.showModal()
+    releaseReviews = mountProductReviews(reviews, item, summaryButton)
     body.scrollTop = 0
     head.focus({ preventScroll: true })
   }
@@ -267,6 +294,7 @@ export function mountProductView(content, cart, onClose, favorites) {
     if (!product) return
     if (mode) setMode(0)
     if (dialog.open) dialog.close()
+    clearReviews()
     product = null
     gesture = null
     suppressClick = false
@@ -282,7 +310,8 @@ export function mountProductView(content, cart, onClose, favorites) {
     if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) back()
   })
   dialog.addEventListener('keydown', event => {
-    if (event.target === qty || event.altKey || event.ctrlKey || event.metaKey || sources.length < 2) return
+    if (event.defaultPrevented || reviews.contains(event.target) || summaryButton.contains(event.target) ||
+        event.target === qty || event.altKey || event.ctrlKey || event.metaKey || sources.length < 2) return
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
     event.preventDefault()
     showPhoto(index + (event.key === 'ArrowRight' ? 1 : -1))
