@@ -1,0 +1,200 @@
+/* The northern light stays below the document. No overlay spans an input target. */
+body[data-holiday=on] {
+  --ink:#f1f8ff;
+  --signal:#ffc780;
+  --accent:#ffc780;
+  --muted:#b8cbdb;
+  --line:#37526a;
+  --paper:#0b1c2f;
+  --panel:#11273d;
+  --surface:#122a42;
+  --winter-base:#091728;
+  --winter-ice:#b3ebed;
+  background-color:var(--winter-base);
+  background-image:linear-gradient(180deg,#0b2138 0,#091729 57rem,#0c192a 100%);
+  color:var(--ink);
+  isolation:isolate;
+}
+body[data-holiday=on] ::selection{background:#ffcf8b;color:#152233}
+.irk-north {
+  position:absolute;
+  top:0;left:0;right:0;
+  height:clamp(35rem,79vw,68rem);
+  overflow:clip;
+  pointer-events:none;user-select:none;
+  z-index:-1;
+  background:
+    radial-gradient(ellipse 52% 43% at 73% 10%,#348f9a52,transparent),
+    radial-gradient(ellipse 66% 45% at 95% 15%,#685aa545,transparent),
+    radial-gradient(ellipse 42% 42% at 45% 23%,#1d678048,transparent);
+  mask-image:linear-gradient(#000 58%,transparent);
+}
+.irk-north::before,.irk-north::after{
+  content:"";
+  inset:0;
+  position:absolute;
+  pointer-events:none;
+}
+.irk-north::before {
+  background:
+    radial-gradient(ellipse 46% 29% at 69% 0%,transparent 34%,#79efce0c 64%,#76e3d620 82%,#7aeed508 94%,transparent 100%),
+    radial-gradient(ellipse 45% 22% at 19% 0%,transparent 30%,#5482b624 72%,#65b9e817 88%,transparent 100%);
+  transform:skewY(-7deg);transform-origin:50% 50%;
+}
+.irk-north::after{
+  background:
+    radial-gradient(circle at 5% 29%,#fff 0 1px, transparent 1.7px) 25px 0 / 172px 157px,
+    radial-gradient(circle at 80% 34%,#ebffff 0 .7px, transparent 1.6px) 0 0 / 102px 133px,
+    radial-gradient(circle at 37% 61%,#89c6ff 0 .9px, transparent 1.45px) 0 0 / 219px 189px;
+  opacity:.29;
+}
+body[data-holiday=on] .mast {
+  background:#0b1c2ff0;
+  border-color:#324b62;
+  box-shadow:0 12px 48px -26px #52d9d437;
+}
+body[data-holiday=on] .mast .brand {color:#f5fbff}
+body[data-holiday=on] .mast .brand img{filter:brightness(1.35) saturate(.72) drop-shadow(0 0 7px #ffb55e3d)}
+body[data-holiday=on] .mast [data-holiday-toggle] {
+  color:#ffe3ab;
+  background:#203347;
+  border-color:#cbac73;
+  box-shadow:0 0 22px -7px #ffcf7e66;
+}
+body[data-holiday=on] .mast [data-holiday-toggle] svg {color:#ffdc95}
+body[data-holiday=on] .mast [data-holiday-toggle] .switch {background:#d7ad6c}
+body[data-holiday=on] .hero {background-color:transparent}
+body[data-holiday=on] .specimen {border-color:#5a8298}
+body[data-holiday=on] :is(.tech-strip,.contact-wrap,.footer){
+  background-color:#0e2236;
+  border-color:#3e586c;
+}
+body[data-holiday=on] .contact-wrap {
+  background-image:radial-gradient(ellipse at 82% 150%, #1c6b7c8a,transparent 71%);
+}
+body[data-holiday=on] .section-head .kicker{color:#ffce85}
+body[data-holiday=on] .vcalc{
+  --vc-panel:#112439;
+  --vc-deep:#0b1c2f;
+  --vc-well:#1c354c;
+  --vc-line:#426077;
+  --vc-text:#f6fbff;
+  --vc-muted:#c4d6e5;
+  --vc-accent:var(--signal);
+}
+body[data-holiday=on] .vcalc-stage{
+  background:linear-gradient(130deg,#1d394d,#102338 75%);
+}
+body[data-holiday=on] .photo-estimator{
+  --pe-text:#f6fbff;
+  --pe-secondary:#c4d6e5;
+  --pe-line:#416076;
+  background:#112439;
+  border-color:#38536c;
+}
+.irk-winter-row{
+  position:relative;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:0 .45rem;
+  width:100%;
+  max-width:32rem;
+  min-width:0;
+  margin-top:.7rem;
+  align-self:flex-start;
+  color:#ffe2ab;
+}
+.irk-winter-row .irk-mountains{
+  flex:1 1 4.2rem;
+  overflow:hidden;
+  min-width:0;
+  max-width:22rem;
+  height:clamp(3.35rem,5vw,4.7rem);
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  pointer-events:none;
+  mask-image:linear-gradient(90deg,transparent 0,#000 20%);
+}
+.irk-winter-row .irk-mountains svg{
+  flex:none;
+  max-width:none;
+  width:auto;
+  height:100%;
+}
+.irk-winter-row button[data-holiday-sound]{
+  display:inline-flex;align-items:center;justify-content:center;gap:.45rem;
+  border-radius:2rem;
+  background:#11283c;
+  border:1px solid #54728a;
+  color:#ffe6b7;
+  font:600 .83rem/1.26 var(--sans,Arial,sans-serif);
+  padding:.56rem .8rem;
+  min-height:2.65rem;max-width:100%;
+  text-transform:none;letter-spacing:normal;cursor:pointer;
+}
+.irk-winter-row button[data-holiday-sound]:hover{border-color:#edc988}
+.irk-winter-row button[data-holiday-sound]:focus-visible{outline:2px solid #ffdc9e;outline-offset:3px}
+.irk-winter-row button[data-holiday-sound][aria-pressed=true]{color:#102238;background:#ffdb97;border-color:#ffdb97}
+.irk-winter-row button[data-holiday-sound] svg{width:1.04rem;height:1.04rem;flex:none}
+.irk-chime-status{width:100%;font-size:.875rem;line-height:1.3}
+.irk-chime-status:empty{display:none}
+canvas.irk-winter-snow{
+  position:fixed;inset:0;z-index:4;
+  display:block;
+  width:100%;height:100%;
+  pointer-events:none;user-select:none;
+  background:none;
+  opacity:.77;
+  contain:strict;
+}
+canvas.irk-winter-snow[data-motion=paused]{opacity:.35}
+.irk-sparkles,.irk-sparkles i{
+  position:fixed;
+  width:0;height:0;
+  pointer-events:none;
+  user-select:none;
+  z-index:999;
+}
+.irk-sparkles i {
+  position:absolute;
+  width:9px;height:9px;opacity:0;
+  background:#deffff;
+  clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);
+  animation:irk-burst .82s cubic-bezier(.15,.55,.3,1) both;
+}
+.irk-sparkles i:nth-child(odd){background:#ffda90;height:13px;width:13px}
+@keyframes irk-burst{
+  0%{opacity:0;transform:scale(.3)}
+  23%{opacity:1}
+  100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(77deg) scale(.5)}
+}
+@keyframes irk-light{
+  from{opacity:.55}
+  to{opacity:1}
+}
+@keyframes irk-appear{
+  from{opacity:0;transform:translateY(.32rem)}
+  to{opacity:1;transform:none}
+}
+@media(prefers-reduced-motion:no-preference){
+  .irk-winter-row{animation:irk-appear .5s ease both}
+  .irk-north{animation:irk-appear .75s ease both}
+  .irk-baubles{animation:irk-light 2.25s ease-in-out infinite alternate}
+  canvas.irk-winter-snow{transition:opacity .2s}
+  body[data-holiday=on] .mast [data-holiday-toggle] svg{animation:irk-turn .76s cubic-bezier(.14,.74,.12,1)}
+}
+@keyframes irk-turn{from{transform:rotate(-120deg)}to{transform:rotate(0)}}
+@media(max-width:700px){
+  canvas.irk-winter-snow{opacity:.63}
+  .irk-winter-row{margin-top:.55rem}
+  .irk-winter-row button[data-holiday-sound]{font-size:.78rem;gap:.35rem;padding-inline:.65rem}
+}
+@media(prefers-reduced-motion:reduce){
+  .irk-sparkles{display:none}
+  canvas.irk-winter-snow{opacity:.46}
+}
+@media print,(forced-colors:active){
+  .irk-north,canvas.irk-winter-snow,.irk-mountains,.irk-sparkles{display:none!important}
+}
