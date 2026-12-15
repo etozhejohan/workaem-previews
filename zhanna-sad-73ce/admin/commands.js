@@ -1,5 +1,5 @@
-import {pages} from './schema.js'
-import {icon} from './icons.js'
+import {pages} from './schema.js?v=7fb2bab89922'
+import {icon} from './icons.js?v=7fb2bab89922'
 
 const $=id=>document.getElementById(id)
 const normalize=(s='')=>s.toLocaleLowerCase('ru').replaceAll('ё','е').trim()

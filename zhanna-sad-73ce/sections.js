@@ -173,26 +173,10 @@ function dates(data){
     inner.querySelectorAll('button').forEach((btn,i)=>btn.onclick=actions.get(items[i]))
   })
 }
+import {renderGallery} from './gallery.js?v=7fb2bab89922'
 function gallery(data){
-  if(empty('gallery',data.media))return
-  const root=$('media-list')
-  root.replaceChildren()
-  data.media.forEach(m=>{
-    const src=mediaURL(m.url), poster=mediaURL(m.poster)
-    const movie=m.type==='video', placeholder=!src
-    const btn=document.createElement(placeholder?'article':'button')
-    const cover=movie?poster:src||poster
-    btn.className='shot'+(placeholder?' placeholder':'')
-    const bg=cover?'<img loading="lazy" decoding="async" src="'+esc(cover)+'" alt="">':src&&movie?'<video src="'+esc(src)+'#t=0.1" playsinline muted preload="metadata"></video>':''
-    btn.innerHTML='<span class="crop">'+bg+'<span class="media-caption">'+icon(movie?'play':'photo')+
-      (placeholder?(movie?'Скоро видео':'Скоро альбом'):(movie?'Смотреть видео':'Смотреть фото'))+'</span></span><span class="media-name">'+esc(m.title)+'</span>'
-    if(!placeholder) {
-      btn.type='button'
-      btn.setAttribute('aria-haspopup','dialog')
-      btn.onclick=()=>openModal(head(m.title)+(movie?'<video controls playsinline preload="metadata"'+(poster?' poster="'+esc(poster)+'"':'')+' src="'+esc(src)+'"></video>':'<img alt="'+esc(m.title)+'" src="'+esc(src)+'">')+para(m.description),'media')
-    }
-    root.append(btn)
-  })
+  empty('gallery',data.media)
+  renderGallery($('media-list'),data.media,{esc,mediaURL,icon,openModal})
 }
 function reviews(data){
   const items=data.reviews

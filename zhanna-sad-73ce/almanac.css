@@ -1,0 +1,117 @@
+/* A short menu, the club almanac and closing still life. */
+:root{--linen:#ede9d6;--spruce:#113e2b;--spice:#865439;--shallot:#653937;--fennel:#455d27;--cider:#6a7630;--travel:0}
+.page-line{position:fixed;inset:0 auto auto 0;height:3px;width:100%;background:var(--cider);transform-origin:left;pointer-events:none;z-index:9}
+#recipes{--jar:var(--spruce);--sun:var(--fennel);isolation:isolate;border:0}
+#recipes[data-course="1"]{--jar:var(--shallot);--sun:var(--spice)}
+#recipes[data-course="2"]{--jar:var(--needles);--sun:var(--cider)}
+.winter #recipes{--jar:var(--dark);--sun:var(--line)}
+#recipes::before,#recipes::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;transition:background .97s}
+#recipes::before{background:var(--jar)}
+#recipes::after{background:var(--sun);mask-image:radial-gradient(ellipse 54% 88% at 75% 48%,black,transparent 90%)}
+#recipes .menu-book{position:relative}
+#recipes .cook-text h2{max-width:100%;font-size:clamp(38px,5.25vw,80px);line-height:1.06;overflow-wrap:normal;text-wrap:balance}
+#recipes #pantry{margin:clamp(20px,3vw,44px) 0 var(--space-sm);color:var(--cream)}
+#recipe-rack{display:flex;align-items:center;gap:var(--space-md);margin-top:clamp(20px,3vw,52px)}
+#courses{display:flex;gap:var(--space-sm);overflow-x:auto;min-width:0;position:relative;scrollbar-width:thin;padding:var(--space-2xs)}
+#courses button{flex:none;position:relative;isolation:isolate;display:grid;place-items:center;aspect-ratio:1;width:clamp(58px,6.25vw,96px);border:1px solid var(--lightstroke);border-radius:50%;transition:border-color .3s ease}
+#courses img{max-width:none;position:absolute;width:121%;height:121%;border-radius:50%;object-fit:cover;mask-image:radial-gradient(closest-side,black 77%,transparent 80%);transition:transform .65s var(--speed)}
+#courses button:is(:hover,[aria-pressed=true]){border-color:var(--lime)}
+#courses button:hover img{transform:rotate(12deg) scale(1.05)}
+#courses button[aria-pressed=true] img{transform:rotate(-9deg) scale(.93)}
+#courses button[aria-pressed=true]::after{content:"";position:absolute;inset:-1px;border:2px solid var(--lime);border-radius:50%}
+#cycle{width:44px;height:44px}
+#cycle svg{width:18px;height:18px;stroke-width:2}
+#cycle .play,#cycle.paused .stop{display:none}
+#cycle.paused .play{display:inline}
+#recipes .pager{gap:var(--space-md)}
+#recipes .meal{mask-image:radial-gradient(circle closest-side,black 77.5%,transparent 81.5%)}
+#recipes .plate{isolation:isolate}
+#recipes .serving::before{content:"";width:85%;height:88%;position:absolute;top:10%;left:5%;background:var(--fruit-shadow);filter:blur(31px);border-radius:50%;opacity:.85}
+#course-count{font:500 14px/1.3 var(--sans);display:block;text-align:center;font-variant-numeric:tabular-nums;color:var(--lime);margin-bottom:var(--space-2xs)}
+#recipes .dish-hint{display:none}
+.herbs,.still-life{pointer-events:none;position:absolute;inset:0;overflow:clip;z-index:-1}
+.herbs img,.still-life img{position:absolute;height:auto;max-width:none;will-change:translate;filter:drop-shadow(0 15px 20px var(--fruit-shadow))}
+.herbs .menu-sprig{width:15%;bottom:4%;left:-4%;transform:rotate(-33deg);translate:0 calc(var(--travel) * -140px)}
+.herbs .side-sprig{width:14%;right:-2%;top:6%;transform:rotate(116deg);translate:0 calc(var(--travel) * 120px)}
+.herbs .side-berry{width:5.7%;bottom:17%;left:38%;translate:0 calc(var(--travel) * -152px);transform:rotate(-26deg);opacity:0;transition:opacity .68s}
+#recipes[data-course="1"] .side-berry{opacity:1}
+#events{position:relative;overflow:clip}
+#events .section-top{align-items:center}
+#events .timezone{display:flex;align-items:center;gap:var(--space-sm);font-size:16px;color:var(--light-text);padding-bottom:0}
+.timezone time{font-weight:700;font-variant-numeric:tabular-nums}
+.time-face{display:block;width:40px;height:40px;border-radius:50%;border:1px solid var(--green);position:relative}
+.time-face::before{content:"";position:absolute;inset:3px;border-radius:50%;background:repeating-conic-gradient(var(--green) 0 2deg,transparent 2deg 30deg);mask-image:radial-gradient(circle closest-side,transparent 81%,black 85%)}
+.time-face i,.time-face b{width:1px;background:var(--green);height:22%;bottom:50%;left:49%;position:absolute;transform-origin:center bottom;transform:rotate(var(--hour))}
+.time-face i+i{height:34%;transform:rotate(var(--min))}
+.time-face b{height:41%;background:var(--spice);transform:rotate(var(--second))}
+#events .month-nav .round:disabled{background:transparent;color:var(--green);border-color:var(--edge)}
+#events .month-days button{color:var(--cream);background:var(--green);position:relative}
+.month-days button::after{content:"";position:absolute;inset:-3px;border:1px solid var(--line);border-radius:50%;opacity:.66}
+#events .weekdays,#events .month-days>span{color:var(--light-text)}
+#events #event-list,#events .meeting{border-color:var(--edge)}
+#events .meeting time,#events .meeting h3,#events .cost{color:var(--green)}
+#events .meeting time{font-weight:700}
+#events .meeting p,#events .meeting small{color:var(--light-text)}
+#events .outline{border-color:var(--green);color:var(--green)}
+#events .outline:hover{background:var(--green);color:var(--lime)}
+#events .outline svg{transition:translate .39s var(--speed)}
+#events .outline:hover svg{translate:3px -3px}
+#events .meeting{transition:background .38s}
+#events .meeting:hover{background:linear-gradient(90deg,transparent,var(--mv-foil),transparent)}
+#events:not([hidden])+#gallery{padding-top:var(--band)}
+#contacts{isolation:isolate;position:relative;background:var(--green)}
+.still-life .citrus{width:clamp(230px,31vw,740px);top:29%;right:-14%;rotate:-35deg;translate:0 calc(var(--travel) * -164px)}
+.still-life .last-leaf{width:clamp(86px,11vw,242px);right:6%;top:7%;rotate:197deg;translate:0 calc(var(--travel) * -134px)}
+.still-life .last-fruit{width:clamp(60px,8vw,156px);bottom:6%;right:9%;rotate:19deg;translate:0 calc(var(--travel) * 102px)}
+.still-life .little-berry{width:clamp(22px,3.8vw,72px);bottom:22%;right:17%;rotate:-28deg;translate:0 calc(var(--travel) * -78px)}
+@media(prefers-reduced-motion:no-preference){
+ .counting #cycle{position:relative}
+ .counting #cycle::before{content:"";position:absolute;inset:-2px;border-radius:50%;border-top:2px solid var(--lime);animation:ticking 3.45s linear infinite}
+ #events.on-stage .time-face{animation:unfold .85s var(--speed) both}
+ #events.on-stage .month-days button::after{animation:almanac 2.4s ease-out 3}
+ .on-stage #courses button{animation:unfold .88s var(--speed) backwards}
+ .on-stage #courses button:nth-child(2n){animation-delay:.11s}
+ .on-stage #courses button:nth-child(3n){animation-delay:.19s}
+ #contacts.on-stage .still-life img{animation:unfold 1.17s var(--speed) backwards}
+ #contacts.on-stage .still-life img:nth-child(2n){animation-delay:.12s}
+ .still-life img{transition:scale .72s var(--speed)}
+ #contacts:has(.plan-start:hover) .still-life img{scale:1.13}
+ @keyframes ticking{to{transform:rotate(360deg)}}
+ @keyframes unfold{from{transform:translate(40px,65px) rotate(35deg) scale(.58);opacity:0}to{transform:none;opacity:1}}
+ @keyframes almanac{0%,100%{scale:1;opacity:.72}65%{scale:1.36;opacity:0}}
+}
+@media(min-width:881px) and (max-width:1320px){
+ .still-life .citrus{right:-19%}
+ .still-life .little-berry{right:7%}
+ .still-life .last-fruit{right:3%}
+}
+@media(max-width:880px){
+ .still-life .citrus{right:-18%;top:53%;width:52%}
+ .still-life .last-leaf{top:73%;right:19%;width:13%}
+ .still-life .last-fruit{bottom:8%;right:7%;width:11%}
+ .still-life .little-berry{bottom:7%;right:20%}
+ .herbs .menu-sprig{bottom:3%;left:-6%}
+ .herbs .side-sprig{top:15%;width:21%;right:-6%}
+ .herbs .side-berry{left:10%;width:8%;bottom:17%}
+ #recipes .cook-text h2{font-size:clamp(32px,7vw,56px);max-width:100%;margin-inline:auto}
+ #recipe-rack{justify-content:center;max-width:100%}
+ #recipes #pantry{margin:var(--space-sm) 0}
+ .cook-text{max-width:100%}
+ #recipe-rack{margin-top:var(--space-sm)}
+ #events .section-top{align-items:start}
+ .time-face{width:33px;height:33px}
+}
+@media(max-width:585px){
+ #events .timezone{font-size:14px}
+ .still-life .citrus{right:-28%;top:69%;width:63%}
+ .still-life .last-leaf{right:-3%;width:22%;top:61%}
+ .still-life .last-fruit{bottom:7%;right:8%}
+ .still-life .little-berry{bottom:6%;right:21%}
+ #courses{gap:var(--space-xs)}
+ .herbs .side-sprig{top:24%;width:16%}
+ .herbs .menu-sprig{display:none}
+ #recipe-rack{gap:var(--space-xs)}
+ #courses button{width:54px}
+}
+@media(prefers-reduced-motion:reduce){.time-face b{display:none}}
+

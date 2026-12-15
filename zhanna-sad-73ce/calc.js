@@ -30,6 +30,114 @@ export function estimateEnergy({ sex, activity, ...input }) {
 }
 
 const number = new Intl.NumberFormat('ru-RU', { useGrouping: 'always' });
+const instances = new WeakMap();
+const radius = 145;
+const perimeter = 2 * Math.PI * radius;
+
+function dialTemplate() {
+  // One graduation for every percent, with longer marks at multiples of five and ten.
+  const marks = ['', '', ''];
+  for (let i = 0; i < 100; i++) {
+    const level = i % 10 === 0 ? 2 : i % 5 === 0 ? 1 : 0;
+    const angle = 2 * Math.PI * i / 100;
+    const point = r => (Math.sin(angle) * r).toFixed(2) + ' ' + (-Math.cos(angle) * r).toFixed(2);
+    marks[level] += 'M' + point(162) + 'L' + point([166, 170, 175][level]);
+  }
+  return `<svg class="calc-dial" viewBox="-180 -180 360 360" aria-hidden="true" focusable="false" fill="none">
+    <g class="calc-ticks">${marks.map(d => '<path d="' + d + '"/>').join('')}</g>
+    <circle class="calc-inner" r="127"/>
+    <g class="calc-sectors" transform="rotate(-90)">
+      <circle class="calc-empty" r="${radius}"/>
+      <circle class="calc-arc-rest" r="${radius}" stroke-dashoffset="-3"/>
+      <circle class="calc-arc-extra" r="${radius}" stroke-dashoffset="-3" transform="scale(1 -1)"/>
+      <g class="calc-traces" stroke-dasharray="36 ${perimeter}" opacity="0">
+        <circle r="${radius}"/>
+        <circle r="${radius}" transform="scale(1 -1)"/>
+      </g>
+    </g>
+    <g class="calc-index">
+      <circle cy="-145" r="12"/>
+      <circle cy="-145" r="5"/>
+    </g>
+  </svg>`;
+}
+
+// Only the decorative arcs interpolate. Text and accessibility output always contain the calculation.
+function bindDial(root, reduced) {
+  const svg = root.querySelector('.calc-dial');
+  const base = svg.querySelector('.calc-arc-rest');
+  const extra = svg.querySelector('.calc-arc-extra');
+  const marker = svg.querySelector('.calc-index');
+  const ticks = svg.querySelector('.calc-ticks');
+  const traces = svg.querySelector('.calc-traces');
+  let rest = 0, active = 0, target = 0, frame = 0, signal, observer;
+  let visible = !('IntersectionObserver' in window);
+  let entered = visible;
+
+  function draw(a, b) {
+    rest = a;
+    active = b;
+    base.setAttribute('stroke-dasharray', Math.max(0, a * perimeter - 6) + ' ' + perimeter);
+    extra.setAttribute('stroke-dasharray', Math.max(0, b * perimeter - 6) + ' ' + perimeter);
+    marker.setAttribute('transform', 'rotate(' + a * 360 + ')');
+    marker.setAttribute('opacity', Math.max(0, (a + b - .91) / .09));
+  }
+  function settle() {
+    cancelAnimationFrame(frame);
+    signal?.cancel();
+    traces.setAttribute('opacity', '0');
+    draw(target, target ? 1 - target : 0);
+  }
+  function transition(initial) {
+    if (!target || reduced.matches || !visible) return settle();
+    cancelAnimationFrame(frame);
+    signal?.cancel();
+    const a = initial ? 0 : rest, b = initial ? 0 : active;
+    const goal = target;
+    const start = performance.now(), duration = initial ? 1100 : 610;
+    function tick(now) {
+      const progress = Math.max(0, Math.min(1, (now - start) / duration));
+      const blend = 1 - (1 - progress) ** 3;
+      draw(a + (goal - a) * blend, b + (1 - goal - b) * blend);
+      // Changing weight can alter the total while leaving the split nearly unchanged.
+      // A brief highlight follows each existing arc to the new division.
+      if (a && b) {
+        const distance = 1 - (1 - progress) ** 2;
+        traces.setAttribute('opacity', progress < 1 ? Math.sin(Math.PI * progress) * .85 : 0);
+        traces.firstElementChild.setAttribute('stroke-dashoffset', -6 - (rest * perimeter - 55) * distance);
+        traces.lastElementChild.setAttribute('stroke-dashoffset', -6 - (active * perimeter - 55) * distance);
+      }
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    }
+    tick(start);
+    signal = ticks.animate?.([
+      { transform: initial ? 'rotate(-36deg) scale(.91)' : 'rotate(-3.6deg) scale(.985)', opacity: .36 },
+      { transform: 'rotate(0) scale(1)', opacity: 1 }
+    ], { duration, easing: 'cubic-bezier(.16,.78,.28,1)' });
+  }
+  if (!visible) {
+    observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible && !entered) {
+        entered = true;
+        transition(true);
+      } else if (!visible) settle();
+    }, { threshold: .12 });
+    observer.observe(svg);
+  }
+  reduced.addEventListener('change', settle);
+  return {
+    set(energy) {
+      target = energy ? energy.resting / energy.total : 0;
+      transition(false);
+    },
+    destroy() {
+      observer?.disconnect();
+      reduced.removeEventListener('change', settle);
+      settle();
+    }
+  };
+}
 
 function fieldTemplate({ key, label, example, min, max }) {
   return `<div class="calc-field">
@@ -43,6 +151,7 @@ function fieldTemplate({ key, label, example, min, max }) {
 
 // All markup comes from this module. No form action, storage or outbound request.
 export function mountCalc(root) {
+  instances.get(root)?.();
   root.innerHTML = `
     <div class="calc-layout">
       <div class="calc-inputs">
@@ -81,22 +190,28 @@ export function mountCalc(root) {
       </div>
       <div class="calc-result">
         <output class="calc-output" for="calc-age calc-height calc-weight calc-activity" aria-live="polite" aria-atomic="true">
+          ${dialTemplate()}
           <span class="calc-caption"></span>
           <span class="calc-figure"><span class="calc-value"></span><span class="calc-unit">ккал в день</span></span>
         </output>
         <div class="calc-composition">
           <div class="calc-track" aria-hidden="true"><div class="calc-base"></div></div>
           <div class="calc-legend">
-            <span>В покое <b class="calc-rest"></b></span>
-            <span>Дополнительно <b class="calc-extra"></b></span>
+            <span>В покое <b class="calc-rest"></b><small class="calc-rest-pct"></small></span>
+            <span>Дополнительно <b class="calc-extra"></b><small class="calc-extra-pct"></small></span>
           </div>
         </div>
+        <div class="calc-actions">
         <details class="calc-method">
           <summary>Как это считается?</summary>
           <p>По формуле Миффлина — Сан Жеора мы оцениваем расход в покое с учётом пола, возраста, роста и веса. Затем умножаем его на коэффициент активности<span class="calc-factor"></span> и округляем результат.</p>
           <p>Оценка для взрослых от 19 до 78 лет. Фактический расход может отличаться. Во время беременности и грудного вскармливания расчёт не подходит.</p>
         </details>
-        <a class="calc-discuss" href="#contacts">Обсудить с Жанной</a>
+        <a class="calc-discuss" href="#contacts">Обсудить с Жанной
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg>
+        </a>
+        </div>
       </div>
     </div>`;
 
@@ -106,8 +221,11 @@ export function mountCalc(root) {
   const figure = find('.calc-value');
   const result = find('.calc-result');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const dial = bindDial(root, reduced);
   let animation;
   let example = true;
+  const release = () => { animation?.cancel(); dial.destroy(); };
+  instances.set(root, release);
 
   function validate({ input, field }) {
     const invalid = readNumber(field, input.value) === null;
@@ -138,8 +256,13 @@ export function mountCalc(root) {
     }
     find('.calc-rest').textContent = energy ? number.format(energy.resting) + ' ккал' : '—';
     find('.calc-extra').textContent = energy ? number.format(energy.total - energy.resting) + ' ккал' : '—';
-    find('.calc-base').style.transform = 'scaleX(' + (energy ? 1 / energy.factor : 0) + ')';
+    const share = energy ? energy.resting / energy.total : 0;
+    const percentage = Math.round(100 * share);
+    find('.calc-rest-pct').textContent = energy ? percentage + ' %' : '';
+    find('.calc-extra-pct').textContent = energy ? (100 - percentage) + ' %' : '';
+    find('.calc-base').style.transform = 'scaleX(' + share + ')';
     find('.calc-factor').textContent = energy ? ' ' + number.format(energy.factor) : '';
+    dial.set(energy);
   }
 
   for (const [index, control] of controls.entries()) {
@@ -180,4 +303,5 @@ export function mountCalc(root) {
     controls[0].input.focus();
   });
   refresh();
+  return release;
 }

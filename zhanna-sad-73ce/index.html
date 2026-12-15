@@ -15,17 +15,22 @@
   <link rel="icon" type="image/svg+xml" href="img/mark.svg">
   <link rel="preload" href="fonts/prata.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="fonts/fonts.css">
-  <link rel="stylesheet" href="tokens.css">
-  <link rel="stylesheet" href="base.css">
-  <link rel="stylesheet" href="site.css">
-  <link rel="stylesheet" href="content.css">
-  <link rel="stylesheet" href="calc.css">
-  <link rel="stylesheet" href="winter.css">
-  <link rel="stylesheet" href="orchard.css">
-  <link rel="stylesheet" href="motion.css">
-  <link rel="modulepreload" href="apple.js">
-  <script type="module" src="site.js"></script>
+  <link rel="stylesheet" href="fonts/fonts.css?v=7fb2bab89922">
+  <link rel="stylesheet" href="tokens.css?v=7fb2bab89922">
+  <link rel="stylesheet" href="base.css?v=7fb2bab89922">
+  <link rel="stylesheet" href="site.css?v=7fb2bab89922">
+  <link rel="stylesheet" href="content.css?v=7fb2bab89922">
+  <link rel="stylesheet" href="calc.css?v=7fb2bab89922">
+  <link rel="stylesheet" href="winter.css?v=7fb2bab89922">
+  <link rel="stylesheet" href="orchard.css?v=7fb2bab89922">
+  <link rel="stylesheet" href="motion.css?v=7fb2bab89922">
+  <link rel="stylesheet" href="plan.css?v=7fb2bab89922">
+  <link rel="stylesheet" href="editorial.css?v=7fb2bab89922">
+  <link rel="stylesheet" href="harvest.css?v=7fb2bab89922">
+  <link rel="stylesheet" href="almanac.css?v=7fb2bab89922">
+  <link rel="stylesheet" href="gallery.css?v=7fb2bab89922">
+  <link rel="modulepreload" href="apple.js?v=7fb2bab89922">
+  <script type="module" src="site.js?v=7fb2bab89922"></script>
   <meta property="og:url" content="https://etozhejohan.github.io/workaem-previews/zhanna-sad-73ce/">
   <meta property="og:type" content="website">
   <link rel="canonical" href="https://etozhejohan.github.io/workaem-previews/zhanna-sad-73ce/">
@@ -34,6 +39,7 @@
 <body>
   <a class="skip" href="#main">К содержанию</a>
   <div id="top" class="opening">
+    <div class="canopy" aria-hidden="true"><div class="ray-bed"></div><div class="lens"></div></div>
     <header class="mast wrap">
       <a class="identity" href="#top">
         <img src="img/mark.svg" width="48" height="48" alt="">
@@ -65,8 +71,8 @@
         </div>
       </div>
       <div class="plating" id="orchard" role="group" aria-label="Интерактивное яблоко">
-        <div class="orbit o1" aria-hidden="true"><i></i></div>
-        <div class="orbit o2" aria-hidden="true"><i></i></div>
+        <div class="trace" aria-hidden="true"></div>
+        <div class="extras" aria-hidden="true"><img src="img/mint.webp" alt=""><img src="img/blueberry.webp" alt=""><img src="img/raspberry.webp" alt=""><img src="img/mint.webp" alt=""></div>
         <div class="shade" aria-hidden="true"></div>
         <button id="fruit" type="button" aria-label="Разделить яблоко">
           <span class="apple-poster" aria-hidden="true">
@@ -80,6 +86,11 @@
       </div>
       <a class="scroll" href="#about"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18m-6-6 6 6 6-6"/></svg>Листайте вниз</a>
       <div class="apple-tools">
+        <div class="picker" role="group" aria-label="Выберите фрукт">
+          <button type="button" aria-pressed="true" aria-label="Яблоко" title="Яблоко"><img src="img/apple.webp" alt=""></button>
+          <button type="button" aria-pressed="false" aria-label="Апельсин" title="Апельсин"><img src="img/orange.webp" alt=""></button>
+          <button type="button" aria-pressed="false" aria-label="Киви" title="Киви"><img src="img/kiwi1.webp" alt=""></button>
+        </div>
         <button id="split" type="button">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg>
           <span>Разделить яблоко</span>
@@ -116,11 +127,22 @@
       <div class="wrap"><h2>Калькулятор калорий</h2><div id="calculator"></div></div>
     </section>
     <section class="band" id="recipes">
+      <div class="herbs" aria-hidden="true">
+        <img class="menu-sprig" src="img/mint.webp" alt="">
+        <img class="side-sprig" src="img/mint.webp" alt="">
+        <img class="side-berry" src="img/blueberry.webp" alt="">
+      </div>
       <div class="wrap menu-book">
         <div class="cook-text">
           <h2>Что приготовить?</h2>
           <p id="pantry"></p>
           <button type="button" class="text-link" id="read-recipe" aria-haspopup="dialog">Смотреть рецепт <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+          <div id="recipe-rack" hidden>
+            <div id="courses" aria-label="Выбор блюда" role="group"></div>
+            <button type="button" class="round" id="cycle" aria-label="Остановить смену блюд">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path class="stop" d="M9 6v12M15 6v12"/><path class="play" d="M7 5l11 7-11 7Z"/></svg>
+            </button>
+          </div>
         </div>
       <div class="serving" role="region" aria-label="Идеи блюд" aria-roledescription="Карусель">
         <div class="plate" id="plate">
@@ -130,12 +152,12 @@
       </div>
       <div class="pager">
         <button type="button" class="round" id="prev" aria-label="Предыдущее блюдо"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
-        <button type="button" id="dish" aria-haspopup="dialog"><span id="dish-name" aria-live="polite">Боул с лососем</span><span class="dish-hint">Открыть рецепт</span></button>
+        <button type="button" id="dish" aria-haspopup="dialog"><span aria-hidden="true" id="course-count"></span><span id="dish-name" aria-live="polite">Боул с лососем</span><span class="dish-hint">Открыть рецепт</span></button>
         <button type="button" class="round" id="next" aria-label="Следующее блюдо"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
       </div>
       </div>
     </section>
-    <section class="band" id="events">
+    <section class="band light" id="events">
       <div class="wrap">
         <div class="section-top"><h2 data-field="eventsTitle">Встречи в «Ядре»</h2><span class="timezone">Время Кемерова</span></div>
         <div class="agenda"><div id="calendar" aria-label="Календарь встреч" role="group"></div><div class="ruled" id="event-list"></div></div>
@@ -151,6 +173,12 @@
       <div class="wrap faqs"><h2 data-field="faqTitle">Частые вопросы</h2><div class="ruled" id="questions"></div></div>
     </section>
     <section class="band" id="contacts">
+      <div class="still-life" aria-hidden="true">
+        <img class="citrus" src="img/orange1.webp" alt="">
+        <img class="little-berry" src="img/blueberry.webp" alt="">
+        <img class="last-leaf" src="img/mint.webp" alt="">
+        <img class="last-fruit" src="img/raspberry.webp" alt="">
+      </div>
       <div class="wrap contact">
         <div><h2 data-field="contactTitle">С чего начнём?</h2><p data-field="contactText">Расскажите, что хотите изменить в питании. Я помогу выбрать формат и предложу время для встречи.</p><a class="cta" id="tg-contact" target="_blank" rel="noopener noreferrer" href="https://t.me/zhanna_consultant">Написать Жанне</a></div>
         <address><a id="phone" data-field="phone" href="tel:+79235312390">+7 923 531-23-90</a><p><span data-field="city">Кемерово</span><span data-field="address">Солнечный бульвар, 4</span></p><a class="text-link" id="map" target="_blank" rel="noopener noreferrer" href="https://2gis.ru/kemerovo/firm/70000001111095862">Показать на карте</a></address>

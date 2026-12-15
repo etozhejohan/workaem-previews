@@ -1,8 +1,12 @@
-import {mountMotion} from './motion.js'
-import {orchard} from './orchard.js'
-import {mountCalc} from './calc.js'
-import {mountWinter} from './winter.js'
-import {mountSections,openModal,icon,esc,mediaURL,tgURL} from './sections.js'
+import {mountMotion} from './motion.js?v=7fb2bab89922'
+import {mountEditorial} from './editorial.js?v=7fb2bab89922'
+import {mountPlan} from './plan.js?v=7fb2bab89922'
+import {almanac,setupDishes,noteDish} from './almanac.js?v=7fb2bab89922'
+import {landscape} from './harvest.js?v=7fb2bab89922'
+import {orchard} from './orchard.js?v=7fb2bab89922'
+import {mountCalc} from './calc.js?v=7fb2bab89922'
+import {mountWinter} from './winter.js?v=7fb2bab89922'
+import {mountSections,openModal,icon,esc,mediaURL,tgURL} from './sections.js?v=7fb2bab89922'
 
 const $ = id => document.getElementById(id)
 const motion = matchMedia('(prefers-reduced-motion: reduce)')
@@ -23,7 +27,7 @@ function drawTitle(text) {
   const title=$('headline')
   title.classList.toggle('long-title',text.length>22)
   if (text.trim().replace(/\s+/g,' ')==='Худеем грамотно') {
-    title.innerHTML='Худеем<svg class="leaf-sign" aria-hidden="true" viewBox="0 0 84 78"><path pathLength="1" d="M5 69Q18 40 56 23M21 47Q19 27 38 16C53 7 67 11 76 5 71 32 51 50 21 47Z"/><path pathLength="1" d="M11 57C0 44 0 27 9 14 15 22 17 29 16 35"/></svg>\nграмотно'
+    title.innerHTML='<span class="title-top">Худеем<svg class="leaf-sign" aria-hidden="true" viewBox="0 0 84 78"><path pathLength="1" d="M5 69Q18 40 56 23M21 47Q19 27 38 16C53 7 67 11 76 5 71 32 51 50 21 47Z"/><path pathLength="1" d="M11 57C0 44 0 27 9 14 15 22 17 29 16 35"/></svg></span> <span class="title-end">грамотно<svg class="ink-line" aria-hidden="true" viewBox="0 0 530 46" preserveAspectRatio="none"><path pathLength="1" d="M9 33Q133 0 485 11 Q558 13 490 17 Q408 19 339 34"/></svg></span>'
   } else title.textContent=text
 }
 
@@ -78,15 +82,16 @@ async function setDish(direction) {
     if(num!==turn) return
     before.removeAttribute('id')
     if(!motion.matches && before.animate) {
-      const fx=before.animate([{opacity:1,transform:'rotate(0)'},{opacity:0,transform:'rotate('+(-direction*13)+'deg) scale(.93)'}],{duration:420,easing:'ease-out',fill:'forwards'})
+      const fx=before.animate([{opacity:1,transform:'rotate(0)'},{opacity:0,transform:'rotate('+(-Math.sign(direction)*24)+'deg) translateX('+(-Math.sign(direction)*8)+'%) scale(.78)'}],{duration:420,easing:'ease-out',fill:'forwards'})
       fx.onfinish=()=>before.remove()
     } else before.remove()
     pic.id='meal'
     $('plate').insertBefore(pic,$('pins'))
-    frames(pic,[{opacity:0,transform:'rotate('+(direction*20)+'deg) scale(.87)'},{opacity:1,transform:'none'}],770)
+    frames(pic,[{opacity:0,transform:'rotate('+(Math.sign(direction)*33)+'deg) translateX('+(Math.sign(direction)*18)+'%) scale(.71)'},{opacity:1,transform:'none'}],770)
   }
   pic.alt=d.name
   hotspots(d)
+  noteDish(current,list)
   $('dish-name').textContent=d.name
   $('pantry').textContent=d.ingredients
   $('read-recipe').firstChild.nodeValue=d.recipe?'Смотреть рецепт ':'Смотреть блюдо '
@@ -141,11 +146,14 @@ function render(data) {
     img.alt=s.aboutImage==='img/about.webp'?'Блокнот для записей о питании и свежие овощи':s.name
   }
   current=0
+  setupDishes(content.dishes,setDish)
   setDish(0)
   cleanWinter?.()
   cleanWinter=mountWinter($('winter'),s.winter)
   mountSections(content)
   mountMotion()
+  mountPlan(content)
+  mountEditorial(content)
   $('failure').hidden=true
   if (location.hash && document.getElementById(location.hash.slice(1))) {
     requestAnimationFrame(()=>$(location.hash.slice(1))?.scrollIntoView({behavior:'instant'}))
@@ -172,7 +180,7 @@ async function start(){
     })
     window.opener.postMessage({type:'zhanna-ready'},location.origin)
   } else {
-    const res=await fetch('content.json')
+    const res=await fetch('content.json' + '?v=7fb2bab89922')
     if(!res.ok)throw Error('Не удалось получить данные')
     const {content:data}=await res.json()
     render(data)
@@ -183,5 +191,7 @@ if(!isPreview && !location.hash) {
   frames(document.querySelector('.intro'),[{opacity:.18,transform:'translateY(16px)'},{opacity:1,transform:'none'}],790)
 }
 orchard()
+landscape()
+almanac()
 
 

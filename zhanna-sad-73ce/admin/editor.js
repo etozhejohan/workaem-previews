@@ -1,7 +1,7 @@
-import {pages, must, limit, problem} from './schema.js'
-import {icon} from './icons.js'
-import {changedTabs, count, setupCommands} from './commands.js'
-import {setupDrop, setupReorder} from './gestures.js'
+import {pages, must, limit, problem} from './schema.js?v=7fb2bab89922'
+import {icon} from './icons.js?v=7fb2bab89922'
+import {changedTabs, count, setupCommands} from './commands.js?v=7fb2bab89922'
+import {setupDrop, setupReorder} from './gestures.js?v=7fb2bab89922'
 
 const $ = id => document.getElementById(id)
 const demo = true
@@ -41,7 +41,7 @@ function ask(title,body,verb){
 }
 async function api(path, method = 'GET'){
   if (method !== 'GET' || path !== 'content') throw Error('Доступно только владельцу.')
-  const res = await fetch('content.json', {credentials:'omit', cache:'no-store'})
+  const res = await fetch('content.json' + '?v=7fb2bab89922', {credentials:'omit', cache:'no-store'})
   if (!res.ok) throw Error('Не удалось загрузить содержимое сайта.')
   return res.json()
 }
