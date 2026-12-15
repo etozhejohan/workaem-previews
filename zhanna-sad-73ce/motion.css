@@ -1,0 +1,189 @@
+/* Hallmark · component: motion for the consultation, calculator and calendar · theme: Hedgerow · genre: editorial · v2.0.0 */
+/* Motion follows an actual reading order. Core content works with this sheet or the module absent. */
+:root {
+  --mv-curve:cubic-bezier(.16,.83,.26,1);
+  --mv-foil:color-mix(in srgb,var(--lime) 13%,var(--transparent));
+}
+@media (prefers-reduced-motion:no-preference) {
+  .mv-on #about-image {
+    transition:none;
+    transform:translateY(var(--mv-pan,0)) scale(1.14);
+  }
+  .mv-on #contacts h2 {position:relative;width:fit-content}
+  .mv-sprig {
+    display:block;
+    position:absolute;
+    inline-size:min(75%,304px);
+    inset:auto 0 -.28em auto;
+    fill:none;
+    stroke:var(--lime);
+    stroke-width:2;
+    stroke-linecap:round;
+    stroke-dasharray:1;
+    pointer-events:none;
+    overflow:visible;
+  }
+  .mv-on #channel,
+  .mv-on #map,
+  .mv-on .foot .docs a {position:relative}
+  .mv-on #channel::after,
+  .mv-on #map::after,
+  .mv-on .foot .docs a::after {
+    content:"";
+    position:absolute;
+    inset:auto 0 -1px;
+    block-size:2px;
+    background:currentColor;
+    transform:scaleX(0);
+    transform-origin:right;
+    transition:transform .44s var(--mv-curve);
+    pointer-events:none;
+  }
+  .mv-on .foot .docs a::after {block-size:1px;bottom:0}
+  .mv-on .foot .docs a:hover {text-decoration:none}
+  .mv-on :is(#channel,#map,.foot .docs a):is(:hover,:focus-visible)::after {
+    transform:scaleX(1);
+    transform-origin:left;
+  }
+  .mv-on .mv-row {position:relative}
+  .mv-on .mv-row::after {
+    content:"";
+    position:absolute;
+    inset:auto 0 -1px;
+    block-size:1px;
+    background:var(--lime);
+    pointer-events:none;
+    transform-origin:left;
+    animation:mv-stroke .93s var(--mv-curve) both;
+  }
+  .mv-on .foot.mv-row::after {inset:-1px 0 auto}
+  .mv-on .light .mv-row::after {background:var(--line)}
+  @keyframes mv-stroke {
+    0% {transform:scaleX(.04);opacity:.2}
+    55% {opacity:.85}
+    100% {transform:scaleX(1);opacity:0}
+  }
+  .mv-on .ruled summary {position:relative}
+  .mv-on .ruled summary::before {
+    content:"";
+    position:absolute;
+    inset:0;
+    background:linear-gradient(to right, var(--mv-foil), var(--transparent));
+    transform:scaleX(0);
+    transform-origin:left;
+    transition:transform .52s var(--mv-curve), opacity .3s;
+    opacity:0;
+    pointer-events:none;
+  }
+  .mv-on #questions summary::before {
+    background:linear-gradient(to right, var(--haze), var(--transparent));
+  }
+  .mv-on .ruled summary>span {position:relative}
+  .mv-on .ruled summary>span:first-child {
+    transition:transform .42s var(--mv-curve);
+  }
+  .mv-on .ruled summary:focus-visible::before {transform:scaleX(1);opacity:1}
+  .mv-on .ruled summary:focus-visible>span:first-child {transform:translateX(6px)}
+  /* Animate the grid itself so a close remains visible on WebKit too.
+     The native disclosure still owns activation, keyboard handling and state. */
+  @supports selector(details::details-content) {
+    .mv-on .ruled details {
+      display:grid;
+      grid-template-columns:minmax(0,1fr);
+      grid-template-rows:max-content 0fr;
+      align-content:start;
+      transition:grid-template-rows .34s cubic-bezier(.27,.58,.21,1);
+    }
+    .mv-on .ruled details[open] {grid-template-rows:max-content 1fr}
+    .mv-on .ruled details::details-content {
+      display:block;
+      min-block-size:0;
+      overflow-y:clip;
+      content-visibility:visible;
+    }
+    .mv-on .ruled details:not([open]) .more {
+      pointer-events:none;
+      interactivity:inert;
+      visibility:hidden;
+      transition:visibility 0s .34s;
+    }
+  }
+  .mv-on .calc-track {transform-origin:left center}
+  .mv-on .calc-result {position:relative}
+  .mv-on .mv-reels {
+    position:absolute;
+    display:flex;
+    background:var(--cream);
+    overflow:clip;
+    pointer-events:none;
+    user-select:none;
+    white-space:pre;
+  }
+  /* Use the actual glyph widths of the proportional numerals, including the thin 1. */
+  .mv-reels>span {position:relative;display:block}
+  .mv-reels>span::before {content:attr(data-glyph);visibility:hidden}
+  .mv-reels>span>span {position:absolute;inset:0 auto auto 50%;translate:-50% 0;text-align:center}
+  .mv-reels .mv-roll {transform:translateY(-80%)}
+  .mv-on .calc-field label {
+    transform-origin:left;
+    transition:transform .34s var(--mv-curve);
+  }
+  .mv-on .calc-field:focus-within label {transform:translateY(-3px)}
+  .mv-on .calc-sex input:checked+span {animation:mv-select .32s var(--mv-curve)}
+  @keyframes mv-select {
+    from {transform:scale(.88)}
+    to {transform:scale(1)}
+  }
+  .mv-on .month-days button {position:relative}
+  .mv-on .month-days button::after {
+    content:"";
+    position:absolute;
+    inset:-1px;
+    border-radius:50%;
+    border:1px solid var(--lime);
+    pointer-events:none;
+    opacity:0;
+    transition:transform .32s var(--mv-curve),opacity .24s;
+  }
+  .mv-on .month-days button:is(:hover,:focus-visible)::after {opacity:.85;transform:scale(1.22)}
+  .mv-on .counter button:active svg {transform:scale(.74)}
+  .mv-on .counter svg,
+  .mv-on .month-nav svg,
+  .mv-on .review-buttons svg,
+  .mv-on .meeting .outline svg,
+  .mv-on .foot .round svg {transition:transform .38s var(--mv-curve)}
+  .mv-on .meeting .outline:is(:hover,:focus-visible) svg {transform:rotate(45deg) translateX(2px)}
+  .mv-on .foot .round:is(:hover,:focus-visible) svg {transform:translateY(-3px)}
+  .mv-on :is(.month-nav,.review-buttons) button:first-child:enabled:is(:hover,:focus-visible) svg {transform:translateX(-4px)}
+  .mv-on :is(.month-nav,.review-buttons) button:last-child:enabled:is(:hover,:focus-visible) svg {transform:translateX(4px)}
+  .mv-on .shot .media-caption .icon {transition:transform .36s var(--mv-curve)}
+  .mv-on :is(button.shot:focus-visible,button.shot:hover) .media-caption .icon {transform:scale(1.2)}
+  .mv-on #tg-contact {overflow:clip}
+  .mv-on #tg-contact:is(:hover,:focus-visible) .icon {animation:mv-flight .65s var(--mv-curve)}
+  @keyframes mv-flight {
+    0% {transform:translate(0,0)}
+    38% {transform:translate(38px,-34px);opacity:0}
+    39% {transform:translate(-23px,29px);opacity:0}
+    100% {transform:translate(0,0);opacity:1}
+  }
+  @media(hover:hover) and (pointer:fine) {
+    .mv-on .ruled summary:hover::before {transform:scaleX(1);opacity:1}
+    .mv-on .ruled summary:hover>span:first-child {transform:translateX(12px)}
+    .mv-on #gallery .shot:hover .crop :is(img,video) {transform:scale(1.076)}
+    .mv-on #gallery button.shot .media-name {transition:transform .4s var(--mv-curve),color .25s}
+    .mv-on #gallery button.shot:hover .media-name {transform:translateX(6px)}
+  }
+  @supports (animation-timeline:view(inline)) {
+    @media(max-width:600px) {
+      .mv-on #gallery .crop {
+        animation:mv-slide linear both;
+        animation-timeline:view(inline);
+      }
+      @keyframes mv-slide {
+        0% {scale:.91}
+        42%,58% {scale:1}
+        100% {scale:.91}
+      }
+    }
+  }
+}

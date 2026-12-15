@@ -1,0 +1,100 @@
+:root{
+  --glow-core:#97c94249;
+  --glow-edge:#83b33d22;
+  --ring-edge:#e6ffc644;
+  --ring-faint:#e6ffc629;
+  --fruit-shadow:#0015059b;
+  --poster-shadow:#10090030;
+  --glare:#ffffff80;
+}
+.opening{background-color:var(--green)}
+.opening::before{opacity:.82}
+.orbit,#orchard::before,.shade{position:absolute;pointer-events:none}
+#orchard{--size:min(54vw,76svh,833px);isolation:isolate;min-height:calc(var(--size) * .91);touch-action:pan-y pinch-zoom}
+#orchard::before{content:"";width:128%;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side, var(--glow-core), var(--glow-edge) 48%,transparent 90%);transition:filter .6s}
+.winter #orchard::before{filter:hue-rotate(95deg) brightness(1.8)}
+.orbit{width:99%;height:43%;top:32%;border-radius:100%;border:1px solid var(--ring-edge);transform:rotate(-25deg);animation:orbit-sway 12s ease-in-out infinite alternate}
+.o2{width:95%;height:51%;top:27%;transform:rotate(32deg);border-color:var(--ring-faint);animation-direction:alternate-reverse;animation-duration:8s}
+.orbit i{position:absolute;inset:-1px;border-radius:50%}
+.orbit i::after{content:"";position:absolute;background:var(--lime);width:10px;height:10px;offset-path:ellipse(50% 50% at center);animation:sailing 9s linear infinite;border-radius:50%;box-shadow:0 0 15px var(--lime)}
+.o2 i::after{background:var(--cream);width:7px;height:7px;animation-duration:15s;animation-direction:reverse;animation-delay:-6s}
+@keyframes sailing{to{offset-distance:100%}}
+@keyframes orbit-sway{from{rotate:-9deg}to{rotate:12deg}}
+.shade{top:92%;width:68%;height:11%;border-radius:100%;background:radial-gradient(closest-side,var(--fruit-shadow),transparent);scale:var(--spread,1)}
+#fruit{position:absolute;width:var(--size);aspect-ratio:1;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:pan-y pinch-zoom;outline-offset:-20px}
+#fruit:focus-visible{outline:2px dashed var(--lime);border-radius:50%}
+#fruit:active{cursor:grabbing}
+#fruit-canvas,.apple-poster{width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+.apple-poster{scale:.93;transform:translateY(var(--breathe,0%)) rotate(var(--angle,6deg));filter:drop-shadow(0 10px 24px var(--poster-shadow))}
+.sliver{position:absolute;left:11%;width:78%;max-width:none;transform:translateY(-50%)}
+.s3{top:calc(30% - 12% * var(--s,0));z-index:4}
+.s2{top:calc(49% - 4.5% * var(--s,0));z-index:3}
+.s1{top:calc(61% + 4.5% * var(--s,0));z-index:2}
+.s0{top:calc(74% + 12% * var(--s,0));z-index:1}
+#fruit-canvas{opacity:0}
+.is-live #fruit-canvas{opacity:1}
+.is-live .apple-poster{display:none}
+.apple-tools{position:relative;grid-area:pager;display:flex;align-items:center;justify-content:center;gap:var(--space-lg);z-index:1}
+#split{display:inline-flex;align-items:center;gap:var(--space-sm);min-height:44px;font-size:15px;font-weight:700;transition:color .25s ease}
+#split svg{color:var(--lime);transition:transform .5s var(--speed)}
+#split:hover{color:var(--lime)}
+#split:hover svg{transform:translateY(-3px) rotate(12deg)}
+#freeze{height:42px;width:42px}
+#freeze svg{width:19px;height:19px;stroke-width:2.2}
+#freeze .play,#freeze.hold .stop{display:none}
+#freeze.hold .play{display:inline}
+.juice{position:absolute;z-index:2;pointer-events:none;width:16px;aspect-ratio:1;opacity:0;background:var(--lime);clip-path:polygon(50% 0,60% 39%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 39%)}
+.juice:nth-child(odd){background:var(--cream)}
+.is-paused .orbit,.is-paused .orbit i::after{animation-play-state:paused}
+@media(min-width:981px) and (max-width:1250px){.mast nav{gap:var(--space-md)}.mast{gap:var(--space-md)}.season span{display:none}}
+#recipes{position:relative;overflow:clip;isolation:isolate;background:var(--green);border-bottom:1px solid var(--lightstroke)}
+.menu-book{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);align-items:center;grid-template-areas:"text food" "text pager"}
+.cook-text{grid-area:text;position:relative;z-index:2;padding-right:var(--space-lg)}
+.cook-text h2{max-width:10em;margin:0}
+#pantry{font-size:clamp(17px,1.37vw,22px);margin:var(--space-lg) 0;color:var(--muted)}
+#read-recipe{color:var(--lime)}
+.serving{position:relative;display:grid;grid-area:food;place-items:center;aspect-ratio:1;width:100%;margin-block:-12% 0}
+#recipes .plate{width:118%}
+#recipes .pager{margin-top:var(--space-lg)}
+#recipes .meal{mask-image:radial-gradient(circle closest-side,var(--mask-solid) 81%,transparent 88%)}
+@media(max-width:880px){
+ #orchard{--size:min(96vw,532px);width:min(100%,520px);margin-top:var(--space-xs);min-height:var(--size)}
+ .apple-tools{margin-top:var(--space-xs);gap:var(--space-md)}
+ .menu-book{display:flex;flex-direction:column;text-align:center}
+ .cook-text{padding:0}
+ .cook-text h2{max-width:100%}
+ #pantry{margin:var(--space-sm) 0}
+ .serving{max-width:510px;margin:var(--space-md) 0 var(--space-3xs)}
+ #recipes .pager{margin-top:var(--space-sm)}
+}
+@media(max-width:585px){
+ #orchard{--size:min(91vw,44svh);min-height:var(--size);max-width:110%}
+ .intro{padding-top:clamp(20px,3.8svh,var(--space-xl))}
+ .intro p{margin-top:var(--space-sm)}
+ .actions{margin-top:20px}
+ .apple-tools{margin-top:0}
+ .lead-grid{padding-bottom:20px}
+ #split{font-size:14px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .scroll svg{animation:guidance 2.4s ease-in-out 2}
+ .identity{transform-origin:50% 72%;transition:transform .65s var(--speed)}
+ .identity:hover{transform:translateY(-2px)}
+ #read-recipe .icon{transition:translate .42s var(--speed)}
+ #read-recipe:hover .icon{translate:6px 0}
+ .mast nav a{animation:bloom .78s var(--speed) var(--lag,0s) backwards}
+ .mast nav a:nth-child(2){--lag:.05s}
+ .mast nav a:nth-child(3){--lag:.10s}
+ .mast nav a:nth-child(4){--lag:.15s}
+ .mast nav a:nth-child(5){--lag:.20s}
+ .mast nav a:nth-child(6){--lag:.25s}
+ .intro p{animation:bloom .9s var(--speed) .13s backwards}
+ .intro .actions{animation:bloom .9s var(--speed) .25s backwards}
+ .apple-tools{animation:bloom .9s var(--speed) .32s backwards}
+ .intro .cta{position:relative;overflow:hidden}
+ .intro .cta:before{content:"";position:absolute;pointer-events:none;inset:0 auto 0 -33%;width:30%;transform:skew(-25deg);background:linear-gradient(90deg,transparent,var(--glare),transparent);animation:shine 6.8s 1.2s ease-out 2}
+ @keyframes shine{0%{transform:translateX(-22%) skew(-25deg)}19%,100%{transform:translateX(510%) skew(-25deg)}}
+ @keyframes guidance{0%,70%,100%{translate:0 0}42%{translate:0 6px}}
+ @keyframes bloom{from{opacity:0;translate:0 18px}}
+}
+@media(prefers-reduced-motion:reduce){.orbit,.orbit i::after{animation:none}}

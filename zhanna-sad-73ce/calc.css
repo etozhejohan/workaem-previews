@@ -1,0 +1,253 @@
+/* Hallmark · component: energy calculator · genre: editorial · theme: hedgerow · states: 8 · contrast: pass · v2.0.0 */
+/* Critique: the number leads. The split below it represents the two contributions rather than a progress target. */
+.calc-layout {
+  --calc-text: var(--green);
+  --calc-dim: var(--line);
+  --calc-edge: color-mix(in srgb, var(--green) 59%, var(--cream));
+  --calc-hover: color-mix(in srgb, var(--green) 6%, var(--cream));
+  --calc-mark: color-mix(in srgb, var(--green) 37%, var(--lime));
+  --calc-error: color-mix(in srgb, var(--color-error) 48%, var(--dark));
+  --calc-ease: cubic-bezier(.16, 1, .3, 1);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--column-gap);
+  align-items: start;
+  margin-block-start: clamp(1.75rem, 4vi, 3.75rem);
+  color: var(--calc-text);
+  caret-color: var(--calc-text);
+  font: 500 1rem/1.5 var(--sans);
+  color-scheme: light;
+  font-variant-numeric: tabular-nums;
+}
+.calc-layout ::selection { color: var(--cream); background-color: var(--calc-text) }
+
+.calc-layout :is(input, select, button, summary, a):focus-visible {
+  outline: 2px solid var(--calc-text);
+  outline-offset: 3px;
+}
+.calc-layout :disabled { opacity: .55; cursor: not-allowed }
+.calc-layout :is(button, input, select) { margin: 0; color: inherit; font: inherit }
+.calc-layout :is(button, input, select, a, summary) { -webkit-tap-highlight-color: var(--transparent); touch-action: manipulation }
+.calc-visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  overflow: clip;
+}
+.calc-head, .calc-clear, .calc-local, .calc-legend, .calc-figure {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.calc-head, .calc-legend { justify-content: space-between }
+.calc-head { flex-wrap: wrap }
+.calc-sex {
+  display: inline-flex;
+  margin: 0;
+  padding: .1875rem;
+  border: 1px solid var(--calc-edge);
+  border-radius: 100px;
+  min-inline-size: 0;
+}
+.calc-sex label {
+  display: grid;
+  position: relative;
+  cursor: pointer;
+}
+.calc-sex label span {
+  display: grid;
+  place-items: center;
+  border-radius: 100px;
+  min-block-size: 2.75rem;
+  padding-inline: clamp(.9rem, 1.65vi, 1.6rem);
+  font-size: .9375rem;
+  font-weight: 700;
+  transition: color .18s, background-color .18s;
+}
+.calc-sex input {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.calc-sex input:checked + span,
+.calc-discuss {
+  background-color: var(--calc-text);
+  color: var(--cream);
+}
+.calc-sex input:focus-visible + span {
+  outline: 2px solid var(--calc-text);
+  outline-offset: 2px;
+}
+.calc-head .calc-clear {
+  justify-content: center;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: .9rem;
+  font-weight: 700;
+  color: var(--calc-dim);
+  cursor: pointer;
+}
+.calc-clear svg { transition: transform .36s var(--calc-ease) }
+.calc-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(.625rem, 1.5vi, 1.25rem);
+  margin-block: clamp(1.25rem, 2vi, 2rem) 1.125rem;
+}
+.calc-field label, .calc-week {
+  display: block;
+  margin: 0 0 .4rem;
+  font-size: .9375rem;
+  font-weight: 700;
+}
+.calc-field input, .calc-choice select {
+  display: block;
+  width: 100%;
+  min-height: 3.25rem;
+  appearance: none;
+  border-radius: 0;
+  border: 1px solid var(--calc-edge);
+  padding: .625rem .875rem;
+  background-color: var(--cream);
+  transition: border-color .16s, background-color .16s;
+}
+.calc-field input { font-size: 1.25rem; font-weight: 700 }
+.calc-field input:focus-visible, .calc-choice select:focus-visible { outline-offset: -2px }
+.calc-field input[aria-invalid="true"] { border-color: var(--calc-error) }
+.calc-field input[aria-invalid="true"] + span { color: var(--calc-error); font-weight: 700 }
+.calc-hint {
+  display: block;
+  margin-block-start: .25rem;
+  color: var(--calc-dim);
+  font-size: .8125rem;
+  line-height: 1.4;
+}
+.calc-choice { position: relative }
+.calc-choice select { padding-inline-end: 2.4rem; cursor: pointer; font-size: 1rem }
+.calc-choice svg {
+  pointer-events: none;
+  position: absolute;
+  inset-inline-end: .875rem;
+  inset-block-start: calc(50% - 10px);
+}
+.calc-inputs .calc-local {
+  margin: 1.25rem 0 0;
+  color: var(--calc-dim);
+  font: 500 .875rem/1.5 var(--sans);
+}
+.calc-local svg { flex: none }
+.calc-output, .calc-caption { display: block }
+.calc-caption { font-size: 1.0625rem; font-weight: 700 }
+.calc-figure {
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-md);
+  margin: 1.1rem 0 1.25rem;
+}
+.calc-value {
+  font: 400 clamp(4rem, 7vi, 6rem)/1.08 var(--serif);
+  letter-spacing: -.025em;
+  white-space: nowrap;
+}
+.calc-unit { color: var(--calc-dim); font-size: clamp(1.0625rem, 1.5vi, 1.375rem) }
+.calc-track {
+  height: .625rem;
+  background-color: var(--calc-mark);
+  border-radius: 1rem;
+  overflow: clip;
+}
+.calc-base {
+  height: 100%;
+  transform-origin: left center;
+  background-color: var(--calc-text);
+  transition: transform .55s var(--calc-ease);
+}
+.calc-legend { margin-top: .65rem; font-size: .875rem; color: var(--calc-dim) }
+.calc-legend span:last-child { text-align: end }
+.calc-legend b { display: block; color: var(--calc-text); white-space: nowrap; font-size: 1.0625rem }
+.calc-incomplete .calc-composition { visibility: hidden }
+.calc-method { margin-block: .6rem 1.1rem; border: 0; color: var(--calc-dim) }
+.calc-method summary {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  width: fit-content;
+  list-style: none;
+  cursor: pointer;
+  min-height: 2.75rem;
+  padding: 0;
+  font: 600 .9375rem/1.5 var(--sans);
+}
+.calc-method summary::-webkit-details-marker { display: none }
+.calc-method summary::after {
+  content: "";
+  width: .42rem;
+  height: .42rem;
+  border-inline-end: 1.5px solid currentColor;
+  border-block-end: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform .25s var(--calc-ease);
+}
+.calc-method[open] summary::after { transform: translateY(2px) rotate(225deg) }
+.calc-method p { margin: var(--space-2xs) 0 var(--space-sm); font: 500 .9375rem/1.55 var(--sans) }
+.calc-result .calc-discuss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  padding: .875rem 1.75rem;
+  border-radius: 100px;
+  text-decoration: none;
+  font-weight: 700;
+  transition: background-color .2s, color .2s;
+}
+@media (hover: hover) {
+  .calc-clear:hover svg { transform: rotate(-35deg) }
+  .calc-clear:hover, .calc-method summary:hover { color: var(--calc-text); text-decoration: underline; text-underline-offset: .3em }
+  .calc-sex input:not(:checked):hover + span,
+  .calc-field input:hover, .calc-choice select:hover { background-color: var(--calc-hover) }
+  .calc-discuss:hover { background-color: var(--calc-dim) }
+}
+.calc-clear:active, .calc-discuss:active, .calc-sex input:active + span, .calc-method summary:active { transform: translateY(1px) }
+@media (max-width: 57rem) {
+  .calc-layout { gap: 2rem }
+  .calc-figure { column-gap: .625rem }
+  .calc-result .calc-value { font-size: 3.75rem }
+  .calc-field input { padding-inline: var(--space-xs) }
+}
+@media (max-width: 48rem) {
+  .calc-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-lg) }
+  .calc-result { padding-block-start: 1.5rem; border-block-start: 1px solid var(--calc-edge) }
+  .calc-result .calc-value { font-size: clamp(3.125rem, 14vi, 4.5rem) }
+  .calc-figure { margin: var(--space-sm) 0 var(--space-md) }
+  .calc-inputs .calc-local { margin-top: var(--space-sm) }
+  .calc-result .calc-discuss { width: 100% }
+}
+@media (max-width: 25rem) {
+  .calc-clear span { display: none }
+  .calc-sex label span { font-size: .875rem; padding-inline: .8rem }
+  .calc-week, .calc-field label { font-size: .8125rem }
+  .calc-choice select { padding-inline: .6rem 1.7rem }
+  .calc-choice svg { inset-inline-end: .5rem; width: 16px }
+  .calc-field input { font-size: 1.0625rem; padding-inline: .4rem }
+  .calc-inputs .calc-local, .calc-legend { font-size: .8125rem }
+  .calc-fields { gap: var(--space-xs) }
+  .calc-caption { font-size: .975rem }
+  .calc-unit { font-size: 1rem }
+}
+@media (prefers-reduced-motion: reduce) {
+  .calc-layout *, .calc-layout *::after { transition: none }
+}
+@media (forced-colors: active) {
+  .calc-sex input:checked + span { text-decoration: underline }
+  .calc-result .calc-discuss { outline: 1px solid currentColor }
+}

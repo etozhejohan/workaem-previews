@@ -1,0 +1,34 @@
+/* Hallmark · Hedgerow · Зимний режим · Декоративный слой */
+/* Единая волна света от переключателя. Снег и лампы оставляют текст читаемым. */
+:root {
+  --winter-snow: #f5fbff;
+  --winter-wire: #ceb887;
+  --winter-light: #fffce9;
+  --winter-gold: #ffcc72;
+  --winter-ice: #acebff;
+}
+
+.winter-frost {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1000;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0;
+  transition: opacity 240ms cubic-bezier(.42, 0, .58, 1);
+}
+
+html.winter .winter-frost {
+  opacity: 1;
+  transition-duration: 420ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html .winter-frost { transition: none; }
+}
+
+@media print, (forced-colors: active) {
+  .winter-frost { display: none; }
+}

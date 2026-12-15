@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <base href="../">
+  <title>Демонстрация — Редактор сайта Жанны Богдановой</title>
+  <meta name="description" content="Редактирование программ, встреч, материалов и контактов на сайте Жанны Богдановой.">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="theme-color" content="#092f23">
+  <link rel="icon" href="img/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="admin/editor.css">
+  <script type="module" src="admin/editor.js"></script>
+</head>
+<body>
+  <section id="gate">
+    <div class="welcome">
+      <a href="./" class="brand"><img src="img/mark.svg" width="46" height="46" alt="">Жанна Богданова</a>
+      <div id="loading" role="status">Загружаем редактор…<div class="skeleton"></div></div>
+      <noscript>Для работы в редакторе включите JavaScript в браузере.</noscript>
+      <div id="signin" hidden></div>
+      <p role="alert" id="loadError"></p>
+      <button id="retry" hidden>Повторить</button>
+    </div>
+  </section>
+  <div id="workspace" hidden>
+    <aside id="rail">
+      <div class="brand"><img src="img/mark.svg" alt="" width="42" height="42"><span>Редактор сайта</span>
+        <button id="closeNav" class="square mobile" data-icon="close" aria-label="Закрыть меню"></button>
+      </div>
+      <button id="find" aria-label="Найти раздел или запись" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k"><i data-icon="search"></i>Поиск<kbd>Ctrl K</kbd></button>
+      <nav id="sections" aria-label="Разделы редактора"></nav>
+      <div class="rail-foot">
+        <a href="./" class="jump" target="_blank" rel="noopener noreferrer"><i data-icon="external"></i>Открыть сайт</a>
+        <div class="identity"><div><strong id="user"></strong><small id="access"></small></div>
+          <button id="exit" class="square" title="Выйти из редактора" aria-label="Выйти из редактора" data-icon="exit"></button>
+        </div>
+      </div>
+    </aside>
+    <div class="desk">
+      <div class="sticky">
+        <header class="toolbar">
+          <button id="menu" class="square mobile" data-icon="menu" aria-haspopup="dialog" aria-controls="drawer" aria-label="Разделы редактора"></button>
+          <div class="history">
+            <button id="undo" class="square" data-icon="undo" title="Отменить действие" aria-label="Отменить действие"></button>
+            <button id="redo" class="square" data-icon="redo" title="Повторить действие" aria-label="Повторить действие"></button>
+          </div>
+          <div class="work-status"><span id="status" role="status" aria-atomic="true"></span>
+          <button id="changes" class="quiet" aria-haspopup="dialog" hidden>Что изменилось?</button></div>
+          <button id="new" class="quiet" aria-label="Добавить запись" aria-haspopup="dialog" title="Добавить запись"><i data-icon="plus"></i><span>Добавить</span></button>
+          <button id="abort" class="quiet" hidden>Отменить загрузку</button>
+          <button id="preview" title="Предпросмотр" aria-label="Предпросмотр"><i data-icon="preview"></i><span>Предпросмотр</span></button>
+          <button id="publish" class="primary" aria-keyshortcuts="Control+S Meta+S"><i data-icon="check"></i><span id="saveLabel">Сохранить в демо</span></button>
+        </header>
+        <div id="message" hidden role="alert"><span></span><button class="square" aria-label="Закрыть подсказку" data-icon="close"></button></div>
+      </div>
+      <main>
+        <div id="demo" hidden><i data-icon="info"></i><span>В демо не добавляйте персональные данные, фото и видео с людьми. При обновлении страницы правки исчезнут.</span></div>
+        <div id="announcer" class="sr" role="status"></div>
+        <div id="page"></div>
+        <footer><button id="reset" class="quiet" hidden><i data-icon="reset"></i>Отменить все правки</button>
+          <small id="footnote"></small>
+        </footer>
+      </main>
+    </div>
+  </div>
+  <dialog id="drawer" aria-label="Разделы редактора"></dialog>
+  <dialog id="palette" aria-labelledby="palette-title">
+    <div class="dialog-name"><h2 id="palette-title">Поиск по сайту</h2><button class="square" id="cancelPalette" aria-label="Закрыть" data-icon="close"></button></div>
+    <div id="searchbar">
+      <i data-icon="search"></i>
+      <input id="query" type="search" placeholder="Например, цены или видео" aria-label="Найти раздел, поле или запись" autocomplete="off" maxlength="96" role="combobox" aria-controls="matches" aria-expanded="true" aria-autocomplete="list">
+    </div>
+    <p id="pal-note"></p>
+    <div id="matches" role="listbox" aria-label="Варианты"></div>
+    <div id="no-results" role="status" hidden>Совпадений нет. Попробуйте другое название.</div>
+  </dialog>
+  <dialog id="enlarge" aria-label="Просмотр файла">
+    <button class="square" id="closeMedia" data-icon="close" aria-label="Закрыть"></button>
+    <div id="media-view"></div>
+  </dialog>
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <form method="dialog">
+      <h2 id="confirm-title"></h2>
+      <p id="question"></p>
+      <div class="controls"><button value="cancel" autofocus>Отмена</button><button id="approve" class="primary" value="yes"></button></div>
+    </form>
+  </dialog>
+  <dialog id="auth" aria-label="Повторный вход"></dialog>
+</body>
+</html>
