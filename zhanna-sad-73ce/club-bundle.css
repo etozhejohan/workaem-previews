@@ -390,6 +390,8 @@ main {background:var(--paper)}
 #timetable {
   --tt-motion:cubic-bezier(.16,1,.3,1);
   --tt-hover:color-mix(in srgb,var(--orange) 9%,var(--paper));
+  --tt-wheel:clamp(2.48rem,10vw,7.1rem);
+  --tt-type:clamp(1.12rem,4.15vw,3rem);
   min-width:0;
   font-variant-numeric:tabular-nums;
   overflow-wrap:anywhere;
@@ -429,9 +431,27 @@ main {background:var(--paper)}
 }
 .tt-heading {
   flex-wrap:wrap;
-  margin-block-end:clamp(1.25rem,3vw,2.75rem);
+  margin-block-end:clamp(1.25rem,2.3vw,2.1rem);
 }
-#timetable .tt-heading h2 {margin:0;overflow-wrap:break-word;min-width:0;text-wrap:balance}
+#timetable .tt-heading h2 {
+  display:flex;
+  align-items:center;
+  gap:clamp(.8rem,2vw,2rem);
+  margin:0;
+  min-width:0;
+  font-size:clamp(2.45rem,5vw,4.45rem);
+  letter-spacing:-.055em;
+  text-wrap:balance;
+}
+#timetable .tt-pulse {
+  width:clamp(4.25rem,9.5vw,8.5rem);
+  height:auto;
+  stroke-width:4.5;
+  color:var(--orange);
+}
+.tt-pulse path:first-child {opacity:.38}
+.tt-pulse path:nth-child(2) {stroke-dasharray:34 66;stroke-dashoffset:-16}
+.tt-pulse path:last-child {stroke-dasharray:.35 99.65;stroke-width:8;stroke-dashoffset:-50}
 .tt-period {gap:.65rem;min-width:0}
 .tt-period strong {
   flex:1;
@@ -445,7 +465,7 @@ main {background:var(--paper)}
   place-items:center;
   width:44px;
   flex:none;
-  border:1px solid var(--rule);
+  border:1px solid var(--ink);
   border-radius:50%;
 }
 .tt-prev svg {rotate:180deg}
@@ -453,7 +473,9 @@ main {background:var(--paper)}
 .tt-rail {
   position:relative;
   isolation:isolate;
-  border-block:1px solid var(--rule);
+  color:var(--white);
+  background:var(--night);
+  border-radius:14px;
 }
 .tt-week,.tt-ink {
   display:grid;
@@ -465,49 +487,88 @@ main {background:var(--paper)}
   inset:0;
   pointer-events:none;
   user-select:none;
-  background:var(--night);
-  color:var(--paper);
+  background:var(--orange);
+  color:var(--night);
+  border-radius:inherit;
   clip-path:inset(0 calc((6 - var(--tt-index,0)) * 100% / 7) 0 calc(var(--tt-index,0) * 100% / 7));
 }
-.tt-rail::after {
-  content:"";
+.tt-watch {
   position:absolute;
-  inset:auto auto -1px 0;
+  inset:0 auto 0 0;
   width:calc(100% / 7);
-  height:4px;
-  background:var(--orange);
+  display:grid;
+  place-items:center;
+  color:var(--night);
   transform:translateX(calc(var(--tt-index,0) * 100%));
   pointer-events:none;
 }
+#timetable .tt-bezel {
+  width:var(--tt-wheel);
+  height:var(--tt-wheel);
+  stroke-width:3;
+}
+.tt-ticks {stroke-dasharray:.06 1.94;opacity:.48}
+.tt-sweep {transform-origin:50px 50px}
+.tt-sweep circle {fill:currentColor;stroke:none}
 #timetable :is(.tt-day,.tt-face) {
   min-width:0;
-  line-height:1.24;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:.85rem;
-  padding-block:1.3rem;
+  display:grid;
+  place-items:center;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:1.25rem var(--tt-wheel) 1.25rem;
+  gap:.38rem;
+  padding-block:clamp(.95rem,1.35vw,1.32rem);
 }
-#timetable .tt-day+.tt-day {border-inline-start:1px solid var(--rule)}
-.tt-face+.tt-face {border-inline-start:1px solid var(--night)}
+#timetable .tt-day:first-child {border-radius:14px 0 0 14px}
+#timetable .tt-day:last-child {border-radius:0 14px 14px 0}
+#timetable .tt-day+.tt-day {border-inline-start:1px solid var(--edge)}
+.tt-face+.tt-face {border-inline-start:1px solid var(--orange)}
 .tt-face::before {content:attr(data-label)}
-.tt-face::after {content:attr(data-date);color:var(--orange)}
-.tt-day span,.tt-face::before {font-size:.95rem;font-weight:600}
-.tt-day b,.tt-face::after {
-  font-size:clamp(1.5rem,2.3vw,2.125rem);
-  letter-spacing:-.035em;
+.tt-weekday,.tt-face::before {
+  font-size:1rem;
   font-weight:750;
-  transform-origin:center 80%;
+  line-height:1;
 }
-.tt-day[aria-current] span,.tt-today::before {text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
-#timetable .tt-day.tt-off {color:var(--subtle)}
+.tt-day::after,.tt-face::after {
+  content:attr(data-load);
+  font-size:.86rem;
+  line-height:1.2;
+  white-space:nowrap;
+  font-weight:600;
+}
+.tt-day::after {color:var(--dim)}
+.tt-drum {
+  display:grid;
+  width:100%;
+  height:100%;
+  place-items:center;
+  overflow:hidden;
+}
+.tt-drum b,.tt-drum::before {
+  grid-area:1/1;
+  font-size:var(--tt-type);
+  letter-spacing:-.055em;
+  font-weight:800;
+  line-height:1;
+  transform-origin:center 78%;
+}
+.tt-day[aria-current] .tt-weekday,.tt-today::before {
+  text-decoration:underline;
+  text-underline-offset:4px;
+  text-decoration-thickness:2px;
+}
+#timetable .tt-day.tt-off {color:var(--dim)}
+#timetable .tt-day:focus-visible {outline:3px solid var(--accent);outline-offset:3px}
 @supports not (clip-path:inset(0)) {
-  .tt-ink {display:none}
-  #timetable .tt-day[aria-pressed=true] {background:var(--night);color:var(--paper)}
+  .tt-ink,.tt-watch {display:none}
+  #timetable .tt-day[aria-pressed=true] {background:var(--orange);color:var(--night)}
+  #timetable .tt-day[aria-pressed=true]::after {color:inherit}
   #timetable .tt-book::before {display:none}
+  #timetable .tt-book:is(:hover,:focus-visible) {background:var(--orange)}
 }
 @media (forced-colors:active),print {
-  .tt-ink {display:none}
+  .tt-ink,.tt-watch,#timetable .tt-pulse {display:none}
+  .tt-rail {color:var(--night)}
   #timetable .tt-day[aria-pressed=true] {box-shadow:inset 0 0 0 2px currentColor;text-decoration:underline}
 }
 .tt-filters {
@@ -515,7 +576,7 @@ main {background:var(--paper)}
   grid-template-columns:minmax(0,1.12fr) minmax(0,1fr) minmax(0,.86fr) auto;
   align-items:end;
   gap:clamp(.875rem,3vw,3.5rem);
-  margin-block:1.9rem 2.5rem;
+  margin-block:1.55rem 2.1rem;
 }
 .tt-filter {
   display:block;
@@ -594,7 +655,7 @@ main {background:var(--paper)}
 .tt-list {list-style:none;margin:0;padding:0}
 .tt-row {
   display:grid;
-  grid-template-columns:minmax(0,1fr) minmax(0,2.4fr) minmax(0,1.4fr) auto;
+  grid-template-columns:minmax(0,1fr) minmax(0,2.55fr) minmax(0,1.2fr) auto;
   align-items:center;
   gap:1.25rem;
   padding-block:1.15rem;
@@ -602,17 +663,34 @@ main {background:var(--paper)}
   line-height:1.32;
 }
 .tt-time {
-  font-size:clamp(1.5rem,2.45vw,2.25rem);
-  font-weight:700;
-  letter-spacing:-.04em;
-  line-height:1.16;
+  font-size:clamp(1.61rem,2.96vw,2.65rem);
+  font-weight:800;
+  letter-spacing:-.055em;
+  line-height:1;
   white-space:nowrap;
   transform-origin:left center;
 }
-.tt-colon {color:var(--accent)}
+.tt-colon {color:var(--accent);margin-inline:.025em}
 .tt-row:has(.tt-past) .tt-colon {color:inherit}
 .tt-time small,.tt-title span {display:block;margin-top:.3rem}
-.tt-title strong {font-size:clamp(1.05rem,1.5vw,1.25rem);letter-spacing:-.015em}
+.tt-time small {line-height:1.35}
+.tt-title {
+  --tt-art:clamp(2.2rem,3.7vw,3rem);
+  position:relative;
+  padding-inline-start:calc(var(--tt-art) + 1rem);
+}
+.tt-title strong {font-size:clamp(1.05rem,1.65vw,1.38rem);letter-spacing:-.025em}
+#timetable .tt-sport {
+  position:absolute;
+  top:50%;
+  left:0;
+  translate:0 -50%;
+  width:var(--tt-art);
+  height:var(--tt-art);
+  stroke-width:2.2;
+}
+.tt-sport path:last-child {stroke:var(--orange);stroke-width:2.8}
+.tt-row:has(.tt-past) .tt-sport path {stroke:var(--subtle)}
 #timetable :is(.tt-book,.tt-link,summary) {
   display:inline-flex;
   align-items:center;
@@ -626,8 +704,11 @@ main {background:var(--paper)}
   position:relative;
   isolation:isolate;
   overflow:hidden;
-  border:1px solid currentColor;
-  border-radius:100px;
+  color:var(--paper);
+  background:var(--night);
+  border:1px solid var(--night);
+  border-radius:8px;
+  min-height:48px;
   padding-inline:1.15rem;
 }
 #timetable .tt-book::before {
@@ -640,8 +721,8 @@ main {background:var(--paper)}
 }
 #timetable .tt-book:focus-visible {color:var(--shade);border-color:var(--orange)}
 #timetable .tt-book:focus-visible::before {clip-path:circle(120% at 82% 50%)}
-#timetable .tt-book svg {rotate:-35deg}
-#timetable .tt-book:focus-visible svg {rotate:0deg}
+#timetable .tt-book svg {rotate:-35deg;stroke:var(--orange);stroke-width:2.1}
+#timetable .tt-book:focus-visible svg {rotate:0deg;stroke:currentColor}
 .tt-past {justify-self:end}
 .tt-row:has(.tt-past) :is(.tt-title,.tt-time) {color:var(--subtle)}
 .tt-more,.tt-archive {text-align:center}
@@ -670,27 +751,35 @@ main {background:var(--paper)}
     background:var(--night);
     border-color:var(--night);
   }
-  #timetable .tt-day[aria-pressed=false]:hover {background:var(--tt-hover);color:var(--accent)}
+  #timetable .tt-day[aria-pressed=false]:hover {background:var(--coal);color:var(--orange)}
   #timetable .tt-book:hover {color:var(--shade);border-color:var(--orange)}
   #timetable .tt-book:hover::before {clip-path:circle(120% at 82% 50%)}
-  #timetable .tt-book:hover svg {rotate:0deg}
+  #timetable .tt-book:hover svg {rotate:0deg;stroke:currentColor}
   #timetable :is(.tt-filter select,.tt-reset:enabled,.tt-note a):hover {color:var(--accent)}
   #timetable :is(.tt-link,summary):hover {text-decoration:underline;text-underline-offset:4px}
   .tt-row:has(.tt-book):hover {background:var(--tt-hover)}
 }
 .tt-row:focus-within {background:var(--tt-hover)}
 @media (prefers-reduced-motion:no-preference) {
+  .tt-running .tt-sweep {animation:tt-lap 3.2s linear infinite}
+  .tt-running .tt-pulse path:nth-child(2) {animation:tt-trace 2.35s linear infinite}
+  .tt-running .tt-pulse path:last-child {animation:tt-head 2.35s linear infinite}
   .tt-rail.tt-live {animation:tt-unfold .74s var(--tt-motion)}
   .tt-rail.tt-live:focus-within {animation-duration:0s}
   .tt-ink {transition:clip-path .44s cubic-bezier(.25,.88,.25,1)}
-  .tt-rail::after {transition:transform .54s cubic-bezier(.35,.86,.24,1)}
+  .tt-watch {transition:transform .44s cubic-bezier(.25,.88,.25,1)}
   #timetable .tt-day {transition:background-color .22s,color .22s}
-  #timetable .tt-day b,.tt-face::after {transition:translate .36s var(--tt-motion)}
-  #timetable .tt-day[aria-pressed=true] b:not(.tt-turn),.tt-picked:not(.tt-turn)::after {
+  .tt-drum b {transition:translate .36s var(--tt-motion)}
+  #timetable .tt-day[aria-pressed=true] b:not(.tt-turn),.tt-picked b:not(.tt-turn) {
     animation:tt-pick .43s .1s backwards;
   }
-  #timetable .tt-day b.tt-turn,.tt-face.tt-turn::after {
-    animation:tt-flip .45s var(--tt-motion) var(--tt-roll) backwards;
+  .tt-drum:has(.tt-turn)::before {
+    content:attr(data-old);
+    opacity:0;
+    animation:tt-out .34s cubic-bezier(.6,.03,.85,.6) var(--tt-roll) backwards;
+  }
+  .tt-drum b.tt-turn {
+    animation:tt-flip .48s var(--tt-motion) calc(180ms + var(--tt-roll)) backwards;
   }
   .tt-shift {animation:tt-shift .4s var(--tt-motion)}
   .tt-filter::after {transition:transform .36s var(--tt-motion)}
@@ -711,11 +800,18 @@ main {background:var(--paper)}
     animation:tt-clock .53s var(--tt-motion) var(--tt-lag,0ms) backwards;
     transition:translate .4s var(--tt-motion);
   }
+  .tt-live .tt-sport path {
+    stroke-dasharray:1;
+    animation:tt-sketch .68s var(--tt-motion) var(--tt-lag,0ms) backwards;
+  }
+  .tt-live .tt-sport path:last-child {animation-delay:calc(100ms + var(--tt-lag,0ms))}
+  #timetable .tt-sport {transition:transform .42s var(--tt-motion)}
+  .tt-row:focus-within .tt-sport {transform:rotate(-8deg) scale(1.09)}
   .tt-live .tt-row:focus-within {animation-duration:0s;animation-delay:0s}
   .tt-live .tt-dial path:last-child {animation:tt-sweep .94s var(--tt-motion)}
   #timetable .tt-book {transition:color .23s,border-color .25s}
   #timetable .tt-book::before {transition:clip-path .45s var(--tt-motion)}
-  #timetable .tt-book svg {transition:translate .36s var(--tt-motion),rotate .36s var(--tt-motion)}
+  #timetable .tt-book svg {transition:translate .36s var(--tt-motion),rotate .36s var(--tt-motion),stroke .22s}
   #timetable .tt-book:focus-visible svg {translate:3px 0}
   .tt-row:focus-within .tt-time {translate:4px 0}
 }
@@ -724,6 +820,28 @@ main {background:var(--paper)}
   #timetable .tt-prev:enabled:hover svg {translate:-3px 0}
   #timetable :is(.tt-next,.tt-link,.tt-book):hover svg {translate:3px 0}
   .tt-row:has(.tt-book):hover .tt-time {translate:4px 0}
+  .tt-row:has(.tt-book):hover .tt-sport {transform:rotate(-8deg) scale(1.09)}
+}
+/* The cover's pause button also stops the scoreboard and all its transitions. */
+#top.still ~ #schedule #timetable *,
+#top.still ~ #schedule #timetable *::before,
+#top.still ~ #schedule #timetable *::after {
+  animation:none;
+  transition:none;
+}
+@keyframes tt-lap {
+  to {transform:rotate(1turn)}
+}
+@keyframes tt-trace {
+  from {stroke-dashoffset:34}
+  to {stroke-dashoffset:-66}
+}
+@keyframes tt-head {
+  from {stroke-dashoffset:0}
+  to {stroke-dashoffset:-100}
+}
+@keyframes tt-sketch {
+  from {stroke-dashoffset:1}
 }
 @keyframes tt-unfold {
   from {clip-path:inset(-6px 92% -6px -6px)}
@@ -734,9 +852,13 @@ main {background:var(--paper)}
   54% {transform:translateY(-3px) scale(.97,1.12)}
   82% {transform:translateY(1px) scale(1.01,.98)}
 }
+@keyframes tt-out {
+  from {opacity:1;transform:none}
+  to {opacity:0;transform:translateY(calc(var(--tt-direction) * var(--tt-wheel) * -.78)) scaleY(.65)}
+}
 @keyframes tt-flip {
-  from {opacity:.15;transform:translateY(calc(var(--tt-direction) * .5em)) scaleY(.6)}
-  65% {opacity:1;transform:translateY(calc(var(--tt-direction) * -.08em)) scaleY(1.08)}
+  from {opacity:0;transform:translateY(calc(var(--tt-direction) * var(--tt-wheel) * .78)) scaleY(.65)}
+  64% {opacity:1;transform:translateY(calc(var(--tt-direction) * -.07em)) scaleY(1.08)}
 }
 @keyframes tt-shift {
   from {opacity:.18;transform:translateX(calc(var(--tt-direction) * 22px))}
@@ -753,16 +875,28 @@ main {background:var(--paper)}
 }
 @media(max-width:840px) {
   .tt-filters {gap:1rem}
-  #timetable :is(.tt-day,.tt-face) {flex-direction:column;gap:.35rem;padding-block:.9rem}
+  .tt-day::after,.tt-face::after {font-size:.77rem}
+  #timetable .tt-heading h2 {font-size:clamp(2rem,4.7vw,2.6rem);gap:1rem}
+  #timetable .tt-pulse {width:4.6rem}
+  .tt-period {font-size:.94rem}
   .tt-row {
-    grid-template-columns:5rem minmax(0,1fr) auto;
+    grid-template-columns:5.4rem minmax(0,1fr) auto;
     gap:.3rem 1rem;
   }
   .tt-time {grid-row:1/3}
-  .tt-room {grid-column:2;grid-row:2}
+  .tt-room {grid-column:2;grid-row:2;padding-left:3.2rem}
+  .tt-title {padding-left:3.2rem}
   .tt-book,.tt-past {grid-column:3;grid-row:1/3}
 }
 @media(max-width:700px) {
+  #timetable {--tt-wheel:clamp(2.5rem,11.55vw,4.8rem);--tt-type:clamp(1.22rem,5.3vw,2rem)}
+  #timetable .tt-heading h2 {font-size:clamp(1.98rem,9.7vw,2.9rem);gap:3vw}
+  #timetable .tt-pulse {width:clamp(3.25rem,18vw,6rem)}
+  .tt-rail {margin-inline:-2.4vw}
+  #timetable :is(.tt-day,.tt-face) {grid-template-rows:1.15rem var(--tt-wheel);gap:.4rem;padding-block:.8rem}
+  .tt-watch {padding-top:1.55rem}
+  .tt-weekday,.tt-face::before {font-size:.78rem}
+  .tt-day::after,.tt-face::after {display:none}
   .tt-period {width:100%}
   .tt-filters {grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem 1rem;margin-block:1.4rem 1.6rem}
   #timetable .tt-reset {justify-self:start}
@@ -771,22 +905,23 @@ main {background:var(--paper)}
   .tt-summary span,.tt-filter,.tt-note {font-size:.84rem}
   #timetable .tt-book {padding-inline:.9rem}
 }
-@media(max-width:520px) {
+@media(max-width:580px) {
   .tt-row {
     grid-template-columns:4.45rem minmax(0,1fr) auto;
     gap:.65rem .5rem;
     padding-block:1rem;
   }
-  .tt-time {grid-row:auto;align-self:start}
-  .tt-title {grid-column:2/4}
-  .tt-room {grid-column:1/3;grid-row:2}
+  .tt-time {grid-row:auto;align-self:start;font-size:1.48rem}
+  .tt-title {grid-column:2/4;--tt-art:1.9rem;padding-left:2.4rem}
+  .tt-room {grid-column:1/3;grid-row:2;padding-left:0}
   .tt-book,.tt-past {grid-row:2}
-  .tt-day span,.tt-face::before,.tt-room,.tt-title span,.tt-time small {font-size:.87rem}
-  #timetable .tt-book {font-size:.875rem}
-  #timetable :is(.tt-day,.tt-face) {gap:.3rem}
+  .tt-room,.tt-title span,.tt-time small {font-size:.87rem}
+  #timetable .tt-book {font-size:.875rem;min-height:44px}
 }
 @media(max-width:355px) {
-  .tt-day b,.tt-face::after {font-size:1.24rem}
+  .tt-rail {margin-inline:-4vw}
+  .tt-title {--tt-art:1.72rem;padding-left:2rem}
+  .tt-title strong {font-size:.98rem}
   .tt-row {grid-template-columns:4rem minmax(0,1fr) auto}
   .tt-time {font-size:1.25rem}
 }
@@ -1338,8 +1473,20 @@ html:has(#booking[open]) {overflow-y:hidden;scrollbar-gutter:stable}
 }
 
 /* Hallmark · theme: Ядро · genre: editorial · job: attend · shape: club navigation · v2.0.0 */
-/* The broken rings counter-rotate in place. The name and menu targets stay still. */
-#club-nav a[aria-current=location] {color:var(--orange)}
+/* Draw the six silhouettes once. Only the shared highlight travels between links. */
+#club-nav[data-tracking] a {
+  display:flex;align-items:center;gap:8px;
+  white-space:nowrap;min-height:44px
+}
+#club-nav .nav-sign {
+  width:clamp(17px,1.38vw,20px);height:auto;aspect-ratio:1;
+  color:var(--orange);stroke-width:1.85;overflow:visible;
+  transform-origin:center;pointer-events:none
+}
+#club-nav .personal svg:not(.nav-sign) {margin-left:-4px}
+#club-nav .sign-ticket path {transform:rotate(-13deg);transform-origin:center}
+#club-nav .sign-place path:last-child {fill:var(--orange);stroke:none}
+#club-nav a[aria-current=location] {color:var(--warm)}
 #club-head .head-cta {position:relative;isolation:isolate;overflow:clip}
 #club-head .head-cta::before {
   content:"";position:absolute;inset:0;z-index:-1;background:var(--orange);
@@ -1348,23 +1495,55 @@ html:has(#booking[open]) {overflow-y:hidden;scrollbar-gutter:stable}
 #club-head .head-cta:focus-visible::before {transform:none}
 #club-head #winter {position:relative}
 @media(min-width:1041px){
-  #club-nav[data-tracking] {position:relative}
+  #club-nav[data-tracking] {
+    position:relative;isolation:isolate;gap:clamp(16px,calc(5vw - 48px),28px);
+    padding:2px 12px;border-radius:16px;
+    box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--white) 12%,transparent);
+    background:color-mix(in srgb,var(--coal) 46%,transparent)
+  }
+  #club-nav[data-tracking] a {padding-block:8px;min-height:44px}
   #club-nav[data-tracking] a::after {display:none}
+  #club-nav[data-tracking]::before,#club-nav[data-tracking]::after {
+    content:"";position:absolute;pointer-events:none;
+    transform-origin:left;opacity:0;z-index:-1
+  }
   #club-nav[data-tracking]::before {
-    content:"";position:absolute;inset:auto auto 6px 0;height:2px;width:1px;
-    pointer-events:none;background:var(--orange);opacity:0;transform-origin:left;
+    inset:auto auto 4px 0;height:2px;width:1px;background:var(--orange);
     transform:translateX(var(--nav-x,0px)) scaleX(var(--nav-scale,0))
   }
-  #club-nav[data-pointing]::before {opacity:1}
+  #club-nav[data-tracking]::after {
+    inset:5px auto 5px 0;width:112px;border-radius:10px;
+    background:color-mix(in srgb,var(--orange) 10%,transparent);
+    box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--orange) 14%,transparent);
+    transform:translateX(calc(var(--nav-x,0px) - 6px * var(--nav-fill,0))) scaleX(var(--nav-fill,0))
+  }
+  #club-nav[data-pointing]::before,#club-nav[data-pointing]::after {opacity:1}
+}
+@media(min-width:1041px) and (max-width:1199px){
+  #club-head .head-row {width:94%;gap:12px}
+  #club-head .head-cta {padding-inline:16px;gap:8px}
+  #club-nav[data-tracking] {gap:16px;padding-inline:12px}
+  #club-nav[data-tracking] a {gap:4px}
+  #club-nav .personal svg:not(.nav-sign) {margin-left:-2px}
 }
 @media(max-width:1040px){
-  #club-nav a[aria-current=location]::after {transform:scaleX(1);bottom:-1px}
+  #club-nav[data-tracking] a {gap:12px;padding-block:16px;min-height:56px}
+  #club-nav[data-tracking] .nav-sign {width:23px;stroke-width:1.7}
+  #club-nav[data-tracking] .personal svg:not(.nav-sign) {margin-left:auto;width:20px;height:20px}
+  #club-nav[data-tracking] .personal::after {display:none}
+  #club-nav[data-tracking] a:not(.personal)::after {
+    position:static;flex:none;margin:0 8px 0 auto;
+    width:8px;height:8px;border-top:1.5px solid var(--dim);border-right:1.5px solid var(--dim);
+    transform:rotate(45deg);background:transparent
+  }
+  #club-nav[data-tracking] a[aria-current=location] {border-color:var(--orange)}
+  #club-nav[data-tracking] a[aria-current=location]::after {border-color:var(--orange)}
   #club-nav a:focus-visible {outline-offset:-2px}
 }
 @media(hover:hover){
   #club-head .head-cta:hover {background:var(--white);transform:none}
   #club-head .head-cta:hover::before {transform:none}
-  #club-nav a:hover {color:var(--orange)}
+  #club-nav a:hover {color:var(--warm)}
 }
 #club-nav a:active {color:var(--warm)}
 #club-head .head-cta:active::before {background:var(--warm);transform:none}
@@ -1393,13 +1572,62 @@ html:has(#booking[open]) {overflow-y:hidden;scrollbar-gutter:stable}
     animation:nav-beat 7.4s ease-in-out infinite
   }
   #club-head.nav-paused .brand svg circle {animation-play-state:paused}
+  #club-head.nav-paused #club-nav .nav-sign,
+  #club-head.nav-paused #club-nav .nav-sign path {animation:none}
   #club-nav a {transition:color .18s}
-  #club-nav[data-tracking]::before {
+  #club-nav[data-tracking]::before,#club-nav[data-tracking]::after {
     transition:opacity .16s ease-out,transform .33s cubic-bezier(.23,.84,.32,1)
+  }
+  @keyframes nav-draw {from {stroke-dashoffset:1}to {stroke-dashoffset:0}}
+  @keyframes nav-mark {
+    from {transform:translateY(4px) scale(.8);opacity:.35}
+    to {transform:none;opacity:1}
+  }
+  @keyframes nav-lift {
+    40% {transform:translateY(-3px) rotate(-18deg)}
+    75% {transform:rotate(6deg)}
+  }
+  @keyframes nav-pour {
+    38% {transform:rotate(-14deg)}
+    66% {transform:rotate(5deg)}
+  }
+  @keyframes nav-steam {
+    45% {transform:translateY(-3px);opacity:0}
+    46% {transform:translateY(2px);opacity:0}
+  }
+  @keyframes nav-admit {
+    40% {transform:rotate(20deg) translateX(2px)}
+    80% {transform:rotate(-5deg)}
+  }
+  @keyframes nav-grow {
+    45% {transform:scale(1.35) rotate(-15deg)}
+  }
+  @keyframes nav-pin {
+    38% {transform:translateY(-4px)}
+    65% {transform:translateY(1px) scale(1.08,.93)}
+  }
+  #club-nav[data-drawing] .nav-sign {animation:nav-mark .54s var(--nav-delay) var(--ease) backwards}
+  #club-nav[data-drawing] .nav-sign path {
+    stroke-dasharray:1;animation:nav-draw .55s var(--nav-delay) ease-in-out backwards
+  }
+  #club-nav .sign-date {--nav-detail:nav-draw}
+  #club-nav .sign-date path:last-child {stroke-dasharray:1}
+  #club-nav .sign-weight {--nav-gesture:nav-lift}
+  #club-nav .sign-cup {--nav-gesture:nav-pour;--nav-detail:nav-steam}
+  #club-nav .sign-ticket {--nav-gesture:nav-admit}
+  #club-nav .sign-fruit {--nav-detail:nav-grow}
+  #club-nav .sign-fruit path:last-child {transform-origin:12px 7px}
+  #club-nav .sign-place {--nav-gesture:nav-pin}
+  #club-nav[data-drawing] .sign-place path:last-child {animation:none}
+  #club-nav:not([data-drawing]) a:is(:hover,:focus-visible,[aria-current=location]) .nav-sign {
+    animation:var(--nav-gesture,none) .55s ease-in-out
+  }
+  #club-nav:not([data-drawing]) a:is(:hover,:focus-visible,[aria-current=location]) .nav-sign path:last-child {
+    animation:var(--nav-detail,none) .58s ease-in-out
   }
   #club-head .head-cta::before {transition:transform .36s var(--ease)}
   #club-head .head-cta:active {transform:scale(.96)}
-  #club-nav .personal svg,#club-head #winter .icon {transition:rotate .53s var(--ease),transform .64s var(--ease)}
+  #club-nav .personal svg:not(.nav-sign),#club-head #winter .icon {transition:rotate .53s var(--ease),transform .64s var(--ease)}
   @keyframes nav-signal {
     from {transform:scale(.72);opacity:.78}
     to {transform:scale(1.42);opacity:0}
@@ -1415,7 +1643,7 @@ html:has(#booking[open]) {overflow-y:hidden;scrollbar-gutter:stable}
       100% {transform:translate(0,0);opacity:1}
     }
     #club-head .head-cta:is(:hover,:focus-visible) svg {animation:nav-flight .42s ease-out both}
-    #club-nav .personal:hover svg {rotate:45deg}
+    #club-nav .personal:hover svg:not(.nav-sign) {rotate:45deg}
     #club-head #winter:hover .icon {rotate:-36deg}
   }
   @media(max-width:1040px){
@@ -1441,8 +1669,29 @@ html:has(#booking[open]) {overflow-y:hidden;scrollbar-gutter:stable}
   #club-nav .personal svg,#club-head .head-cta svg {transform:none}
 }
 
-/* Ядро · меню кафе. Keep the price and the text on the same baseline. */
+/* Ядро · café menu */
+@media (min-width:741px){
+  #cafe .cafe-layout {grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,5vw,84px)}
+}
+#cafe {
+  --menu-tint:color-mix(in srgb,var(--orange) 8%,var(--paper));
+  --menu-shade:color-mix(in srgb,var(--ink) 6%,var(--paper));
+  background:linear-gradient(165deg,var(--menu-tint),var(--paper) 42%)
+}
 #cafe .menu-page {container-type:inline-size}
+#cafe .menu-page h2 {font-size:clamp(36px,5vw,80px);line-height:1.12}
+#cafe .menu-page h2 span {position:relative;isolation:isolate}
+#cafe .menu-page h2 span::after {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:auto -4% -.12em;
+  height:.16em;
+  border-top:.093em solid var(--orange);
+  border-radius:50%;
+  transform-origin:left;
+  rotate:-3deg
+}
 #cafe .cafe-visual {background:var(--coal)}
 #cafe .cafe-visual img {object-position:50% 42%}
 #cafe .cafe-visual img[src$="club-cafe.webp"] {object-position:72% 50%}
@@ -1450,42 +1699,64 @@ html:has(#booking[open]) {overflow-y:hidden;scrollbar-gutter:stable}
 #cafe .cafe-steam {display:none}
 #cafe #categories {
   position:relative;
-  gap:4px 24px;
-  margin-bottom:4px;
-  border-bottom:1px solid var(--rule)
+  gap:4px;
+  margin-block:32px 12px;
+  padding:4px;
+  background:var(--menu-shade);
+  border-radius:32px;
+  isolation:isolate
 }
 #categories::after {
   content:"";
   position:absolute;
   top:0;
   left:0;
-  width:1px;
-  height:3px;
-  background:var(--orange);
-  transform-origin:left;
-  transform:translate(var(--bar-x,0),var(--bar-y,0)) scaleX(var(--bar-w,0));
+  width:var(--bar-w,0);
+  height:var(--bar-h,0);
+  border-radius:28px;
+  z-index:-1;
+  background:var(--night);
+  transform:translate(var(--bar-x,0),var(--bar-y,0));
   pointer-events:none
 }
 #categories .category {
   display:inline-flex;
+  flex:1 1 29%;
   align-items:center;
   justify-content:center;
-  gap:8px;
+  gap:7px;
   min-width:0;
   max-width:100%;
-  padding:12px 0;
+  padding:14px 6px;
   border:0;
+  border-radius:28px;
   font-weight:700;
   line-height:1.4
 }
-#categories .category svg {width:24px;height:24px}
-#categories .category[aria-pressed=true] svg {color:var(--accent)}
+#categories .category svg {width:22px;height:22px}
+#categories .category[aria-pressed=true] {color:var(--white)}
+#categories .category[aria-pressed=true] svg {color:var(--orange)}
 #cafe .cafe-dish {
   position:relative;
   isolation:isolate;
   border:0;
-  padding-block:20px
+  padding-block:17px;
+  gap:clamp(12px,1.35vw,20px)
 }
+#cafe .cafe-dish>svg {
+  width:clamp(28px,2.3vw,36px);
+  height:auto;
+  aspect-ratio:1;
+  stroke-width:1.45;
+  color:var(--accent)
+}
+#cafe .cafe-dish strong {
+  display:block;
+  line-height:1.32;
+  letter-spacing:-.025em;
+  font-size:clamp(17px,1.35vw,21px)
+}
+#cafe .cafe-dish small {margin-top:4px;line-height:1.4;text-wrap:pretty}
 #cafe .cafe-dish::before,#cafe .cafe-dish::after {
   content:"";
   position:absolute;
@@ -1494,35 +1765,60 @@ html:has(#booking[open]) {overflow-y:hidden;scrollbar-gutter:stable}
   transform-origin:left
 }
 #cafe .cafe-dish::before {
-  inset:0;
+  inset:0 -8px;
+  border-radius:8px;
   background:linear-gradient(96deg,color-mix(in srgb,var(--orange) 13%,transparent),transparent);
   transform:scaleX(0)
 }
 #cafe .cafe-dish::after {
   inset:auto 0 0;
   height:1px;
-  background:var(--rule)
+  background:linear-gradient(to right,var(--rule) 45%,transparent 45%) left bottom / 6px 1px
 }
-#cafe .cafe-dish>span {
+#cafe .cafe-amount {
   flex-shrink:0;
+  align-self:center;
+  font-size:clamp(21px,1.8vw,28px);
+  line-height:1;
+  font-weight:800;
+  letter-spacing:-.045em;
   font-variant-numeric:tabular-nums;
   text-wrap:balance
 }
+#cafe .cafe-amount b {color:var(--accent);font-size:.8em;font-weight:750}
+#cafe .cafe-amount.price-copy {font-size:16px;line-height:1.3;letter-spacing:0}
 .cafe-thumb {border-radius:10px;flex:none}
 #cafe .cafe-dish .cafe-thumb img {width:clamp(44px,6vw,64px);height:auto;aspect-ratio:1}
-#cafe .cafe-dish:has(.cafe-thumb)>span {align-self:center}
+#cafe #price-note {margin-block:20px 12px;font-size:14px}
+#cafe #ask-cafe {
+  color:var(--ink);
+  border:1px solid var(--rule);
+  padding:12px 20px;
+  gap:16px;
+  border-radius:28px
+}
+#cafe #ask-cafe:hover {border-color:var(--orange);text-decoration:none;background:var(--menu-tint)}
 @media (max-width:740px) {
-  #cafe #categories {margin-top:16px}
+  #cafe #categories {margin-top:24px}
   #cafe .cafe-dish {padding-block:16px}
 }
-@container (max-width:420px) {
-  #cafe #categories {gap:4px 12px;justify-content:space-between}
-  #categories .category {flex-direction:column;gap:4px;font-size:15px}
-  #cafe .cafe-dish {gap:12px}
+@container (max-width:440px) {
+  #cafe #categories {gap:2px;border-radius:22px}
+  #categories .category {flex-direction:column;gap:4px;font-size:14px;padding:9px 2px}
+  #categories .category,#categories::after {border-radius:18px}
+  #cafe .cafe-dish {gap:10px}
+  #cafe .cafe-dish>svg {width:24px}
+  #cafe .cafe-dish strong {font-size:16px}
+  #cafe .cafe-dish small,#cafe .cafe-amount.price-copy {font-size:14px}
+  #cafe .cafe-amount {font-size:20px}
+}
+@media (forced-colors:active) {
+  #categories .category[aria-pressed=true] {outline:2px solid Highlight}
 }
 @media (prefers-reduced-motion:no-preference) {
-  #categories::after {transition:transform .46s var(--ease)}
-  #categories .category {transition:color .24s}
+  #cafe.in-view h2 span::after {animation:cafe-rule .74s .45s var(--ease) backwards}
+  #categories::after {transition:transform .48s var(--ease)}
+  #categories .category {transition:color .28s}
   #categories .category svg {transition:transform .4s var(--ease)}
   #categories [aria-pressed=true] path {
     stroke-dasharray:1;
@@ -1530,8 +1826,12 @@ html:has(#booking[open]) {overflow-y:hidden;scrollbar-gutter:stable}
   }
   #cafe .cafe-dish {animation:none}
   #cafe .cafe-dish::before {transition:transform .45s var(--ease)}
-  #cafe .cafe-dish :is(div,.cafe-thumb,span) {transition:translate .38s var(--ease),color .25s}
+  #cafe .cafe-dish :is(div,.cafe-thumb,span,svg) {transition:translate .38s var(--ease),color .25s,rotate .35s var(--ease)}
   #cafe .menu-entered .cafe-dish {--lag:calc(var(--i,0) * 56ms)}
+  #cafe .menu-entered .cafe-dish>svg path {
+    stroke-dasharray:1;
+    animation:cafe-draw .84s var(--lag) var(--ease) both
+  }
   #cafe .menu-entered .cafe-dish::after {animation:cafe-rule .74s var(--lag) var(--ease) backwards}
   #cafe .menu-entered .cafe-dish :is(strong,small,.cafe-thumb) {
     display:block;
@@ -1539,6 +1839,7 @@ html:has(#booking[open]) {overflow-y:hidden;scrollbar-gutter:stable}
   }
   #cafe .menu-entered .cafe-dish small {animation-delay:calc(var(--lag) + .06s)}
   #cafe .menu-entered .cafe-dish>span {animation:cafe-price .56s calc(var(--lag) + .1s) var(--ease) backwards}
+  #cafe .menu-entered .cafe-amount b {display:inline-block;animation:cafe-ruble .55s calc(var(--lag) + .18s) var(--ease) backwards}
   #cafe.in-view .cafe-visual {animation:cafe-reveal .94s var(--ease) backwards}
   #cafe.in-view .cafe-visual::after {
     content:"";
@@ -1574,6 +1875,7 @@ html:has(#booking[open]) {overflow-y:hidden;scrollbar-gutter:stable}
   #top.still~#cafe .cafe-steam path {animation-play-state:paused}
   @keyframes cafe-draw {from {stroke-dashoffset:1}to {stroke-dashoffset:0}}
   @keyframes cafe-rule {from {transform:scaleX(0)}}
+  @keyframes cafe-ruble {from {opacity:0;transform:rotate(32deg) translateY(100%)}}
   @keyframes cafe-label {from {opacity:0;transform:translateX(var(--lead-in,20px))}}
   @keyframes cafe-price {
     from {opacity:0;transform:translateY(65%);clip-path:inset(0 0 100%)}
@@ -1599,7 +1901,8 @@ html:has(#booking[open]) {overflow-y:hidden;scrollbar-gutter:stable}
     #categories .category:hover svg {transform:translateY(-3px) rotate(-8deg)}
     #cafe .cafe-visual:hover img {scale:1.06}
     #cafe .cafe-dish:is(:hover,:focus-within)::before {transform:scaleX(1)}
-    #cafe .cafe-dish:is(:hover,:focus-within)>:is(div,.cafe-thumb) {translate:8px 0}
+    #cafe .cafe-dish:is(:hover,:focus-within)>:is(div,.cafe-thumb) {translate:5px 0}
+    #cafe .cafe-dish:hover>svg {rotate:-10deg;translate:2px -2px}
     #cafe .cafe-dish:is(:hover,:focus-within)>span {color:var(--accent)}
   }
 }
@@ -1701,6 +2004,140 @@ html:has(#booking[open]) {overflow-y:hidden;scrollbar-gutter:stable}
   .use-studio #title{font-size:10.7vw}
   #weight-hint{font-size:11px;padding:7px 9px}
 }
+
+/* Ядро · studio lighting and the personal introduction */
+:root {
+  --tatami-light:#ff5026;--tatami-red:#8f2616;--tatami-shadow:#210f12;
+  --fruit-red:#be383c;--fruit-shadow:#39121e;--fruit-pink:#ff896c;--peach:#ffdfb8;
+  --cocoa:#351c18;--crema:#ac552b;--roast:#241514;--nut:#db832d;--hazel:#592510;
+  --soft-edge:rgb(255 248 236 / .19);--portrait-film:rgb(28 26 24 / .68)
+}
+#top[data-object=dojo] {--studio-burn:var(--tatami-red);--studio-hot:var(--tatami-light);--studio-smoke:var(--tatami-shadow)}
+#top[data-object=shake] {--studio-burn:var(--fruit-red);--studio-hot:var(--fruit-pink);--studio-smoke:var(--fruit-shadow);--studio-warm:var(--peach)}
+#studio .rimlight {transition:filter .6s}
+#top[data-object=dojo] .rimlight{filter:saturate(1.15)}
+#top[data-object=shake] .rimlight{filter:saturate(1.3)}
+#top:not([data-object]) #studio .rimlight i::before {
+  content:"";position:absolute;inset:33%;background:var(--orange);
+  mask:url("img/club-symbol.svg") center / contain no-repeat
+}
+#weight:is([data-action=bump],[data-action=blend])::after {
+  content:"";position:absolute;top:43%;left:50%;translate:-50% -50%;width:var(--d);
+  aspect-ratio:1;border:3px solid var(--studio-warm);border-radius:50%;opacity:0;pointer-events:none
+}
+#weight[data-action] #weight-hint svg {rotate:140deg}
+@keyframes impact-ring {
+  0% {scale:.1;opacity:0}
+  11% {opacity:1}
+  100% {scale:1.15;opacity:0}
+}
+@media(prefers-reduced-motion:no-preference){
+  .hero:not(.still) #weight[data-action=bump]::after {animation:impact-ring .57s .45s var(--ease) both}
+  .hero:not(.still) #weight[data-action=blend]::after {animation:impact-ring .95s .3s var(--ease) both}
+}
+
+#meet{
+  --portrait:46px;--frame:6px;
+  position:relative;isolation:isolate;gap:13px;min-height:58px;
+  padding:var(--frame) 15px var(--frame) var(--frame);
+  border:1px solid var(--soft-edge);border-radius:60px;
+  background:var(--portrait-film);transition:background-color .35s,border-color .35s
+}
+#meet #author{
+  width:var(--portrait);height:var(--portrait);border:none;box-shadow:none;object-position:50% 25%
+}
+#meet:has(#author)::before{
+  content:"";position:absolute;pointer-events:none;border-radius:50%;
+  width:calc(var(--portrait) + 7px);aspect-ratio:1;left:calc(var(--frame) - 3.5px);top:50%;translate:0 -50%;
+  background:conic-gradient(var(--orange) 0 24%,transparent 24% 32%,var(--warm) 33% 57%,transparent 57% 66%,var(--orange) 70% 97%,transparent 98%);
+  mask:radial-gradient(closest-side,transparent calc(100% - 2.6px),black calc(100% - 2.2px))
+}
+#meet .meet-copy {display:grid;gap:4px;text-align:left;line-height:1.17}
+#meet .meet-copy span{max-width:15em;letter-spacing:-.01em}
+#meet .meet-copy small {display:grid;overflow:hidden;color:var(--fog);font-size:12px;font-weight:550;line-height:1.32}
+.meet-copy small span {grid-area:1 / 1}
+.meet-copy small span:last-child {translate:0 110%;color:var(--orange)}
+#meet svg{width:17px;height:17px;color:var(--orange);flex:none}
+#meet:is(:hover,:focus-visible){background:var(--night);border-color:var(--orange)}
+#meet:is(:hover,:focus-visible) .meet-copy small span:first-child {translate:0 -110%}
+#meet:is(:hover,:focus-visible) .meet-copy small span:last-child {translate:0}
+#meet:is(:hover,:focus-visible) svg {transform:translate(2px,-2px)}
+@media(prefers-reduced-motion:no-preference){
+  .hero:not(.still) #meet::before{animation:dial-rotate 5s linear infinite}
+  .meet-copy small span {transition:translate .41s var(--ease)}
+  #meet svg {transition:transform .34s var(--ease)}
+  #meet::before {transition:scale .45s var(--ease)}
+  #meet:is(:hover,:focus-visible)::before {scale:1.12}
+}
+@media(min-width:741px) and (max-width:1150px){
+  #meet{--portrait:39px;--frame:5px;gap:10px;min-height:48px;font-size:14px;padding-right:12px}
+  #meet .meet-copy small{font-size:11px}
+  .use-studio .lead-actions{gap:16px}
+  .use-studio #choose{padding-inline:18px;gap:13px;font-size:15px}
+}
+@media(min-width:741px) and (max-width:947px){
+  .use-studio .lead-actions{flex-direction:column;align-items:start;gap:15px}
+  .use-studio #hero-body{padding-block:36px}
+}
+@media(max-width:740px){
+  #meet{--portrait:36px;--frame:5px;gap:9px;min-height:44px;padding-right:12px}
+  #meet .meet-copy small{font-size:11px}
+}
+@media(max-width:545px){
+  #meet,.use-studio #meet{
+    --portrait:34px;position:absolute;top:calc(var(--nav-h) + 9px);
+    max-width:45%;font-size:12px;gap:8px;min-height:44px
+  }
+  #meet{left:5.5%}
+  .use-studio #meet{left:auto;right:0}
+  #meet .meet-copy small{display:none}
+  #meet .meet-copy span{max-width:6.8em}
+}
+@media(max-width:360px){
+  #meet,.use-studio #meet{--portrait:30px;right:0;max-width:50%;font-size:11px}
+}
+
+/* One interactive, full-bleed product stage in the menu. */
+.cafe-visual .tasting{
+  --honey:var(--crema);--coffee:var(--roast);--bar:var(--studio-warm);
+  position:absolute;inset:0;z-index:3;isolation:isolate;display:grid;place-items:center;
+  width:100%;height:100%;border-radius:inherit;color:var(--white);overflow:clip;
+  background:radial-gradient(ellipse 76% 74% at 64% 37%,var(--honey),var(--coffee));cursor:grab;
+  touch-action:pan-y pinch-zoom;user-select:none;-webkit-tap-highlight-color:transparent
+}
+.tasting[data-object=shake]{--honey:var(--fruit-red);--coffee:var(--fruit-shadow);--bar:var(--peach)}
+.tasting[data-object=snack]{--honey:var(--nut);--coffee:var(--hazel);--bar:var(--peach)}
+.tasting::before,.tasting::after{content:"";position:absolute;pointer-events:none;z-index:-1}
+.tasting::before{inset:0;background:linear-gradient(132deg,transparent 14%,var(--soft-edge) 28%,transparent 36% 40%,var(--glass) 51%,transparent 57%);opacity:.45}
+.tasting::after{width:76%;top:71%;height:13%;background:radial-gradient(closest-side,var(--night-wash),transparent);opacity:.7}
+.tasting canvas{position:absolute;inset:3% 0 8%;width:100%;height:89%;pointer-events:none}
+.tasting:active{cursor:grabbing}
+.tasting .cup-orbit{
+  position:absolute;z-index:-1;width:86%;aspect-ratio:1;border:1px solid var(--mist);
+  border-radius:50%;pointer-events:none;outline:1px solid var(--soft-edge);outline-offset:13px
+}
+.cup-orbit::before,.cup-orbit::after{content:"";position:absolute;inset:-1px;border-radius:inherit;border:3px solid transparent;border-left-color:var(--bar)}
+.cup-orbit::after{rotate:180deg}
+.tasting .spin-hint{
+  position:absolute;bottom:5%;display:flex;align-items:center;gap:9px;
+  background:var(--portrait-film);color:var(--white);border:1px solid var(--mist);
+  min-height:42px;border-radius:50px;padding:9px 18px;font-size:14px;font-weight:680;
+  transition:background-color .32s,color .32s
+}
+.spin-hint svg{width:18px;height:18px;color:var(--bar)}
+.tasting:is(:hover,:focus-visible) .spin-hint {background:var(--white);color:var(--ink)}
+.tasting:is(:hover,:focus-visible) .spin-hint svg{color:var(--accent)}
+.tasting:focus-visible{outline-offset:-5px}
+@media(prefers-reduced-motion:no-preference){
+  .tasting:not(.parked) .cup-orbit{animation:dial-rotate 24s linear infinite}
+  .tasting[data-action] .spin-hint svg{animation:dial-rotate 1s var(--ease)}
+}
+@media(max-width:740px){
+  .tasting .cup-orbit{width:60%}
+  .tasting .spin-hint{min-height:34px;padding:6px 10px;font-size:12px;bottom:6%;right:4%;gap:6px}
+  .tasting canvas{inset:1.5% 0;width:100%;height:97%}
+}
+
 
 /* The same portrait connects the two pages. Unsupported browsers follow
    the link as usual. Only the two public pages opt into this transition. */
