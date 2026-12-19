@@ -1,31 +1,40 @@
 // One button controls the entire scene, including the continuous snowfall.
-let dispose;
+let current;
 
 export function mountWinter(button, defaultEnabled = false) {
-  dispose?.();
+  // A typing pause in either preview re-renders the content. Keep the existing
+  // weather, its timebase and the viewer's choice until the actual preset changes.
+  if (button && button === current?.button) {
+    current.preset(!!defaultEnabled);
+    return current.dispose;
+  }
+  current?.dispose();
   if (!button) return;
 
   const page = document.documentElement;
   const storageKey = 'zhanna:winter:' + new URL('.', document.baseURI).pathname;
-  const preview = new URLSearchParams(location.search).get('preview') === '1';
-  let enabled = !!defaultEnabled;
+  const preview = new URLSearchParams(location.search).has('preview');
+  let preset = !!defaultEnabled, enabled = preset, manual = false;
   let scene;
   let removeTimer;
 
   if (!preview) {
     try {
       const saved = sessionStorage.getItem(storageKey);
-      if (saved === '1' || saved === '0') enabled = saved === '1';
+      if (saved === '1' || saved === '0') {
+        manual = true;
+        enabled = saved === '1';
+      }
     } catch { /* Local storage may be disabled in an embedded browser. */ }
   }
 
   function apply(celebrate) {
     clearTimeout(removeTimer);
+    const anchor = celebrate && (button.querySelector('.icon') || button).getBoundingClientRect();
     button.setAttribute('aria-pressed', String(enabled));
     button.title = enabled ? 'Выключить зимний режим' : 'Включить зимний режим';
     if (enabled) scene ??= winterScene();
     page.classList.toggle('winter', enabled);
-    const anchor = celebrate && (button.querySelector('.icon') || button).getBoundingClientRect();
     if (enabled) {
       scene?.start(anchor);
     } else if (scene) {
@@ -40,6 +49,7 @@ export function mountWinter(button, defaultEnabled = false) {
   function toggle() {
     enabled = !enabled;
     if (!preview) {
+      manual = true;
       try { sessionStorage.setItem(storageKey, enabled ? '1' : '0'); }
       catch { /* The button still works with in-memory state. */ }
     }
@@ -48,13 +58,23 @@ export function mountWinter(button, defaultEnabled = false) {
 
   button.addEventListener('click', toggle);
   apply(false);
-  dispose = function unmount() {
-    if (dispose !== unmount) return;
+  function dispose() {
+    if (current?.dispose !== dispose) return;
     clearTimeout(removeTimer);
     scene?.remove();
     button.removeEventListener('click', toggle);
     page.classList.remove('winter');
-    dispose = null;
+    current = null;
+  }
+  current = {
+    button, dispose,
+    preset(value) {
+      if (value === preset) return;
+      preset = value;
+      if (manual || value === enabled) return;
+      enabled = value;
+      apply(false);
+    }
   };
   return dispose;
 }
@@ -158,8 +178,10 @@ function winterScene() {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const hide = matchMedia('print, (forced-colors: active)');
   const economical = navigator.connection?.saveData || navigator.deviceMemory <= 2;
-  let w, h, frame, last, step, running, origin, time = 0;
-  let flakes = [], lamps = [];
+  let w, h, dpr, frame, last, step, running, origin, time = 0;
+  let lamps = [];
+  const flakes = [];
+  const wireArt = document.createElement('canvas');
 
   // Rasterise fine branches and the warm lamp halos once, even on high-DPI phones.
   function sprite(draw) {
@@ -193,6 +215,12 @@ function winterScene() {
     c.fillRect(-32, -32, 64, 64);
   });
   const warm = halo(gold), cool = halo(ice), haze = halo(snow);
+  const powder = sprite(c => {
+    c.fillStyle = snow;
+    c.beginPath();
+    c.arc(0, 0, 30, 0, tau);
+    c.fill();
+  });
   const glint = sprite(c => {
     c.drawImage(cool, -32, -32);
     c.fillStyle = snow;
@@ -210,12 +238,16 @@ function winterScene() {
   let meltFrom = 0;
   let leaving = false;
 
+  let stems;
   function size() {
-    const width = Math.round(canvas.clientWidth), height = Math.round(canvas.clientHeight);
-    if (!width || !height || (w === width && h === height)) return;
+    const width = canvas.clientWidth, height = canvas.clientHeight;
+    const ratio = devicePixelRatio || 1;
+    if (!width || !height || (w === width && h === height && dpr === ratio)) return;
+    const redrawWire = w !== width || dpr !== ratio;
     w = width;
     h = height;
-    const density = Math.min(devicePixelRatio || 1, 2, Math.sqrt(2300000 / (w * h)));
+    dpr = ratio;
+    const density = Math.min(dpr, 2, Math.sqrt(2300000 / (w * h)));
     canvas.width = Math.round(w * density);
     canvas.height = Math.round(h * density);
     ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
@@ -238,40 +270,56 @@ function winterScene() {
         alpha: n % 11 === 0 ? .54 : depth * .58 + .14
       });
     }
+    lace = null;
+    // A collapsing address bar only changes the height, not the wire.
+    if (!redrawWire) return;
     const count = Math.ceil(w / (w < 700 ? 34 : 43));
     lamps = Array.from({ length: count }, (_, i) => {
       const x = (i + .5) * w / count;
       return { x, y: cord(x) + 5, glow: i % 3 === 1 ? cool : warm };
     });
-    lace = null;
+    paintWire(Math.min(dpr, 2));
   }
 
   function cord(x) {
     return 7.6 - 7 * Math.pow(2 * ((x / 248) % 1) - 1, 2);
   }
 
+  // Only lamp halos pulse. The wire, sockets and glass share a small crisp strip.
+  function paintWire(scale) {
+    wireArt.width = Math.round(w * scale);
+    wireArt.height = Math.round(18 * scale);
+    const pen = wireArt.getContext('2d');
+    pen.scale(wireArt.width / w, wireArt.height / 18);
+    pen.strokeStyle = wire;
+    pen.globalAlpha = .52;
+    pen.beginPath();
+    pen.moveTo(0, .6);
+    for (let x = 0; x < w; x += 248) pen.quadraticCurveTo(x + 124, 14.6, x + 248, .6);
+    pen.stroke();
+    pen.fillStyle = wire;
+    pen.globalAlpha = .72;
+    for (const { x, y } of lamps) pen.fillRect(x - 1.5, y - 5, 3, 3);
+    pen.fillStyle = light;
+    pen.globalAlpha = .96;
+    pen.beginPath();
+    for (const { x, y } of lamps) {
+      pen.moveTo(x + 2, y);
+      pen.ellipse(x, y, 2, 3.1, Math.sin(x) * .2, 0, tau);
+    }
+    pen.fill();
+  }
+
   function garland() {
-    ctx.strokeStyle = wire;
-    ctx.globalAlpha = .52;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(0, .6);
-    for (let x = 0; x < w; x += 248) ctx.quadraticCurveTo(x + 124, 14.6, x + 248, .6);
-    ctx.stroke();
     for (const { x, y, glow } of lamps) {
       const peak = origin ? Math.abs(x - origin.x) / (w + h) * .68 + .08 : 0;
       const pulse = origin ? Math.max(0, 1 - Math.abs((leaving ? .68 - burst : burst) - peak) * 6) : 0;
       const size = 27 + pulse * 17;
       ctx.globalAlpha = Math.min(1, .6 + .17 * Math.cos(time * .77 + x) + pulse * .55);
       ctx.drawImage(glow, x - size / 2, y - size / 2, size, size);
-      ctx.fillStyle = wire;
-      ctx.fillRect(x - 1.5, y - 5, 3, 3);
-      ctx.globalAlpha = .96;
-      ctx.fillStyle = light;
-      ctx.beginPath();
-      ctx.ellipse(x, y, 2, 3.1, Math.sin(x) * .2, 0, tau);
-      ctx.fill();
     }
+    ctx.globalAlpha = 1;
+    ctx.drawImage(wireArt, 0, 0, w, 18);
   }
 
   function drawCrystal(x, y, d, rotation) {
@@ -295,7 +343,7 @@ function winterScene() {
   }
 
   function makeLace() {
-    const stems = Array.from({ length: 5 }, () => frostBranch(ice, snow));
+    stems ??= Array.from({ length: 5 }, () => frostBranch(ice, snow));
     const half = w + h;
     const count = Math.min(economical ? 88 : 172, Math.ceil(half * 2 / (w < 700 ? 16 : 27)));
     const depth = Math.min(94, (w < 700 ? .067 : .049) * w, .13 * h);
@@ -303,7 +351,7 @@ function winterScene() {
       const position = (i + random(-.2, .2)) * 2 * half / count;
       const [x, y, angle] = perimeter(position, w, h);
       const gap = Math.abs(position - origin.x);
-      const distance = Math.min(gap, 2 * half - gap) / half;
+      const distance = clamp(Math.min(gap, 2 * half - gap) / half);
       const corner = 1 - clamp(Math.max(Math.min(x, w - x), Math.min(y, h - y)) / (depth * 1.3));
       const vertical = angle === 0 ? 17 : Math.min(38, h * .049);
       const span = (y === 0 || y === h ? Math.min(vertical, depth) : depth) * (1 + corner * .27);
@@ -393,25 +441,21 @@ function winterScene() {
     }
     ctx.clearRect(0, 0, w, h);
     drawSky();
-    if (origin && !leaving) frost(burst, 1);
+    if (origin && !leaving && burst > .08) frost(burst, 1);
     // A second click during the reveal should melt the visible tips in place.
     else if (lace && leaving && burst < .43) frost(meltFrom, 1 - burst / .43);
     garland();
-    ctx.fillStyle = snow;
+    const still = reduce.matches;
+    const breeze = 13 * Math.cos(.37 * time);
     for (let i = 0; i < flakes.length; i++) {
       const f = flakes[i], d = f.diameter;
       f.y = (f.y + f.speed * dt / (h + 22)) % 1;
       const y = f.y * (h + 22) - 11;
-      const x = f.x * w + f.drift * Math.sin(time * .7 + f.phase) + 13 * Math.cos(.37 * time);
-      if (reduce.matches && x > w * .1 && x < w * .9) continue;
+      const x = f.x * w + f.drift * Math.sin(time * .7 + f.phase) + breeze;
+      if (still && x > w * .1 && x < w * .9) continue;
       ctx.globalAlpha = f.alpha * (.85 + .15 * Math.cos(time + f.phase));
       if (i % 11 === 0) drawCrystal(x, y, d, f.phase + time * .24);
-      else if (i % 5 === 0) ctx.drawImage(haze, x - d / 2, y - d / 2, d, d);
-      else {
-        ctx.beginPath();
-        ctx.arc(x, y, d / 2, 0, tau);
-        ctx.fill();
-      }
+      else ctx.drawImage(i % 5 === 0 ? haze : powder, x - d / 2, y - d / 2, d, d);
     }
     if (origin) eddies();
     if (origin && !leaving && burst < .8) {
@@ -435,8 +479,9 @@ function winterScene() {
     if (reduce.matches) return refresh();
     const elapsed = now - last;
     if (elapsed >= step) {
-      last = now - (elapsed % step);
-      render(Math.min(.08, Math.floor(elapsed / step) * step / 1000));
+      const delta = elapsed - elapsed % step;
+      last += delta;
+      render(Math.min(.08, delta / 1000));
     }
     frame = requestAnimationFrame(tick);
   }
@@ -473,6 +518,8 @@ function winterScene() {
       for (const [target, event] of events) target.removeEventListener(event, refresh);
       canvas.remove();
       canvas.width = canvas.height = 0;
+      wireArt.width = wireArt.height = 0;
+      stems = lace = null;
     }
   };
 }

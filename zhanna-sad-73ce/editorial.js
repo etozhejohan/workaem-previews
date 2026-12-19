@@ -1,7 +1,7 @@
 // A two-page botanical illustration. Every stroke has its own interval in the scroll.
 const NS='http://www.w3.org/2000/svg'
 const clamp=n=>Math.min(1,Math.max(0,n))
-const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+const reduced=matchMedia('(prefers-reduced-motion: reduce), print, (forced-colors: active)')
 let previous
 
 function append(parent,name,attributes={}) {
@@ -23,14 +23,17 @@ function drawing() {
     marks.push({node,at,length,filled:!!kind?.includes('ed-petal')})
     return node
   }
+  let lastStep=-1
   const draw=p=>{
+    if(p===lastStep)return
+    lastStep=p
     for (const mark of marks) {
       const {node,at,length,filled}=mark
       const fraction=clamp((p-at)/length)
       if(mark.last===fraction)continue
       mark.last=fraction
-      node.style.strokeDashoffset=String(1.04*(1-fraction))
-      if(filled)node.style.fillOpacity=String(clamp(fraction*2.7))
+      node.style.strokeDashoffset=(1.04*(1-fraction)).toFixed(4)
+      if(filled)node.style.fillOpacity=clamp(fraction*2.7).toFixed(3)
     }
   }
   return {draw,trace}
@@ -106,6 +109,7 @@ export function mountEditorial(content) {
   if(!about||!programs)return
   const nodes=[]
   const photo=about.querySelector('.story-photo:not([hidden])')
+  const image=photo?.querySelector('#about-image')
   const copy=about.querySelector('.story-text p')
   const bio=content?.site?.about?.trim()||''
   const rich=bio.length>85&&/^\p{L}/u.test(bio)
@@ -115,7 +119,7 @@ export function mountEditorial(content) {
   about.classList.add('ed-story')
   programs.classList.add('ed-index')
   if(rich)copy?.classList.add('ed-drop')
-  let host,drawPhoto,drawStem,raf=0,active=true
+  let host,drawPhoto,drawStem,raf=0,active=true,dirty=true
   if(photo) {
     host=document.createElement('div')
     host.className='ed-print'
@@ -128,26 +132,61 @@ export function mountEditorial(content) {
     nodes.push(about.lastElementChild,programs.lastElementChild)
     programs.querySelectorAll('#offer-list summary').forEach((el,i)=>nodes.push(ordinal(el,i)))
   }
+  // Both portrait motion and the botanical linework use the same neutral layout.
+  // Measuring a transformed element every frame feeds its previous rotation and
+  // translation back into its progress and makes the text jump on a stop/start.
+  function geometry(node) {
+    if(!node)return null
+    let offset=0
+    for(let parent=node;parent&&parent!==about;parent=parent.offsetParent)offset+=parent.offsetTop
+    return {offset,height:Math.max(1,node.offsetHeight)}
+  }
+  let frame,paragraph,oldPan,oldStep,oldReveal
   function update() {
     raf=0
+    if(controller.signal.aborted)return
     const vh=innerHeight||1
     const still=reduced.matches
     const page=about.getBoundingClientRect()
-    const frame=host?.getBoundingClientRect()
-    const paragraph=copy?.getBoundingClientRect()
+    if(dirty){
+      frame=geometry(host)
+      paragraph=geometry(copy)
+      dirty=false
+    }
     if(frame) {
-      const step=still?1:clamp((vh-frame.top)/(Math.min(frame.height,vh)*1.12))
-      drawPhoto(step)
-      host.style.setProperty('--ed-drift',((1-step)*-3).toFixed(2)+'deg')
+      const distance=vh-page.top-frame.offset
+      const step=still?1:clamp(distance/(Math.min(frame.height,vh)*1.12))
+      if(step!==oldStep){
+        drawPhoto(step)
+        host.style.setProperty('--ed-drift',((1-step)*-3).toFixed(2)+'deg')
+        oldStep=step
+      }
+      const pan=(still?0:(clamp(distance/(vh+frame.height))-.5)*12).toFixed(2)
+      if(image && oldPan!==pan){
+        image.style.setProperty('--mv-pan',pan+'%')
+        oldPan=pan
+      }
     }
     if(paragraph){
-      const reveal=still?1:clamp((vh-paragraph.top)/(Math.min(paragraph.height,vh*.56)*.82))
-      paragraphs.style.setProperty('--ed-reveal',reveal.toFixed(3))
+      const reveal=still?1:clamp((vh-page.top-paragraph.offset)/(Math.min(paragraph.height,vh*.56)*.82))
+      if(reveal!==oldReveal){
+        paragraphs.style.setProperty('--ed-reveal',reveal.toFixed(3))
+        oldReveal=reveal
+      }
     }
     drawStem?.(still?1:clamp((vh-page.bottom+Math.min(vh*.2,145))/(Math.min(vh*.5,405))))
   }
   function request(){
-    if(!raf&&active&&!document.hidden&&!reduced.matches)raf=requestAnimationFrame(update)
+    if(!raf&&active&&!document.hidden&&!reduced.matches&&!controller.signal.aborted)raf=requestAnimationFrame(update)
+  }
+  function invalidate(){
+    dirty=true
+    request()
+  }
+  function preference(){
+    cancelAnimationFrame(raf)
+    dirty=true
+    update()
   }
   const observer='IntersectionObserver' in window?new IntersectionObserver(([entry])=>{
     active=entry.isIntersecting
@@ -155,11 +194,11 @@ export function mountEditorial(content) {
   },{rootMargin:'210px 0px'}):null
   observer?.observe(about)
   addEventListener('scroll',request,listener)
-  addEventListener('resize',request,listener)
-  document.addEventListener('visibilitychange',request,listener)
-  reduced.addEventListener?.('change',update,listener)
-  const measure='ResizeObserver' in window?new ResizeObserver(request):null
-  measure?.observe(about)
+  addEventListener('resize',invalidate,listener)
+  document.addEventListener('visibilitychange',invalidate,listener)
+  reduced.addEventListener?.('change',preference,listener)
+  const measure='ResizeObserver' in window?new ResizeObserver(invalidate):null
+  for(const element of [about,host,copy])if(element)measure?.observe(element)
   update()
   const cleanup=()=>{
     if(previous!==cleanup)return
@@ -169,6 +208,7 @@ export function mountEditorial(content) {
     measure?.disconnect()
     cancelAnimationFrame(raf)
     if(host)host.replaceWith(photo)
+    image?.style.removeProperty('--mv-pan')
     for(const node of nodes)node.remove()
     copy?.classList.remove('ed-drop')
     paragraphs?.style.removeProperty('--ed-reveal')

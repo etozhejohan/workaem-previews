@@ -5,6 +5,8 @@ const docs=['privacy','terms','details']
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
 const path={
   external:'M5 19 19 5M5 5h14v14',
+  calendar:'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2M7 3v4M17 3v4M3 10h18M9 15h6M12 12v6',
+  pin:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
   plus:'M5 12h14M12 5v14',
   minus:'M5 12h14',
   telegram:'m2 11 19-8-4 18-7-6-3 3-1-5-4-2Zm4 2 10-6-6 8',
@@ -83,97 +85,202 @@ function programRows(data){
     para(p.description,'intro-detail')+para(p.details)+telegram(data.site.telegram,'Здравствуйте, Жанна! Интересует программа «'+p.name+'». Подскажите, как записаться?','Уточнить условия')
   ])
 }
-function eventDialog(event,s,date){
-  const value=event.price.replace(/[\s\u00a0\u202f]/g,'').match(/^(\d{1,7}(?:[.,]\d{1,2})?)(?:₽|руб\.?)?$/i)
-  const price=value?Number(value[1].replace(',','.')):null
-  const priceFormat=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2})
-  const renderPrice=n=>priceFormat.format(price*n)+' ₽'
-  openModal(head(event.name)+para(date+', '+event.when.slice(11)+' по Кемерову','visit-date')+
-    para(event.description)+para([s.city,s.address].filter(Boolean).join(', '),'location')+
-    '<div class="seat-line"><span>Участники</span><div class="counter"><button id="fewer" class="round" type="button" aria-label="Убрать участника">'+icon('minus')+'</button><output id="quantity">1</output><button id="more" class="round" type="button" aria-label="Добавить участника">'+icon('plus')+'</button></div></div>'+
-    '<div class="bill"><span>'+(price===null?'Стоимость':'Итого')+'</span><output id="total" aria-live="polite"></output></div>'+
+import {clubDate, nextMidnight, startTime, seatPrice, formatCost, calendarFile} from './agenda.js?v=14b3ebe2ad40'
+const formatDay = options=>new Intl.DateTimeFormat('ru-RU',{timeZone:'UTC',...options})
+const weekday = formatDay({weekday:'long'})
+const shortDate = formatDay({day:'numeric',month:'long'})
+const monthName = formatDay({month:'long'})
+const hour = when=>when.slice(11)
+const localDay = when=>new Date(when.slice(0,10)+'T00:00Z')
+const eventDate = when=>shortDate.format(localDay(when))+' '+when.slice(0,4)
+function dateFile(event,place) {
+  const contents=calendarFile(event,place)
+  if(!contents)return
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([contents],{type:'text/calendar;charset=utf-8'}))
+  a.download='yadro-'+event.when.replace(':','-')+'.ics'
+  a.hidden=true
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+function eventDialog(event,s){
+  const date=eventDate(event.when),time=hour(event.when)
+  const place=[s.city,s.address].filter(Boolean).join(', ')
+  const locationLink=place&&/^https:\/\//i.test(s.map)?'<a class="place" href="'+esc(s.map)+'"'+external+'>'+icon('pin')+'<span>'+esc(place)+'</span>'+icon('external')+'</a>':para(place,'location')
+  const cents=seatPrice(event.price)
+  const cost=formatCost(cents,event.price)
+  const multiplier=cents>0?'<small id="breakdown"></small>':''
+  const lead=cents===null?'Стоимость':'Итого'
+  const save='<button type="button" class="save-date" title="Скачать файл .ics">'+icon('calendar')+'Добавить в календарь</button>'
+  const ad=/^https:\/\//i.test(event.url)?'<a href="'+esc(event.url)+'"'+external+'>Анонс клуба'+icon('external')+'</a>':''
+  openModal(head(event.name)+para(date+', '+time+' по Кемерову','visit-date')+
+    para(event.description)+locationLink+
+    '<div class="seat-line"><span>Участники</span><div class="counter"><button id="fewer" class="round" type="button" aria-label="Убрать участника">'+icon('minus')+'</button><output id="quantity" aria-label="Число участников">1</output><button id="more" class="round" type="button" aria-label="Добавить участника">'+icon('plus')+'</button></div></div>'+
+    '<div class="bill"><span>'+lead+multiplier+'</span><output id="total" aria-label="'+lead+'" aria-live="polite"></output></div>'+
     telegram(s.telegram,'','Узнать о местах')+
-    '<p class="note">Откроется черновик сообщения. Запись и количество свободных мест подтвердит Жанна.</p>'+
-    (event.url.startsWith('https://')?'<a class="text-link" href="'+esc(event.url)+'"'+external+'>Объявление клуба'+icon('external')+'</a>':''),'event')
+    '<p class="note">В Telegram откроется черновик сообщения. Запись подтвердит Жанна.</p>'+
+    '<div class="event-links">'+save+ad+'</div>','event')
   let number=1
   const update=()=>{
     $('quantity').textContent=number
-    $('total').textContent=price===null?event.price||'Уточнить':renderPrice(number)
+    $('total').textContent=formatCost(cents,event.price,number)
+    if(multiplier)$('breakdown').textContent=cost+' × '+number
     $('fewer').disabled=number===1
     $('more').disabled=number===20
-    const text='Здравствуйте, Жанна! Интересует встреча «'+event.name+'» '+date+'. Количество участников — '+number+'. Подскажите, пожалуйста, есть ли места?'
+    const ask=cents===null?'есть ли места и сколько стоит участие?':'есть ли места?'
+    const text='Здравствуйте, Жанна! Интересует встреча «'+event.name+'» '+date+' в '+time+'. Количество участников — '+number+'. Подскажите, пожалуйста, '+ask
     inner.querySelector('.cta').href=tgURL(s.telegram,text)
   }
   update()
   $('more').onclick=()=>{if(number<20){number++;update()}}
   $('fewer').onclick=()=>{if(number>1){number--;update()}}
+  inner.querySelector('.save-date').onclick=()=>dateFile(event,place)
 }
-function calendar(root,events,select){
-  const months=Array.from(new Set(events.map(e=>e.when.slice(0,7))))
-  root.hidden=!months.length
-  if(!months.length)return
-  let step=0
-  const makeDay=(month,n)=>new Date(Date.UTC(...[Number(month.slice(0,4)),Number(month.slice(5,7))-1,n]))
-  root.innerHTML='<div class="month-nav"><button class="round" type="button" aria-label="Предыдущий месяц с событиями">'+icon('prev')+'</button><h3 aria-live="polite"></h3><button class="round" type="button" aria-label="Следующий месяц с событиями">'+icon('next')+'</button></div><div class="weekdays" aria-hidden="true">'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d=>'<span>'+d+'</span>').join('')+'</div><div class="month-days"></div>'
-  const [back,next]=root.querySelectorAll('button')
+function calendar(root,events,select,display,selected){
+  const byDate=new Map(),months=[]
+  for(const e of events){
+    const month=e.when.slice(0,7),date=e.when.slice(0,10)
+    if(month!==months.at(-1))months.push(month)
+    if(!byDate.has(date))byDate.set(date,[])
+    byDate.get(date).push(e)
+  }
+  let step=Math.max(0,months.indexOf(selected))
+  root.innerHTML='<div class="month-nav"><button class="round" type="button" aria-label="Предыдущий месяц с событиями">'+icon('prev')+'</button><h3 aria-live="polite" tabindex="-1"></h3><button class="round" type="button" aria-label="Следующий месяц с событиями">'+icon('next')+'</button></div><div class="weekdays" aria-hidden="true">'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d=>'<span>'+d+'</span>').join('')+'</div><div class="month-days"></div>'
+  const [back,next]=root.querySelectorAll('button'),title=root.querySelector('h3')
   const days=root.querySelector('.month-days')
   const update=offset=>{
+    if(!months[step+offset])return
     step+=offset
-    const m=months[step], first=makeDay(m,1)
-    const month=first.toLocaleDateString('ru-RU',{month:'long',timeZone:'UTC'})
-    root.querySelector('h3').textContent=month[0].toUpperCase()+month.slice(1)+' '+first.getUTCFullYear()
+    const m=months[step],first=localDay(m+'-01')
+    const month=monthName.format(first)
+    title.textContent=month[0].toUpperCase()+month.slice(1)+' '+first.getUTCFullYear()
+    const restore=offset && (document.activeElement===next||document.activeElement===back)
     back.disabled=step===0
     next.disabled=step===months.length-1
-    const last=makeDay(m,32)
-    const count=32-last.getUTCDate()
-    days.replaceChildren()
+    if(restore && (offset>0?next:back).disabled)(offset>0?back:next).focus({preventScroll:true})
+    const today=clubDate(Date.now())
+    const count=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate()
+    const grid=document.createDocumentFragment()
     for(let n=1;n<=count;n++){
       const date=m+'-'+String(n).padStart(2,'0')
-      const matching=events.filter(e=>e.when.slice(0,10)===date)
-      const cell=document.createElement(matching.length?'button':'span')
+      const matching=byDate.get(date)
+      const cell=document.createElement(matching?'button':'span')
       if(n===1)cell.style.gridColumnStart=(first.getUTCDay()+6)%7+1
       cell.textContent=n
-      if(matching.length) {
+      if(date===today)cell.setAttribute('aria-current','date')
+      if(matching) {
         cell.type='button'
-        cell.setAttribute('aria-label',makeDay(m,n).toLocaleDateString('ru-RU',{month:'long',day:'numeric',timeZone:'UTC'})+', '+matching.map(e=>e.name).join(', '))
+        cell.setAttribute('aria-haspopup','dialog')
+        cell.setAttribute('aria-label',shortDate.format(localDay(date))+', '+matching.map(e=>hour(e.when)+' '+e.name).join(', '))
         cell.onclick=()=>select(matching)
       }
-      days.append(cell)
+      grid.append(cell)
     }
-    if(offset&&!motion.matches&&days.animate) days.animate([{opacity:0,transform:'translateX('+offset*16+'px)'},{opacity:1,transform:'none'}],{duration:280,easing:'ease-out'})
+    days.replaceChildren(grid)
+    const adjacent=step+1<months.length?1:-1
+    display(m,months[step+adjacent],offset,()=>{
+      update(adjacent)
+      title.focus({preventScroll:true})
+      root.scrollIntoView({block:'start',behavior:motion.matches?'instant':'smooth'})
+    })
+    if(offset&&!motion.matches&&days.animate)days.animate([{opacity:0,transform:'translateX('+offset*16+'px)'},{opacity:1,transform:'none'}],{duration:280,easing:'ease-out'})
   }
   back.onclick=()=>update(-1)
   next.onclick=()=>update(1)
   update(0)
 }
+let clearAgenda
 function dates(data){
-  if(empty('events',data.events))return
-  const root=$('event-list')
-  const rows=data.events.filter(e=>Date.parse(e.when+':00+07:00')>Date.now()).sort((a,b)=>a.when.localeCompare(b.when))
+  clearAgenda?.()
+  const root=$('event-list'),grid=$('calendar')
+  if(popup.open && ['day','event'].includes(popup.dataset.kind))closeModal()
   root.replaceChildren()
-  if(!rows.length){
-    root.innerHTML='<div class="gap-state"><p>Уточните дату следующей встречи у Жанны.</p>'+telegram(data.site.telegram,'Здравствуйте, Жанна! Когда запланирована ближайшая встреча в клубе?','Узнать расписание')+'</div>'
+  grid.replaceChildren()
+  if(empty('events',data.events))return
+  const events=data.events.map(e=>({...e,start:startTime(e.when)})).filter(e=>Number.isFinite(e.start)).sort((a,b)=>a.start-b.start)
+  let timer,selected,current
+  const ask=()=>telegram(data.site.telegram,'Здравствуйте, Жанна! Когда запланирована ближайшая встреча в клубе?','Узнать расписание')
+  const expired=()=>openModal(head('Встреча уже началась')+para('Уточните у Жанны, когда состоится следующая встреча.')+ask(),'event')
+  function show(event){
+    current=event
+    if(event.start<=Date.now())return expired()
+    eventDialog(event,data.site)
   }
-  const actions=new Map()
-  rows.forEach(e=>{
-    const stamp=new Date(e.when+':00+07:00')
-    const fmt=options=>stamp.toLocaleDateString('ru-RU',{timeZone:'Asia/Novokuznetsk',...options})
-    const date=fmt({day:'numeric',month:'long',year:'numeric'}).replace(/\s*г\.$/,''),time=e.when.slice(11)
-    const row=document.createElement('article')
-    row.className='meeting'
-    row.innerHTML='<time datetime="'+esc(e.when)+'+07:00">'+esc(date)+'<small>'+esc(fmt({weekday:'long'}))+', '+esc(time)+'</small></time><div><h3>'+esc(e.name)+'</h3>'+para(e.description)+'</div><span class="cost">'+esc(e.price)+'</span><button class="outline" type="button" aria-haspopup="dialog">Выбрать места'+icon('external')+'</button>'
-    const show=()=>eventDialog(e,data.site,date)
-    row.querySelector('button').onclick=show
-    actions.set(e,show)
-    root.append(row)
-  })
-  calendar($('calendar'),rows,items=>{
-    if(items.length===1)return actions.get(items[0])()
-    openModal(head('Выберите встречу')+items.map(e=>'<button class="day-event" type="button">'+esc(e.when.slice(11))+' '+esc(e.name)+'</button>').join(''),'day')
-    inner.querySelectorAll('button').forEach((btn,i)=>btn.onclick=actions.get(items[i]))
-  })
+  function select(items,allowSingle=true){
+    if(items.length===1 && allowSingle)return show(items[0])
+    current=items[0]
+    openModal(head('Выберите встречу')+para(eventDate(current.when)+' · время Кемерова','visit-date')+items.map(e=>'<button class="day-event" type="button"><b>'+esc(hour(e.when))+'</b><span>'+esc(e.name)+'</span>'+icon('next')+'</button>').join(''),'day')
+    inner.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>show(items[i]))
+  }
+  function draw(){
+    const now=Date.now()
+    const rows=events.filter(e=>e.start>now)
+    root.replaceChildren()
+    grid.hidden=!rows.length
+    if(!rows.length){
+      grid.replaceChildren()
+      root.innerHTML='<div class="gap-state"><p>Уточните дату следующей встречи у Жанны.</p>'+ask()+'</div>'
+      return
+    }
+    const cards=rows.map(e=>{
+      const stamp=localDay(e.when),cost=formatCost(seatPrice(e.price),e.price)
+      const row=document.createElement('article')
+      row.className='meeting'
+      row.innerHTML='<time datetime="'+esc(e.when)+'+07:00">'+esc(eventDate(e.when))+'<small>'+esc(weekday.format(stamp))+', '+esc(hour(e.when))+'</small></time><div><h3>'+esc(e.name)+'</h3>'+para(e.description)+'</div><span class="cost">'+esc(cost)+'</span><button class="outline" type="button" aria-haspopup="dialog">Выбрать места'+icon('external')+'</button>'
+      row.querySelector('button').onclick=()=>show(e)
+      root.append(row)
+      return row
+    })
+    const adjacent=document.createElement('button')
+    adjacent.className='other-month'
+    adjacent.type='button'
+    root.append(adjacent)
+    function display(month,other,direction,go){
+      selected=month
+      cards.forEach((card,i)=>{card.hidden=!rows[i].when.startsWith(month)})
+      adjacent.hidden=!other
+      if(other){
+        const event=rows.find(e=>e.when.startsWith(other))
+        const forward=month<other
+        const label=(forward?'Следующая встреча':'Вернуться')+' · '+shortDate.format(localDay(event.when))
+        adjacent.innerHTML='<span><small>'+esc(label)+'</small><strong>'+esc(event.name)+'</strong></span>'+icon(forward?'next':'prev')
+        adjacent.onclick=go
+      }
+      if(direction&&!motion.matches&&root.animate)root.animate([{opacity:.3,transform:'translateY(13px)'},{opacity:1,transform:'none'}],{duration:360,easing:'ease-out'})
+    }
+    calendar(grid,rows,select,display,selected)
+  }
+  // Refresh only at a boundary. An overnight tab or a restored page must not
+  // keep offering a meeting that has already begun.
+  let until=0
+  function refresh(){
+    const now=Date.now()
+    if((document.hidden && until) || now<until)return
+    clearTimeout(timer)
+    if(current && current.start<=now && popup.open && ['event','day'].includes(popup.dataset.kind)){
+      const day=current.when.slice(0,10)
+      const remaining=popup.dataset.kind==='day' ? events.filter(e=>e.start>now&&e.when.startsWith(day)) : []
+      current=null
+      if(remaining.length)select(remaining,false)
+      else expired()
+    }
+    draw()
+    const next=events.find(e=>e.start>now)
+    until=next?Math.min(next.start,nextMidnight(now)):Infinity
+    if(next)timer=setTimeout(refresh,Math.max(0,until-Date.now())+10)
+  }
+  document.addEventListener('visibilitychange',refresh)
+  window.addEventListener('pageshow',refresh)
+  clearAgenda=()=>{
+    clearTimeout(timer)
+    document.removeEventListener('visibilitychange',refresh)
+    window.removeEventListener('pageshow',refresh)
+  }
+  refresh()
 }
-import {renderGallery} from './gallery.js?v=7fb2bab89922'
+import {renderGallery} from './gallery.js?v=14b3ebe2ad40'
 function gallery(data){
   empty('gallery',data.media)
   renderGallery($('media-list'),data.media,{esc,mediaURL,icon,openModal})

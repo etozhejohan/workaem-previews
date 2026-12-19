@@ -1,7 +1,8 @@
-import {pages, must, limit, problem} from './schema.js?v=7fb2bab89922'
-import {icon} from './icons.js?v=7fb2bab89922'
-import {changedTabs, count, setupCommands} from './commands.js?v=7fb2bab89922'
-import {setupDrop, setupReorder} from './gestures.js?v=7fb2bab89922'
+import {pages, must, limit, problem} from './schema.js?v=14b3ebe2ad40'
+import {icon} from './icons.js?v=14b3ebe2ad40'
+import {changedTabs, count, setupCommands} from './commands.js?v=14b3ebe2ad40'
+import {setupDrop, setupReorder} from './gestures.js?v=14b3ebe2ad40'
+import {setupStudio} from './studio.js?v=14b3ebe2ad40'
 
 const $ = id => document.getElementById(id)
 const demo = true
@@ -41,7 +42,7 @@ function ask(title,body,verb){
 }
 async function api(path, method = 'GET'){
   if (method !== 'GET' || path !== 'content') throw Error('Доступно только владельцу.')
-  const res = await fetch('content.json' + '?v=7fb2bab89922', {credentials:'omit', cache:'no-store'})
+  const res = await fetch('content.json' + '?v=14b3ebe2ad40', {credentials:'omit', cache:'no-store'})
   if (!res.ok) throw Error('Не удалось загрузить содержимое сайта.')
   return res.json()
 }
@@ -123,7 +124,7 @@ function update(){
   $('undo').disabled=busy||!previous.length
   $('redo').disabled=busy||!next.length
   $('publish').disabled=busy
-  $('menu').disabled=$('reset').disabled=$('exit').disabled=$('preview').disabled=busy
+  $('menu').disabled=$('reset').disabled=$('exit').disabled=$('preview').disabled=$('watch').disabled=busy
   $('find').disabled=$('new').disabled=$('changes').disabled=busy
   $('changes').hidden=!changed
   for(const tab of $('sections').children){
@@ -139,6 +140,7 @@ function update(){
   page.querySelector('.sample')?.classList.toggle('frost',content.site.winter)
   for(const node of page.querySelectorAll('[data-sample]'))node.textContent=content.site[node.dataset.sample]
   schedulePreview()
+  if(!busy)studio.sync()
 }
 function lock(on){
   busy=on
@@ -278,7 +280,8 @@ function rowHTML(obj,i,tiles=false){
   const p=pages[active]
   const open=expanded[active]===i
   const image=obj.image||(obj.type==='photo'&&obj.url)||obj.poster
-  let lead=image?img(image,'mini'):obj.type?icon(obj.type==='video'?'video':'media'):''
+  const thumb=active==='dishes'&&/^img\/(hero|second|third)\.webp$/.test(image)?image.replace('.webp','-thumb.webp'):image
+  let lead=image?img(thumb,'mini'):obj.type?icon(obj.type==='video'?'video':'media'):''
   if(tiles)lead='<span class="reel">'+(image?'<img loading="lazy" src="'+esc(image)+'" alt="">':lead)+'</span>'
   return `<li data-row="${i}" id="item-${i}" class="${open?'open':''}">
     <div class="rowbar">
@@ -315,11 +318,15 @@ function collection(list,p){
 function sample(){
   return `<aside class="sample" aria-label="Эскиз первого экрана">
     <div class="cover-header">${img('img/mark.svg')}<span data-sample="name"></span></div>
-    <div class="fruit">${img('img/apple.webp')}<div class="snow" aria-hidden="true">${icon('snow').repeat(5)}</div></div>
+    <div class="fruit" aria-hidden="true">
+      <div class="sprig">${img('img/mint.webp')}${img('img/raspberry.webp')}${img('img/blueberry.webp')}</div>
+      <div class="slivers">${[0,1,2,3].map(i=>img('img/piece'+i+'.webp')).join('')}</div>
+      <div class="snow">${icon('snow').repeat(5)}</div>
+    </div>
     <div class="cover-copy"><strong data-sample="title"></strong><p data-sample="intro"></p>
       <span data-sample="cta"></span>
     </div>
-    <button class="full-view" data-do="preview">${icon('external')}Открыть предпросмотр</button>
+    <button class="full-view" data-do="preview" aria-controls="studio">${icon('mobile')}Проверить на телефоне</button>
   </aside>`
 }
 function overview(){
@@ -360,7 +367,6 @@ function render(){
       node.animate([{opacity:.55,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:node.className==='topic'?220:370,easing:'cubic-bezier(.15,.83,.3,1)'})
     }
   }
-  if(active==='home')page.querySelector('.fruit img').onerror=e=>{e.target.onerror=null;e.target.src='img/mark.svg'}
   releaseUnused()
 }
 function parts(id){
@@ -469,7 +475,7 @@ page.onclick=async event=>{
   if (!trigger||busy)return
   const action=trigger.dataset.do
   if(action==='quick')return navigate({id:trigger.dataset.section,row:Number(trigger.dataset.target),add:trigger.hasAttribute('data-add')})
-  if(action==='preview')return $('preview').click()
+  if(action==='preview')return $('watch').click()
   if(active==='media'&&(action==='tiles'||action==='list')){
     mediaTiles=action==='tiles'
     if(mediaTiles)expanded.media=null
@@ -644,7 +650,7 @@ $('publish').onclick=async()=>{
   finally{lock(false)}
 }
 document.addEventListener('keydown',e=>{
-  if(!(e.metaKey||e.ctrlKey)||!content||document.querySelector('dialog[open]'))return
+  if(!(e.metaKey||e.ctrlKey)||!content||document.querySelector('dialog[open]:not([data-docked])'))return
   if(e.code==='KeyS'){
     e.preventDefault()
     $('publish').click()
@@ -656,6 +662,11 @@ document.addEventListener('keydown',e=>{
 })
 // The receiver must be the exact window opened by this editor on the same origin.
 const anchors={dishes:'recipes',programs:'programs',events:'events',about:'about',media:'gallery',reviews:'reviews',faq:'faq',contacts:'contacts',company:'details',documents:'privacy'}
+const studio=setupStudio({
+  validate:()=>!busy&&validate(false),
+  draft:()=>!busy&&validate(false,true)?canonical():null,
+  anchor:()=>anchors[active]||'top'
+})
 let previewReady=false, previewTimer, lastPreview=''
 function pushPreview(){
   if(!previewReady||!previewWindow||previewWindow.closed||lastPreview===snap())return

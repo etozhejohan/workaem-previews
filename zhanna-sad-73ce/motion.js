@@ -1,6 +1,8 @@
 // Scroll effects enhance existing elements. Copy, controls and live results stay intact.
 let release
-const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+let previewPainted=false
+const preview=new URLSearchParams(location.search).has('preview')
+const reduced = matchMedia('(prefers-reduced-motion: reduce), print, (forced-colors: active)')
 const narrow = matchMedia('(max-width: 780px)')
 const $ = selector => document.querySelector(selector)
 const $$ = selector => [...document.querySelectorAll(selector)]
@@ -88,18 +90,28 @@ function sign(el,play) {
 }
 
 function install() {
+  // Don't cover the edited text again on every keystroke. Only skip effects
+  // on rows already in the live preview viewport, keep scroll reveals below.
+  let initialPreview=preview&&previewPainted
+  previewPainted=preview
   const html=document.documentElement
   const live=new Set()
+  const byNode=new WeakMap()
   const clean=[]
   const targets=new Map()
   const aborter=new AbortController()
   const options={signal:aborter.signal, passive:true}
   const track=(node,fn)=>{ if(node) targets.set(node,fn) }
   const play=(node,frames,duration,delay=0,easing=ease)=>{
-    if(!node || reduced.matches || document.hidden) return
+    if(!node?.isConnected || reduced.matches || document.hidden || aborter.signal.aborted) return
+    byNode.get(node)?.cancel()
     const a=node.animate(frames,{duration,easing,delay,fill:'backwards'})
+    byNode.set(node,a)
     live.add(a)
-    const drop=()=>live.delete(a)
+    const drop=()=>{
+      live.delete(a)
+      if(byNode.get(node)===a)byNode.delete(node)
+    }
     a.finished.then(drop,drop)
     return a
   }
@@ -124,21 +136,6 @@ function install() {
         {clipPath:'inset(0 0 0 0 round 0 0 0 0)'}
       ],930)
     })
-    let ticking=0,visible=false
-    const update=()=>{
-      ticking=0
-      if(!visible||document.hidden)return
-      const box=photo.getBoundingClientRect()
-      const progress=clamp((innerHeight-box.top)/(innerHeight+box.height))
-      image.style.setProperty('--mv-pan',((progress-.5)*12).toFixed(2)+'%')
-    }
-    const request=()=>{ if(visible && !ticking) ticking=requestAnimationFrame(update) }
-    const focus=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;request()},{rootMargin:'12% 0px'})
-    focus.observe(photo)
-    addEventListener('scroll',request,options)
-    addEventListener('resize',request,options)
-    document.addEventListener('visibilitychange',request,options)
-    clean.push(()=>{focus.disconnect();cancelAnimationFrame(ticking);image.style.removeProperty('--mv-pan')})
   }
   track($('#channel'),()=>roll($('#channel .icon'),-26,15,80))
   for(const detail of $$('#offer-list details,#questions details')) {
@@ -166,10 +163,10 @@ function install() {
       return el.type==='radio'?el.checked===el.defaultChecked:el.value===el.defaultValue
     })
     let stopReels
-    const endExample=()=>{pristine=false;stopReels?.()}
+    const endExample=()=>{pristine=false;stopReels?.();stopReels=null}
     for(const name of ['focusin','input','change','pointerdown'])calc.addEventListener(name,endExample,options)
     addEventListener('resize',()=>stopReels?.(),options)
-    track($('.calc-track'),()=>{
+    track($('.calc-value')||$('.calc-track'),()=>{
       play($('.calc-track'),[{transform:'scaleX(.03)'},{transform:'scaleX(1)'}],750)
       if(pristine && !calc.matches(':focus-within'))stopReels=startReels($('.calc-value'),play)
       roll($('.calc-legend span:first-child'),-18,0,100)
@@ -228,7 +225,7 @@ function install() {
       const d=narrow.matches?0:i%3*95
       const crop=tile.querySelector('.crop')
       play(crop,[{clipPath:'inset(0 0 95% 0)'},{clipPath:'inset(0 0 0% 0)'}],700,d)
-      play(crop.querySelector('img,video'),[{transform:'scale(1.18)'},{transform:'none'}],920,d)
+      play(crop?.querySelector('img,video'),[{transform:'scale(1.18)'},{transform:'none'}],920,d)
       roll(tile.querySelector('.media-name'),18,0,d+175)
     })
   }
@@ -258,11 +255,14 @@ function install() {
   },options)
 
   const view=new IntersectionObserver(entries=>{
-    for(const {isIntersecting,target} of entries) if(isIntersecting && !document.hidden) {
+    if(aborter.signal.aborted||document.hidden)return
+    for(const {isIntersecting,target} of entries) if(isIntersecting) {
       view.unobserve(target)
-      targets.get(target)?.()
+      if(!initialPreview)targets.get(target)?.()
+      else if(target.matches('#contacts h2'))clean.push(sign(target,()=>{}))
       targets.delete(target)
     }
+    initialPreview=false
   })
   targets.forEach((_,node)=>view.observe(node))
   document.addEventListener('visibilitychange',()=>{
@@ -272,6 +272,7 @@ function install() {
   return ()=>{
     aborter.abort()
     view.disconnect()
+    targets.clear()
     for(const a of live)a.cancel()
     for(const stop of clean)stop()
     for(const el of $$('.mv-row'))el.classList.remove('mv-row')

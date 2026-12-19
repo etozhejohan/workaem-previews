@@ -9,10 +9,10 @@
   <meta name="robots" content="noindex,nofollow,noarchive">
   <meta name="theme-color" content="#092f23">
   <link rel="icon" href="img/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="fonts/fonts.css?v=7fb2bab89922">
-  <link rel="stylesheet" href="tokens.css?v=7fb2bab89922">
-  <link rel="stylesheet" href="admin/editor.css?v=7fb2bab89922">
-  <script type="module" src="admin/editor.js?v=7fb2bab89922"></script>
+  <link rel="stylesheet" href="editor-bundle.css?v=14b3ebe2ad40">
+  
+  
+  <script type="module" src="admin/editor.js?v=14b3ebe2ad40"></script>
 </head>
 <body>
   <section id="gate">
@@ -51,7 +51,10 @@
           <button id="changes" class="quiet" aria-haspopup="dialog" hidden>Что изменилось?</button></div>
           <button id="new" class="quiet" aria-label="Добавить запись" aria-haspopup="dialog" title="Добавить запись"><i data-icon="plus"></i><span>Добавить</span></button>
           <button id="abort" class="quiet" hidden>Отменить загрузку</button>
-          <button id="preview" title="Предпросмотр" aria-label="Предпросмотр"><i data-icon="preview"></i><span>Предпросмотр</span></button>
+          <div class="view-tools" role="group" aria-label="Проверить черновик">
+            <button id="watch" aria-label="Предпросмотр на разных экранах" aria-controls="studio" aria-expanded="false" title="Предпросмотр на разных экранах"><i data-icon="preview"></i><span>Предпросмотр</span></button>
+            <button id="preview" class="square" title="Открыть предпросмотр в новой вкладке" aria-label="Открыть предпросмотр в новой вкладке" data-icon="external"></button>
+          </div>
           <button id="publish" class="primary" aria-keyshortcuts="Control+S Meta+S"><i data-icon="check"></i><span id="saveLabel">Сохранить в демо</span></button>
         </header>
         <div id="message" hidden role="alert"><span></span><button class="square" aria-label="Закрыть подсказку" data-icon="close"></button></div>
@@ -67,6 +70,27 @@
     </div>
   </div>
   <dialog id="drawer" aria-label="Разделы редактора"></dialog>
+  <dialog id="studio" aria-label="Предпросмотр сайта" aria-describedby="studio-status">
+    <div class="screen-bar">
+      <div class="device-switch" role="group" aria-label="Размер экрана">
+        <button type="button" data-device="phone" aria-pressed="true"><i data-icon="mobile"></i>Телефон</button>
+        <button type="button" data-device="desktop" aria-pressed="false"><i data-icon="monitor"></i>Компьютер</button>
+      </div>
+      <button type="button" id="closeStudio" class="square" title="Вернуться к правкам" aria-label="Вернуться к правкам" data-icon="close"></button>
+    </div>
+    <div id="screen-stage">
+      <div id="screen-device"></div>
+      <div id="studio-loading" role="status">Загружаем страницу…</div>
+      <div id="studio-error" hidden>
+        <p>Не удалось открыть страницу. Проверьте соединение.</p>
+        <button type="button" id="retryStudio"><i data-icon="reset"></i>Повторить</button>
+      </div>
+    </div>
+    <div class="screen-info">
+      <span id="studio-status" role="status" aria-atomic="true"></span>
+      <span id="screen-width"></span>
+    </div>
+  </dialog>
   <dialog id="palette" aria-labelledby="palette-title">
     <div class="dialog-name"><h2 id="palette-title">Поиск по сайту</h2><button class="square" id="cancelPalette" aria-label="Закрыть" data-icon="close"></button></div>
     <div id="searchbar">

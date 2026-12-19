@@ -1,4 +1,4 @@
-import { openModal, closeModal, esc, tgURL, icon } from './sections.js?v=7fb2bab89922'
+import { openModal, closeModal, esc, tgURL, icon } from './sections.js?v=14b3ebe2ad40'
 
 // Group only the published offers. The editor can change names, prices and order
 // independently. The unfiltered route keeps every new or unclassified offer reachable.

@@ -1,5 +1,5 @@
-import {pages} from './schema.js?v=7fb2bab89922'
-import {icon} from './icons.js?v=7fb2bab89922'
+import {pages} from './schema.js?v=14b3ebe2ad40'
+import {icon} from './icons.js?v=14b3ebe2ad40'
 
 const $=id=>document.getElementById(id)
 const normalize=(s='')=>s.toLocaleLowerCase('ru').replaceAll('ё','е').trim()
@@ -100,7 +100,7 @@ export function setupCommands({data,baseline,select,blocked}) {
     highlight(0,false)
   }
   function open(type) {
-    if(blocked()||!data()||document.querySelector('dialog[open]:not(#drawer)'))return
+    if(blocked()||!data()||document.querySelector('dialog[open]:not(#drawer,[data-docked])'))return
     if($('drawer').open)$('drawer').close()
     mode=type
     indexData=choices(type,data(),baseline())

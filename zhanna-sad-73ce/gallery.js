@@ -9,12 +9,30 @@ function animate(el, frames, duration) {
 
 export function renderGallery(root, media, {esc,mediaURL,icon,openModal}) {
   cleanup?.()
+  cleanup = null
   root.replaceChildren()
   if (!media.length) return
   const life = new AbortController()
   const {signal} = life
   const popup = document.getElementById('popup')
   const frames = []
+  // A clip without a poster should not request metadata for the whole album
+  // as soon as the landing page loads, especially on mobile connections.
+  let filmPreviews
+  function loadVisibleVideo(el,src){
+    if(!filmPreviews)filmPreviews=new IntersectionObserver(entries=>{
+      if(signal.aborted)return
+      for(const entry of entries){
+        if(!entry.isIntersecting)continue
+        const clip=entry.target
+        filmPreviews.unobserve(clip)
+        clip.src=clip.dataset.preview
+        delete clip.dataset.preview
+      }
+    },{rootMargin:'200px 60px'})
+    el.dataset.preview=src+'#t=0.1'
+    filmPreviews.observe(el)
+  }
   const arrows = (prev,next) => '<button type="button" class="round film-prev" aria-label="'+prev+'">'+icon('prev')+'</button>'+
     '<button type="button" class="round film-next" aria-label="'+next+'">'+icon('next')+'</button>'
   media.forEach((item,i)=>{
@@ -25,7 +43,7 @@ export function renderGallery(root, media, {esc,mediaURL,icon,openModal}) {
     const el = document.createElement(viewable?'button':'article')
     el.className='shot'+(src?'':' placeholder')
     const image=cover?'<img loading="lazy" decoding="async" src="'+esc(cover)+'" alt="">':src?
-      '<video src="'+esc(src)+'#t=0.1" playsinline muted preload="metadata"></video>':'<span class="film-empty">'+icon('photo')+'</span>'
+      '<video aria-hidden="true" playsinline muted preload="metadata"></video>':'<span class="film-empty">'+icon('photo')+'</span>'
     el.innerHTML='<span class="crop">'+image+
       '<span class="media-caption">'+icon(src&&movie?'play':'photo')+esc(status)+'</span>'+
       (viewable?'<span class="film-reveal">'+icon('external')+'</span>':'')+'</span>'+
@@ -36,6 +54,14 @@ export function renderGallery(root, media, {esc,mediaURL,icon,openModal}) {
       el.setAttribute('aria-haspopup','dialog')
       el.setAttribute('aria-label',(src?'Открыть':'Открыть обложку')+' «'+item.title+'». '+status)
       el.onclick=()=>{el.focus({preventScroll:true});open(index)}
+      const visual=el.querySelector('img,video')
+      visual.onerror=()=>{
+        const placeholder=document.createElement('span')
+        placeholder.className='film-empty'
+        placeholder.innerHTML=icon(movie?'play':'photo')
+        visual.replaceWith(placeholder)
+      }
+      if(visual.tagName==='VIDEO')loadVisibleVideo(visual,src)
     }
     root.append(el)
   })
@@ -45,11 +71,15 @@ export function renderGallery(root, media, {esc,mediaURL,icon,openModal}) {
   browse.innerHTML=arrows('Прокрутить галерею назад','Прокрутить галерею вперёд')
   root.before(browse)
   const [back,forward]=browse.children
+  let scrollFrame=0
   const update=()=>{
+    scrollFrame=0
+    if(signal.aborted)return
     const overflow=root.scrollWidth-root.clientWidth
-    browse.hidden=overflow<3
-    back.disabled=root.scrollLeft<2
-    forward.disabled=overflow-root.scrollLeft<2
+    const min=root.scrollLeft<2,max=overflow-root.scrollLeft<2
+    if(browse.hidden!==(overflow<3))browse.hidden=overflow<3
+    if(back.disabled!==min)back.disabled=min
+    if(forward.disabled!==max)forward.disabled=max
   }
   const scroll=direction=>{
     const distance=root.children[1]?.offsetLeft-root.children[0].offsetLeft
@@ -57,15 +87,32 @@ export function renderGallery(root, media, {esc,mediaURL,icon,openModal}) {
   }
   back.onclick=()=>scroll(-1)
   forward.onclick=()=>scroll(1)
-  const resize=new ResizeObserver(update)
+  const scheduleUpdate=()=>{
+    if(!signal.aborted&&!scrollFrame)scrollFrame=requestAnimationFrame(update)
+  }
+  const resize=new ResizeObserver(scheduleUpdate)
   resize.observe(root)
-  root.addEventListener('scroll',update,{passive:true,signal})
+  root.addEventListener('scroll',scheduleUpdate,{passive:true,signal})
+  root.addEventListener('keydown',e=>{
+    if(e.ctrlKey||e.altKey||e.metaKey||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return
+    const items=Array.from(root.querySelectorAll('button.shot'))
+    const index=items.indexOf(e.target.closest('button.shot'))
+    if(index<0)return
+    e.preventDefault()
+    const next=e.key==='Home'?0:e.key==='End'?items.length-1:index+(e.key==='ArrowRight'?1:-1)
+    const dest=items[next]
+    if(!dest)return
+    dest.focus({preventScroll:true})
+    dest.scrollIntoView({block:'nearest',inline:'nearest',behavior:motion.matches?'instant':'smooth'})
+  },{signal})
   update()
 
   let viewer
   cleanup=()=>{
     life.abort()
+    cancelAnimationFrame(scrollFrame)
     resize.disconnect()
+    filmPreviews?.disconnect()
     browse.remove()
     if(viewer?.isConnected && popup.open){
       viewer.querySelector('video')?.pause()
@@ -87,8 +134,22 @@ export function renderGallery(root, media, {esc,mediaURL,icon,openModal}) {
     const copy=viewer.querySelector('.film-copy')
     const meter=viewer.querySelector('.film-meter')
     const strip=viewer.querySelector('.film-strip')
-    popup.addEventListener('close',()=>stage.querySelector('video')?.pause(),{once:true,signal})
-    let cursor=initial, drag, incoming
+    let cursor=initial, drag, incoming, captionMotion
+    const captions=new ResizeObserver(()=>{
+      if(viewer?.isConnected && !signal.aborted)copy.tabIndex=copy.scrollHeight>copy.clientHeight?0:-1
+    })
+    captions.observe(copy)
+    function dispose(){
+      stage.querySelector('video')?.pause()
+      incoming?.cancel()
+      captionMotion?.cancel()
+      captions.disconnect()
+      popup.removeEventListener('keydown',key)
+      popup.removeEventListener('close',dispose)
+      signal.removeEventListener('abort',dispose)
+    }
+    popup.addEventListener('close',dispose,{once:true})
+    signal.addEventListener('abort',dispose,{once:true})
     function paint(next, direction=0){
       cursor=(next+frames.length)%frames.length
       const {src,poster,cover,movie,status,item}=frames[cursor]
@@ -108,6 +169,7 @@ export function renderGallery(root, media, {esc,mediaURL,icon,openModal}) {
         if(frame.parentNode!==stage)return
         const msg=document.createElement('span')
         msg.className='film-error'
+        msg.setAttribute('role','status')
         msg.textContent='Не удалось открыть '+(video?'видео.':'фотографию.')
         frame.replaceWith(msg)
       }
@@ -131,8 +193,8 @@ export function renderGallery(root, media, {esc,mediaURL,icon,openModal}) {
       copy.innerHTML='<span class="film-kind">'+(src?'':'Обложка · ')+status+'</span>'+
         '<h2 id="modal-heading">'+esc(item.title)+'</h2>'+(item.description?'<p>'+esc(item.description)+'</p>':'')
       copy.scrollTop=0
-      copy.tabIndex=copy.scrollHeight>copy.clientHeight?0:-1
-      animate(copy,[{transform:'translateY(12px)',opacity:.25},{transform:'none',opacity:1}],420)
+      captionMotion?.cancel()
+      captionMotion=animate(copy,[{transform:'translateY(12px)',opacity:.25},{transform:'none',opacity:1}],420)
       meter.firstElementChild.textContent=serial(cursor+1)+' / '+serial(frames.length)
       meter.lastElementChild.style.transform='scaleX('+((cursor+1)/frames.length)+')'
       if(strip){
@@ -146,6 +208,8 @@ export function renderGallery(root, media, {esc,mediaURL,icon,openModal}) {
         const x=thumb.offsetLeft-(strip.clientWidth-thumb.clientWidth)/2
         strip.scrollTo({left:x,behavior:motion.matches||!direction?'instant':'smooth'})
       }
+      const tabIndex=copy.scrollHeight>copy.clientHeight?0:-1
+      if(copy.tabIndex!==tabIndex)copy.tabIndex=tabIndex
       popup.scrollTop=0
     }
     paint(initial)
@@ -163,12 +227,11 @@ export function renderGallery(root, media, {esc,mediaURL,icon,openModal}) {
       if(!stage.isConnected||e.target.closest('video')||e.ctrlKey||e.altKey||e.metaKey)return
       if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return
       e.preventDefault()
-      if(e.key==='Home')paint(0,-1)
-      else if(e.key==='End')paint(frames.length-1,1)
+      if(e.key==='Home'){if(cursor)paint(0,-1)}
+      else if(e.key==='End'){if(cursor<frames.length-1)paint(frames.length-1,1)}
       else advance(e.key==='ArrowRight'?1:-1)
     }
-    popup.addEventListener('keydown',key,{signal})
-    popup.addEventListener('close',()=>popup.removeEventListener('keydown',key),{once:true,signal})
+    popup.addEventListener('keydown',key)
     // Leave pinch zoom, vertical scrolling and the native video controls alone.
     viewer.onpointerdown=e=>{
       const zone=e.target.closest('.film-stage,.film-copy')
