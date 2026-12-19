@@ -2481,7 +2481,7 @@ html:not(.js) #return-bar{display:none}
 
 /* The same portrait connects the two pages. Unsupported browsers follow
    the link as usual. Only the two public pages opt into this transition. */
-@view-transition {navigation:auto}
+/* The opt-in must precede network-loaded stylesheets on both pages. */
 @media (prefers-reduced-motion:no-preference){
   #profile-image,#author {view-transition-name:zhanna-portrait}
   ::view-transition-group(zhanna-portrait) {
