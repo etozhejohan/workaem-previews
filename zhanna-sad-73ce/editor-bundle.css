@@ -128,6 +128,8 @@ strong {font-weight:700}
 #sections {display:grid;gap:4px;padding-bottom:24px;flex-shrink:0}
 #sections button,.jump {border-color:transparent;justify-content:flex-start;gap:12px;min-height:44px;width:100%;padding:8px 12px;font-weight:500;text-align:left;border-radius:12px;font-size:.9375rem}
 #sections button {position:relative}
+#sections [data-tab=home],#sections [data-tab=contacts] {margin-top:16px}
+#sections :is([data-tab=home],[data-tab=contacts])::before {content:"";position:absolute;inset:-9px 8px auto;height:1px;background:var(--a-rail-rule)}
 #sections .nav-highlighter {position:absolute;left:-9px;height:14px;width:3px;border-radius:8px}
 #sections [aria-current] .nav-highlighter {background:var(--a-accent)}
 #sections button small {margin-left:auto;font-size:.8125rem}
@@ -226,6 +228,42 @@ li {border-bottom:1px solid var(--a-rule);scroll-margin-top:12px}
 .open .toggle>svg:last-child {transform:rotate(180deg);border-radius:50%;background:var(--a-tint);box-shadow:0 0 0 5px var(--a-tint)}
 .mini {display:block;width:60px;height:60px;border-radius:10px;object-fit:cover}
 .detail {padding:8px 0 20px;animation:open .18s var(--a-ease)}
+.day-filter {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.day-filter button {border-radius:12px;padding-inline:0;gap:6px}
+.day-filter button[aria-pressed=true] {background:var(--a-ink);border-color:var(--a-ink);color:var(--a-on-green)}
+.day-filter [aria-pressed=true] small {color:var(--a-accent);animation:open .2s var(--a-ease)}
+.timetable {margin-top:16px}
+.timetable .rowbar {min-height:60px;padding:4px 0;gap:4px}
+.timetable .toggle {gap:12px;padding-inline:8px 12px}
+.timetable .toggle small:not(:empty) {margin-top:2px}
+.timetable .when {flex:0 0 8rem;font-size:.9375rem;white-space:nowrap}
+@media (hover:hover) {
+  .day-filter button[aria-pressed=true]:enabled:hover {background:var(--a-ink);border-color:var(--a-ink);color:var(--a-on-green)}
+}
+@media (forced-colors:active) {
+  .day-filter [aria-pressed=true] {outline:3px solid Highlight;outline-offset:-3px}
+}
+@media (max-width:46rem) {
+  .day-filter button {flex-direction:column;gap:2px;padding-block:6px}
+  .timetable .rowbar {display:flex;gap:0}
+  .timetable .toggle {display:grid;grid-template-columns:minmax(0,1fr) 20px;gap:4px 8px;padding-inline:4px 8px}
+  .timetable .toggle>svg:last-child {grid-column:2;grid-row:1/3}
+  .timetable .when {font-size:.875rem;color:var(--a-link)}
+}
+@media (max-width:36rem) {
+  .day-filter {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .day-filter button {flex-direction:row;gap:6px}
+  .timetable .fields.detail {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .timetable .field {grid-column:1/-1}
+  .timetable :is([id$="-start"],[id$="-end"]) {grid-column:auto}
+  .timetable .field:is([id$="-start"],[id$="-end"])>span {min-height:3em}
+  .timetable .field:is([id$="-start"],[id$="-end"]) span small {display:block;margin:0}
+  .timetable input[type=time]:not([type=checkbox],[type=file]) {padding-inline:8px}
+}
+@media (max-width:23rem) {
+  .timetable .toggle {grid-template-columns:minmax(0,1fr) 16px;column-gap:4px}
+  .timetable .toggle>svg:last-child {width:16px}
+}
 .close-row {justify-self:start}
 .empty {margin-top:28px;display:grid;justify-items:center;gap:20px;padding:44px 12px;border-block:1px solid var(--a-rule);text-align:center}
 .empty svg {width:36px;height:36px}
@@ -284,7 +322,8 @@ html:has(dialog[open]:not([data-docked])) {overflow-y:hidden}
   #drawer {padding:0;border-radius:0;margin:0 auto 0 0;background:var(--a-ink);width:min(310px,95%);height:100dvh;max-height:100dvh;overflow:hidden}
   #drawer[open] {animation:drawer .22s var(--a-ease)}
   @keyframes drawer {from{transform:translateX(-20px);opacity:.7}}
-  #drawer #rail {position:static;width:100%;padding-top:env(safe-area-inset-top,0px)}
+  #drawer #rail {position:static;width:100%;padding-top:env(safe-area-inset-top,0px);scroll-padding-top:6rem}
+  #drawer .brand {position:sticky;top:0;z-index:1;background:var(--a-ink)}
   #closeNav {margin-left:auto}
   .identity {padding-bottom:max(env(safe-area-inset-bottom),16px)}
   .toolbar {gap:8px;min-height:72px}

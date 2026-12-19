@@ -1,0 +1,1134 @@
+/* Manrope and Prata, SIL OFL 1.1. Full local Google Fonts builds, no external requests. */
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("fonts/manrope.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Prata";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/prata.woff2") format("woff2");
+}
+
+/* The original Prata character set lacks the ellipsis and numero signs. */
+@font-face {
+  font-family: "Prata";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/manrope.woff2") format("woff2");
+  unicode-range: U+2026, U+2116;
+}
+
+/* Hallmark · Hedgerow · Зимний режим · Декоративный слой */
+/* Ледяные ветви живут на полях, а середина остаётся для текста. */
+:root {
+  --winter-snow: #f5fbff;
+  --winter-wire: #ceb887;
+  --winter-light: #fffce9;
+  --winter-gold: #ffcc72;
+  --winter-ice: #acebff;
+  --winter-boreal: #6affc9;
+  --winter-polar: #84baff;
+}
+
+.winter-frost {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1000;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0;
+  contain: strict;
+  transition: opacity 680ms cubic-bezier(.67, 0, .94, .42);
+}
+
+html.winter .winter-frost {
+  opacity: 1;
+  transition-duration: 290ms;
+  transition-timing-function: cubic-bezier(.16, 1, .3, 1);
+}
+
+html.winter .season[aria-pressed=true] {
+  background-color: color-mix(in srgb, var(--winter-gold) 10%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html.winter .season[aria-pressed=true] .icon {
+    transform: rotate(240deg) scale(1.1);
+    transition: transform .82s cubic-bezier(.18,.85,.28,1.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html .winter-frost, html .season .icon { transition: none; }
+}
+
+@media print, (forced-colors: active) {
+  .winter-frost { display: none; }
+}
+
+/* Hallmark · theme: Ядро · genre: editorial · job: attend · shape: full-bleed photographic stage and weekly schedule · v2.0.0 */
+/* Critique: the two moving ropes carry the cover. Keep navigation and the next date steady. */
+:root {
+  --ink:#191a18; --night:#131412; --paper:#f8f7f2; --rule:#d7d6cd; --subtle:#605f59;
+  --orange:#ff792e; --accent:#a63a04; --white:#fffefa; --fog:#d8d7cf; --dim:#b6b7ae;
+  --shade:#080907; --coal:#242522; --edge:#3f403b; --warm:#ff9651;
+  --mist:rgb(255 255 255 / .28); --glass:rgb(10 10 9 / .2); --clear:transparent;
+  --night-wash:rgb(9 10 9 / .91); --focus:#ff9558;
+  --ice-night:#101f26; --ice-ink:#132129; --ice-paper:#f1f7f8; --ice-gold:#ffbf61;
+  --ice-warm:#ffd38c; --ice-coal:#153440; --ice-edge:#365761; --ice-accent:#8c3c00;
+  --body:"Manrope",sans-serif; --display:var(--body); --editorial:"Prata",serif;
+  --ease:cubic-bezier(.16,.85,.28,1); --pad:clamp(68px,7.2vw,114px); --nav-h:88px;
+  color-scheme:light; color:var(--ink); background:var(--paper);
+  font-family:var(--body); font-weight:500; line-height:1.5; text-size-adjust:100%;
+  scroll-padding-top:calc(var(--nav-h) + 5px); scroll-behavior:smooth;
+  scrollbar-color:var(--subtle) var(--paper); caret-color:var(--accent)
+}
+:root.winter {--night:var(--ice-night);--ink:var(--ice-ink);--paper:var(--ice-paper);--orange:var(--ice-gold);--warm:var(--ice-warm);--coal:var(--ice-coal);--edge:var(--ice-edge);--accent:var(--ice-accent)}
+* {box-sizing:border-box}
+html,body {overflow-x:clip;margin:0}
+::selection {background:var(--orange);color:var(--night)}
+:is(h1,h2,h3,p,figure){margin:0}
+h1,h2,h3 {font-family:var(--display);font-weight:800;line-height:1.04;letter-spacing:-.04em;text-wrap:balance;min-width:0;overflow-wrap:break-word}
+h2 {font-size:clamp(40px,4.6vw,72px)}
+button,input,select,textarea,a {color:inherit;font:inherit}
+button,a {touch-action:manipulation;cursor:pointer}
+button {padding:0;border:0;background:none}
+a {text-decoration:none;text-underline-offset:4px}
+img {display:block;max-width:100%;height:auto}
+:where(p,a,span,strong,small,button){overflow-wrap:anywhere}
+svg {display:block;flex:none;width:22px;height:22px;stroke:currentColor;fill:none;stroke-linejoin:round;stroke-linecap:round;stroke-width:1.7}
+.symbols {position:absolute;width:0;height:0;overflow:hidden}
+[hidden],html:not(.live) .enhanced,.live .backup-contact {display:none!important}
+:focus-visible {outline:3px solid var(--focus);outline-offset:4px}
+:is(#schedule,#cafe,#events,#booking,#club-alert) {--focus:var(--accent)}
+.skip {position:fixed;z-index:55;inset:6px auto auto 8px;background:var(--white);color:var(--ink);transform:translateY(-150%);padding:12px}
+.skip:focus-visible {transform:none}
+.club-wrap {width:min(88%,1280px);margin-inline:auto;min-width:0}
+main {background:var(--paper)}
+.club-section {padding-block:var(--pad)}
+.action,.inline,.round {display:inline-flex;justify-content:center;align-items:center;font-weight:750;line-height:1.3;gap:12px;min-height:44px;transition:background-color .26s, color .26s, border-color .26s,transform .3s var(--ease)}
+.action {border-radius:100px;background:var(--orange);color:var(--shade);padding:15px 24px;min-height:56px;letter-spacing:-.015em}
+.action svg,.inline svg,#meet svg {width:20px;height:20px;transition:transform .38s var(--ease)}
+.round {width:48px;height:48px;flex:none;border:1px solid var(--mist);border-radius:50%}
+.inline {text-align:left;justify-content:flex-start;gap:8px}
+.action:active,.round:active {transform:scale(.96)}
+#club-head {position:fixed;z-index:40;inset:0 0 auto;background-color:var(--glass);transition:background-color .3s;color:var(--white)}
+.head-row,.head-buttons,.brand,#club-nav,.personal {display:flex;align-items:center}
+.head-row {min-height:var(--nav-h);justify-content:space-between;gap:16px;border-bottom:1px solid color-mix(in srgb,var(--white) 20%,transparent)}
+#club-head:is(.expanded,.stuck) {background:var(--night)}
+#club-head.stuck .head-row {border-color:var(--night)}
+.brand {gap:9px;font-size:clamp(27px,2.3vw,37px);letter-spacing:-.04em;line-height:1;font-weight:800;text-transform:uppercase;max-width:24%;min-width:0}
+.brand span {line-height:1.4;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.brand svg {color:var(--orange);width:1.25em;height:1.25em;transition:rotate .9s var(--ease)}
+.head-buttons {gap:clamp(10px,1.1vw,20px)}
+#club-nav {gap:clamp(16px,2.25vw,40px);font-size:clamp(14px,1.04vw,16px);font-weight:650;line-height:1.3}
+#club-nav a {position:relative;padding-block:13px}
+#club-nav a::after {content:"";position:absolute;inset:auto 0 6px;height:1.5px;transform:scaleX(0);transform-origin:left;background:var(--orange);transition:transform .35s var(--ease)}
+#club-nav a:focus-visible::after {transform:scaleX(1)}
+#club-nav .personal {gap:4px}
+.personal svg {width:15px;height:15px;color:var(--orange)}
+.season {width:44px;height:44px}
+.winter #winter[aria-pressed=true] {background:var(--night);color:var(--orange);border-color:currentColor}
+.head-cta {min-height:44px;font-size:15px;background:var(--white);padding:12px 19px;gap:15px}
+.head-cta svg {width:17px;height:17px}
+.nav-toggle {display:none}
+.hero {position:relative;isolation:isolate;background:var(--shade);color:var(--white);overflow:clip}
+#scenes,#scenes picture,#scenes img,#scenes::after {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#scenes {z-index:-1;max-width:2240px;margin-inline:auto;overflow:clip}
+#scenes picture {opacity:0;transition:opacity .76s var(--ease);overflow:clip}
+#scenes .on {opacity:1}
+#scenes img {object-fit:cover;object-position:60% 14%}
+#scenes::after {content:"";background:linear-gradient(to bottom,var(--night-wash),var(--clear) 22%,var(--clear) 65%,var(--night-wash)),linear-gradient(90deg,var(--night-wash),var(--glass) 53%,var(--clear) 74%)}
+.winter #scenes::after {background-color:color-mix(in srgb,var(--night) 24%,transparent)}
+.lead {min-height:clamp(660px,calc(100svh - 88px),984px);display:grid;grid-template-rows:1fr auto;align-items:center;padding-top:var(--nav-h)}
+#hero-body {padding:clamp(48px,7svh,98px) 0;min-width:0}
+#title {font-size:clamp(60px,min(6.16vw,10.4svh),96px);line-height:1.015;max-width:11em;text-wrap:initial}
+#title .line:last-child::after {content:"";display:inline-block;width:.135em;height:.135em;border-radius:50%;background:var(--orange);margin-left:.05em}
+#intro {margin-top:clamp(22px,3vh,38px);max-width:min(46%,27em);font-size:clamp(17px,1.32vw,21px);line-height:1.55;letter-spacing:-.01em;color:var(--fog);text-wrap:pretty}
+#intro:empty {display:none}
+.lead-actions {margin-top:clamp(28px,4.4svh,52px);display:flex;align-items:center;flex-wrap:wrap;gap:24px 32px}
+#choose {gap:23px}
+#choose svg {rotate:45deg}
+#meet {display:flex;gap:10px;align-items:center;font-size:15px;font-weight:680;min-height:44px;min-width:0}
+#author {height:40px;width:40px;border-radius:50%;object-fit:cover;object-position:center 30%;border:1px solid var(--mist)}
+#meet svg {width:16px;height:16px;color:var(--white)}
+.deck,#slides,.location,.strip,.up-label {display:flex;align-items:center}
+.deck {justify-content:space-between;gap:24px;padding-bottom:clamp(24px,4svh,50px)}
+.location {font-size:15px;line-height:1.4;min-height:44px;gap:9px;color:var(--fog)}
+.location svg {color:var(--orange);width:20px}
+#slides {gap:12px;font-size:15px;font-weight:680;font-variant-numeric:tabular-nums}
+.slide-track {width:clamp(74px,9vw,144px);height:2px;position:relative;background:var(--mist)}
+.slide-track i {position:absolute;background:var(--orange);inset:0 auto 0 0;width:33.334%;transform:translateX(calc(100% * var(--index,0)));transition:transform .65s var(--ease)}
+.total {color:var(--dim);margin-right:14px}
+#prev svg {rotate:180deg}
+#upcoming {background:var(--coal);color:var(--white)}
+.strip {min-height:88px;gap:clamp(16px,3vw,58px);padding-block:16px}
+.up-label {gap:12px;color:var(--dim);font-weight:600}
+.up-label svg,#show-next {color:var(--orange)}
+#next-time {font-weight:750;padding-left:clamp(16px,3vw,58px);border-left:1px solid var(--edge);font-variant-numeric:tabular-nums}
+#next-class {flex:1;line-height:1.3}
+#show-next {flex:none}
+#show-next svg {rotate:45deg}
+#club-alert {padding-block:24px;color:var(--accent)}
+#club-alert button,.club-section noscript a,.backup a {text-decoration:underline}
+.print-tools {display:flex;justify-content:flex-end;margin-top:12px}
+#print {font-size:14px;color:var(--subtle)}
+#timetable details {padding-block:14px;border-top:1px solid var(--rule)}
+#timetable summary {cursor:pointer;font-weight:700}
+#team,#contacts,footer {background:var(--night);color:var(--white)}
+.staff-layout,.cafe-layout,.end-grid {display:grid;grid-template-columns:minmax(0,.93fr) minmax(0,1.07fr);align-items:start;gap:clamp(42px,7.6vw,128px)}
+.staff-layout {margin-top:clamp(36px,4vw,64px)}
+.portrait,.cafe-visual {position:sticky;top:calc(var(--nav-h) + 20px);aspect-ratio:1/1.13;max-height:74svh;width:100%;isolation:isolate;overflow:clip;border-radius:16px}
+.portrait {background:var(--coal)}
+.photo-frame,.photo-frame::after,.photo-frame img,.cafe-visual img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.photo-frame {isolation:isolate}
+.photo-frame::after {content:"";background:linear-gradient(0deg,var(--night-wash),transparent 40%);z-index:-1}
+.photo-frame img {object-position:50% 18%;z-index:-2}
+.discipline img {object-position:76% center}
+.photo-caption {position:absolute;inset:auto 7% 6%;font-size:clamp(15px,1.2vw,18px);color:var(--fog)}
+.photo-caption strong {display:block;margin-bottom:6px;font-weight:750;line-height:1.16;font-size:clamp(24px,2.45vw,38px);color:var(--white);letter-spacing:-.03em}
+.music {display:grid;place-items:center}
+.music svg {width:56%;height:auto;color:var(--orange);aspect-ratio:1}
+.team-row {border-top:1px solid var(--edge)}
+.team-row:last-child {border-bottom:1px solid var(--edge)}
+.person {display:flex;align-items:center;justify-content:space-between;width:100%;padding:clamp(19px,2vw,34px) 0;gap:20px;text-align:left;font-weight:650;font-size:clamp(23px,2vw,33px);line-height:1.2;letter-spacing:-.028em;transition:color .28s}
+.person svg {rotate:-45deg;transition:rotate .4s var(--ease);width:26px;height:26px}
+.person[aria-expanded=true] {color:var(--orange)}
+.person[aria-expanded=true] svg {rotate:90deg}
+.bio {padding:0 0 22px}
+.bio strong {font-size:17px;font-weight:650}
+.bio p {max-width:40em;color:var(--dim);line-height:1.63;margin-top:10px}
+.team-actions,.end-actions {display:flex;align-items:center;gap:4px 26px;flex-wrap:wrap}
+.team-actions {margin-top:12px}
+.team-actions .inline {font-size:15px}
+.team-actions svg,.end-actions .inline svg,#map svg {color:var(--orange)}
+.cafe-layout {grid-template-columns:minmax(0,1.07fr) minmax(0,.93fr)}
+.menu-page {grid-area:1/1;min-width:0}
+.cafe-visual {grid-area:1/2;aspect-ratio:.76;max-height:77svh}
+.cafe-visual img {object-position:72% 50%}
+#categories {display:flex;flex-wrap:wrap;gap:4px 22px;margin-block:28px 12px}
+.category {border-bottom:2px solid var(--clear);color:var(--subtle);min-height:44px;font-weight:650}
+.category[aria-pressed=true] {border-color:var(--orange);color:var(--ink);font-weight:800}
+.cafe-dish {display:flex;align-items:center;gap:16px;padding-block:18px;border-bottom:1px solid var(--rule)}
+.cafe-dish img {width:64px;height:64px;object-fit:cover;border-radius:10px}
+.cafe-dish div {flex:1;min-width:0}
+.cafe-dish strong,.cafe-dish span {font-weight:750;font-size:clamp(17px,1.4vw,22px);line-height:1.25;letter-spacing:-.02em}
+.cafe-dish span {align-self:baseline;max-width:34%;text-align:right;font-variant-numeric:tabular-nums}
+.cafe-dish small,.note {font-size:15px;line-height:1.5;color:var(--subtle)}
+.cafe-dish small {display:block;margin-top:6px}
+.note {margin-block:20px 8px;max-width:48ch}
+#ask-cafe svg,.event-head .inline svg {color:var(--accent)}
+#events {padding-top:0}
+.event-head {display:flex;gap:8px 18px;align-items:center;justify-content:space-between;margin-bottom:38px;flex-wrap:wrap}
+.end-grid {align-items:center}
+#place {color:var(--fog);margin:26px 0 6px;font-size:clamp(18px,1.65vw,28px)}
+#call {font-size:clamp(30px,3.45vw,56px);font-weight:760;letter-spacing:-.033em}
+.end-actions {margin-top:18px;gap:12px 28px}
+.legal {display:flex;align-items:center;gap:16px 30px;flex-wrap:wrap;padding-block:40px;border-top:1px solid var(--edge);color:var(--dim);font-size:14px}
+.legal .brand {color:var(--white);font-size:24px}
+.legal :nth-child(2) {margin-right:auto}
+.legal .round svg {rotate:-90deg}
+@media (hover:hover) {
+  .brand:hover svg {rotate:180deg}
+  #club-nav a:hover::after {transform:scaleX(1)}
+  .action:hover {background:var(--warm);transform:translateY(-2px)}
+  :is(.action,.inline,#meet):hover svg {transform:translateX(3px)}
+  .person:hover,.location:hover,#meet:hover,.touch a:hover,.legal a:hover {color:var(--orange)}
+  .round:hover {background:var(--white);border-color:var(--white);color:var(--ink)}
+  #roster button.inline:hover,#category:hover {color:var(--warm)}
+  .inline:hover {text-decoration:underline;text-decoration-thickness:1px}
+  .category:hover {color:var(--accent)}
+}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes ease-in {from{opacity:.1;transform:translateY(16px)}}
+  @keyframes move-in {from{opacity:.2;clip-path:inset(14% 0 0)}to{opacity:1;clip-path:inset(0)}}
+  @keyframes breathe {from{transform:scale(1)}to{transform:scale(1.047) translateY(.7%)}}
+  #scenes .on img {animation:breathe 9s ease-in-out infinite alternate;transform-origin:70% 20%}
+  #scenes.rest .on img {animation-play-state:paused}
+  .photo-frame {animation:move-in .68s var(--ease)}
+  .bio,.cafe-dish {animation:ease-in .4s var(--ease)}
+}
+@media(min-width:2241px){#scenes {mask-image:linear-gradient(90deg,transparent,var(--shade) 18%,var(--shade) 83%,transparent)}}
+@media(max-width:1150px){
+  .club-wrap {width:91%}
+  #club-nav {gap:14px}
+  .head-buttons {gap:8px}
+  .lead-actions {gap:16px 22px}
+}
+@media(max-width:1040px){
+  :root{--nav-h:74px}
+  .brand {max-width:44%}
+  #club-nav {display:none;position:absolute;inset:100% 0 auto;max-height:calc(100dvh - var(--nav-h));overflow-y:auto;background:var(--night);padding:12px 4.5% 24px}
+  .expanded #club-nav {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;animation:ease-in .28s var(--ease)}
+  #club-nav a {font-size:18px;padding-block:17px;border-bottom:1px solid var(--edge)}
+  .nav-toggle {display:grid;place-content:center;gap:6px;width:44px;height:44px;margin-right:-8px}
+  .nav-toggle i {display:block;width:23px;height:2px;background:var(--white);transition:transform .35s var(--ease)}
+  .expanded .nav-toggle i:first-child {transform:translateY(4px) rotate(45deg)}
+  .expanded .nav-toggle i:last-child {transform:translateY(-4px) rotate(-45deg)}
+  #scenes img {object-position:64% 20%}
+  #intro {max-width:52%}
+  .lead {min-height:clamp(610px,84svh,800px)}
+  .strip {gap:20px}
+  #next-time {padding-left:20px}
+  .staff-layout,.cafe-layout,.end-grid {gap:4vw}
+  .person {font-size:23px}
+  .team-actions {gap:6px 18px}
+  .legal {gap:20px}
+}
+@media(max-width:820px){
+  #title {font-size:clamp(45px,6.8vw,55px)}
+  .strip {display:grid;grid-template-columns:1fr auto;gap:2px 18px;padding-block:21px}
+  .up-label {font-size:14px}
+  #next-time {border:none;padding:0;font-size:15px;color:var(--orange);text-align:right}
+  #show-next {font-size:14px;min-height:36px;justify-self:end}
+  #next-class {font-size:18px}
+  .up-label svg {width:18px}
+  .legal .round {margin-left:auto}
+  .team-actions {display:grid;justify-items:start}
+}
+@media(max-width:740px){
+  :root{--nav-h:70px;--pad:60px}
+  .club-wrap {width:89%}
+  .head-row {gap:9px}
+  .head-buttons {gap:7px}
+  .head-cta {font-size:14px;min-height:40px;padding:10px 15px;gap:9px}
+  .season {height:40px;width:40px;min-height:40px}
+  .brand {font-size:25px;gap:6px}
+  .lead {min-height:clamp(686px,94svh,864px);padding-top:clamp(285px,min(44svh,86vw),410px);align-items:end}
+  #hero-body {padding:20px 0 24px}
+  #scenes {top:52px;height:clamp(396px,min(65svh,124vw),576px)}
+  #scenes img {object-position:71% top}
+  #scenes::after {background:linear-gradient(var(--night-wash),transparent 32%,transparent 43%,var(--shade) 98%)}
+  #title {font-size:clamp(39px,10.74vw,67px);line-height:1.045}
+  #intro {max-width:28em;font-size:16px;margin-top:18px}
+  .lead-actions {gap:14px 20px;margin-top:23px}
+  #choose {min-height:52px;padding:14px 21px;gap:17px}
+  #meet {font-size:14px;gap:7px}
+  #author {width:34px;height:34px}
+  .deck {padding-bottom:24px;gap:12px}
+  .location {font-size:13px;max-width:55%;gap:7px}
+  #slides {gap:9px}
+  .slide-track,#position,.total {display:none}
+  .strip {gap:8px 12px}
+  .up-label {font-size:13px;gap:6px}
+  .up-label svg {display:none}
+  #next-time {font-size:13px}
+  #show-next {font-size:13px;gap:6px}
+  #next-class {font-size:17px}
+  #show-next svg {width:16px}
+  .staff-layout,.cafe-layout,.end-grid {grid-template-columns:minmax(0,1fr);gap:28px}
+  .portrait,.cafe-visual {position:relative;inset:auto;aspect-ratio:1.18;max-height:410px}
+  .team-actions {display:flex;gap:6px 18px}
+  .person {font-size:22px;padding:20px 0}
+  .portrait img {object-position:50% 10%}
+  .discipline img {object-position:70% 20%}
+  .cafe-visual,.menu-page {grid-area:auto}
+  .cafe-visual {aspect-ratio:1.44;max-height:340px}
+  #categories {margin-top:18px}
+  .cafe-dish small,.note {font-size:14px}
+  .event-head {margin-bottom:16px}
+  .legal {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px}
+  .legal .brand {max-width:100%}
+  .legal .round {grid-area:1/2/2/3}
+  .legal>a:not(.round),.legal>span {grid-column:1/-1}
+  .legal .brand:first-child {grid-column:1}
+}
+@media(max-width:545px){
+  .expanded #club-nav {grid-template-columns:minmax(0,1fr)}
+  .lead-actions {gap:20px}
+  #meet {position:absolute;top:calc(var(--nav-h) + 14px);left:5.5%;font-size:12px;line-height:1.25;max-width:35%;gap:8px}
+  #meet svg {display:none}
+  #meet img {flex:none;width:36px;height:36px;box-shadow:0 0 0 1px var(--white)}
+  #meet:not(:has(img)) {display:none}
+  #choose {justify-content:space-between;width:100%}
+  #scenes {top:68px}
+  .lead {padding-top:clamp(264px,min(41svh,85vw),396px)}
+  #slides {gap:6px}
+  #slides .round {height:43px;width:43px}
+}
+@media(max-width:380px){
+  .head-cta svg {display:none}
+  .head-cta {padding-inline:12px}
+  .brand {font-size:21px}
+  .lead {min-height:650px;padding-top:248px}
+  #title {font-size:10.7vw}
+  #intro {font-size:15px}
+  .deck .round {width:42px;height:42px}
+  .location {max-width:60%}
+  #slides .round {height:40px;width:40px;min-height:40px}
+  #meet {max-width:42%}
+  .person {font-size:21px}
+  #categories {gap:8px 16px;font-size:15px}
+  .cafe-dish {gap:12px}
+}
+@media(max-width:338px){
+  .head-cta {font-size:13px;padding-inline:8px}
+  .head-buttons {gap:4px}
+  .brand svg {width:22px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+
+
+/* Hallmark · component: weekly timetable · genre: editorial · theme: Ядро · v2.0.0 */
+/* A shared date rail keeps the weekday and session aligned even in an embedded phone preview. */
+#schedule {
+  background:var(--paper);
+  color:var(--ink);
+}
+#timetable {
+  --tt-motion:cubic-bezier(.16,1,.3,1);
+  --tt-hover:color-mix(in srgb,var(--orange) 9%,var(--paper));
+  min-width:0;
+  font-variant-numeric:tabular-nums;
+  overflow-wrap:anywhere;
+  color-scheme:light;
+}
+#timetable :is(button,select,summary) {
+  color:inherit;
+  font:inherit;
+  cursor:pointer;
+  min-height:44px;
+  background:none;
+  border:0;
+  padding:0;
+}
+#timetable :is(button,select,summary,a,h2):focus-visible {
+  outline:2px solid var(--accent);
+  outline-offset:3px;
+}
+#timetable button:disabled {cursor:not-allowed;opacity:.55}
+#timetable :is(button:not(:disabled),summary):active {translate:0 1px}
+#timetable svg {
+  display:inline-block;
+  width:20px;
+  height:20px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.7;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  flex:none;
+}
+.tt-heading,.tt-period,.tt-summary,.tt-summary h3 {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:1rem;
+}
+.tt-heading {
+  flex-wrap:wrap;
+  margin-block-end:clamp(1.25rem,3vw,2.75rem);
+}
+#timetable .tt-heading h2 {margin:0;overflow-wrap:break-word;min-width:0;text-wrap:balance}
+.tt-period {gap:.65rem;min-width:0}
+.tt-period strong {
+  flex:1;
+  text-align:center;
+  text-wrap:balance;
+  min-width:min(11rem,40vw);
+  line-height:1.35;
+}
+#timetable .tt-period button {
+  display:grid;
+  place-items:center;
+  width:44px;
+  flex:none;
+  border:1px solid var(--rule);
+  border-radius:50%;
+}
+.tt-prev svg {rotate:180deg}
+.tt-week {
+  position:relative;
+  display:grid;
+  grid-template-columns:repeat(7,minmax(0,1fr));
+  border-block:1px solid var(--rule);
+}
+.tt-week::after {
+  content:"";
+  position:absolute;
+  inset:auto auto -1px 0;
+  width:calc(100% / 7);
+  height:4px;
+  background:var(--orange);
+  transform:translateX(calc(var(--tt-index,0) * 100%));
+  pointer-events:none;
+}
+#timetable .tt-day {
+  min-width:0;
+  line-height:1.24;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:.85rem;
+  padding-block:1.3rem;
+}
+#timetable .tt-day+.tt-day {border-inline-start:1px solid var(--rule)}
+.tt-day span {font-size:.95rem;font-weight:600}
+.tt-day b {font-size:clamp(1.5rem,2.3vw,2.125rem);letter-spacing:-.035em;font-weight:750}
+.tt-day[aria-current] span {text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
+#timetable .tt-day.tt-off {color:var(--subtle)}
+#timetable .tt-day[aria-pressed=true] {background:var(--night);color:var(--paper)}
+#timetable .tt-day[aria-pressed=true] b {color:var(--orange)}
+#timetable .tt-day:focus-visible {position:relative;z-index:1}
+.tt-filters {
+  display:grid;
+  grid-template-columns:minmax(0,1.12fr) minmax(0,1fr) minmax(0,.86fr) auto;
+  align-items:end;
+  gap:clamp(.875rem,3vw,3.5rem);
+  margin-block:1.9rem 2.5rem;
+}
+.tt-filter {
+  display:block;
+  position:relative;
+  min-width:0;
+  font-size:.85rem;
+  font-weight:600;
+  line-height:1.3;
+  color:var(--subtle);
+}
+#timetable .tt-filter select {
+  appearance:none;
+  display:block;
+  width:100%;
+  min-width:0;
+  border-bottom:1px solid var(--rule);
+  border-radius:0;
+  background:var(--paper);
+  padding:.45rem 1.65rem .45rem 0;
+  color:var(--ink);
+  font-size:1rem;
+  font-weight:650;
+  text-overflow:ellipsis;
+}
+#timetable .tt-filter select.tt-active {color:var(--accent);border-color:var(--accent)}
+#timetable .tt-filter svg {
+  position:absolute;
+  bottom:13px;
+  right:0;
+  rotate:90deg;
+  width:17px;
+  height:17px;
+  pointer-events:none;
+}
+#timetable .tt-reset {
+  font-size:.9rem;
+  font-weight:650;
+  text-underline-offset:.25em;
+  text-decoration:underline;
+}
+.tt-summary {
+  flex-wrap:wrap;
+  gap:.35rem 1rem;
+  padding-block-end:1rem;
+  border-bottom:2px solid var(--ink);
+}
+#timetable .tt-summary h3 {
+  flex-wrap:wrap;
+  gap:.45rem 1rem;
+  margin:0;
+  font:inherit;
+  font-weight:750;
+  font-size:clamp(1.2rem,2vw,1.6rem);
+  line-height:1.4;
+  letter-spacing:-.025em;
+  text-wrap:balance;
+}
+.tt-summary span,.tt-note,.tt-past,.tt-room,.tt-title span,.tt-time small {
+  font-weight:500;
+  color:var(--subtle);
+  font-size:.95rem;
+  letter-spacing:normal;
+}
+.tt-summary span,.tt-time small,.tt-note {font-size:.875rem}
+.tt-list {list-style:none;margin:0;padding:0}
+.tt-row {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,2.4fr) minmax(0,1.4fr) auto;
+  align-items:center;
+  gap:1.25rem;
+  padding-block:1.15rem;
+  border-bottom:1px solid var(--rule);
+  line-height:1.32;
+}
+.tt-time {
+  font-size:clamp(1.5rem,2.45vw,2.25rem);
+  font-weight:700;
+  letter-spacing:-.04em;
+  line-height:1.16;
+  white-space:nowrap;
+}
+.tt-time small,.tt-title span {display:block;margin-top:.3rem}
+.tt-title strong {font-size:clamp(1.05rem,1.5vw,1.25rem);letter-spacing:-.015em}
+#timetable :is(.tt-book,.tt-link,summary) {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:.55rem;
+  font-size:.94rem;
+  font-weight:700;
+  color:var(--accent);
+}
+#timetable .tt-book {
+  border:1px solid currentColor;
+  border-radius:100px;
+  padding-inline:1.15rem;
+}
+#timetable .tt-book svg {rotate:-35deg}
+.tt-past {justify-self:end}
+.tt-row:has(.tt-past) :is(.tt-title,.tt-time) {color:var(--subtle)}
+.tt-more,.tt-archive {text-align:center}
+.tt-more > summary,.tt-archive > summary {list-style:none;margin-top:.75rem}
+#timetable .tt-archive summary {color:var(--subtle)}
+#timetable summary svg {rotate:90deg;width:16px}
+#timetable details[open] > summary svg {rotate:-90deg}
+#timetable summary::-webkit-details-marker,
+.tt-more:not([open]) > summary span:last-of-type,
+.tt-more[open] > summary span:first-of-type {display:none}
+#timetable details ul {text-align:start}
+.tt-empty {
+  text-align:center;
+  padding-block:2rem;
+  border-bottom:1px solid var(--rule);
+}
+.tt-empty p {margin:0;font-size:1.1rem}
+#timetable .tt-link {margin-top:.5rem}
+.tt-note {margin:1.5rem 0 0;max-width:72ch;line-height:1.65}
+.tt-note a {color:var(--ink);text-underline-offset:3px;text-decoration:underline}
+@media (hover:hover) {
+  #timetable :is(.tt-period button:enabled,.tt-day[aria-pressed=false],.tt-book):hover {
+    color:var(--paper);
+    background:var(--night);
+    border-color:var(--night);
+  }
+  #timetable :is(.tt-filter select,.tt-reset:enabled,.tt-note a):hover {color:var(--accent)}
+  #timetable :is(.tt-link,summary):hover {text-decoration:underline;text-underline-offset:4px}
+  .tt-row:has(.tt-book:hover) {background:var(--tt-hover)}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .tt-week::after {transition:transform .45s var(--tt-motion)}
+  .tt-row {animation:tt-enter .38s var(--tt-motion) backwards}
+  .tt-row:nth-child(2) {animation-delay:35ms}
+  .tt-row:nth-child(3) {animation-delay:60ms}
+  .tt-row:nth-child(4) {animation-delay:80ms}
+  .tt-row:nth-child(5) {animation-delay:95ms}
+  #timetable .tt-book svg {transition:transform .35s var(--tt-motion)}
+  #timetable .tt-book:is(:hover,:focus-visible) svg {transform:translateX(3px)}
+}
+@keyframes tt-enter {
+  from {opacity:.2;transform:translateY(9px)}
+  to {opacity:1;transform:none}
+}
+@media(max-width:840px) {
+  .tt-filters {gap:1rem}
+  #timetable .tt-day {flex-direction:column;gap:.35rem;padding-block:.9rem}
+  .tt-row {
+    grid-template-columns:5rem minmax(0,1fr) auto;
+    gap:.3rem 1rem;
+  }
+  .tt-time {grid-row:1/3}
+  .tt-room {grid-column:2;grid-row:2}
+  .tt-book,.tt-past {grid-column:3;grid-row:1/3}
+}
+@media(max-width:700px) {
+  .tt-period {width:100%}
+  .tt-filters {grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem 1rem;margin-block:1.4rem 1.6rem}
+  #timetable .tt-reset {justify-self:start}
+  .tt-summary {align-items:flex-start;flex-direction:column}
+  .tt-summary h3 {justify-content:flex-start}
+  .tt-summary span,.tt-filter,.tt-note {font-size:.84rem}
+  #timetable .tt-book {padding-inline:.9rem}
+}
+@media(max-width:520px) {
+  .tt-row {
+    grid-template-columns:4.45rem minmax(0,1fr) auto;
+    gap:.65rem .5rem;
+    padding-block:1rem;
+  }
+  .tt-time {grid-row:auto;align-self:start}
+  .tt-title {grid-column:2/4}
+  .tt-room {grid-column:1/3;grid-row:2}
+  .tt-book,.tt-past {grid-row:2}
+  .tt-day span,.tt-room,.tt-title span,.tt-time small {font-size:.87rem}
+  #timetable .tt-book {font-size:.875rem}
+  #timetable .tt-day {gap:.3rem}
+}
+@media(max-width:355px) {
+  .tt-day b {font-size:1.24rem}
+  .tt-row {grid-template-columns:4rem minmax(0,1fr) auto}
+  .tt-time {font-size:1.25rem}
+}
+
+/* Hallmark · component: booking · club · editorial · v2.0.0 */
+/* The visitor can review the exact text shared with the club before leaving the site. */
+:root {
+  --book-shade: color-mix(in srgb,var(--night) 78%,transparent);
+  --book-edge: color-mix(in srgb,var(--ink) 48%,var(--paper));
+}
+html:has(#booking[open]) {overflow-y:hidden;scrollbar-gutter:stable}
+#booking {
+  box-sizing:border-box;
+  position:fixed;
+  inset:0;
+  width:min(34rem,calc(100% - 1.5rem));
+  max-width:none;
+  max-height:calc(100vh - 2rem);
+  max-height:calc(100dvh - 2rem);
+  padding:clamp(1.15rem,4vw,2.15rem);
+  margin:auto;
+  overflow:auto;
+  overflow-wrap:anywhere;
+  overscroll-behavior:contain;
+  border:0;
+  border-radius:1rem;
+  color:var(--ink);
+  background:var(--paper);
+  font:500 1rem/1.45 var(--body);
+  font-variant-numeric:tabular-nums;
+}
+#booking::backdrop {background:var(--book-shade)}
+#booking svg {
+  width:1.25rem;height:1.25rem;
+  fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linejoin:round;stroke-linecap:round;flex:none
+}
+#booking [hidden],#booking p:empty {display:none!important}
+#booking :is(a,button) {cursor:pointer}
+#booking :is(a,button,textarea):focus-visible {outline:3px solid var(--accent);outline-offset:3px}
+#booking .round {
+  display:grid;place-items:center;
+  width:44px;height:44px;
+  padding:0;flex:none;
+  color:var(--ink);background:none;
+  border:1px solid var(--book-edge);
+  border-radius:50%
+}
+#booking #close {position:absolute;right:1rem;top:1rem}
+#booking #book-title {
+  margin:0 2.75rem 0 0;
+  min-width:0;
+  font:800 clamp(1.6rem,5.7vw,2.1rem)/1.12 var(--display);
+  letter-spacing:-.035em;
+  text-wrap:balance;
+  overflow-wrap:anywhere;
+  outline:none
+}
+#booking .book-options {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  margin-top:2rem;
+  border-top:1px solid var(--rule)
+}
+#booking .book-options a {
+  display:flex;align-items:center;justify-content:space-between;gap:1rem;
+  border-bottom:1px solid var(--rule);
+  padding:1.1rem 0;
+  color:var(--ink);
+  font-size:clamp(1rem,3.5vw,1.1rem);
+  font-weight:700;
+  text-decoration:none
+}
+#booking .book-options svg {color:var(--accent)}
+#booking :is(#book-details,#book-info,#book-status) {
+  margin:.75rem 0 0;white-space:pre-line;
+  color:var(--subtle);
+  font-size:.95rem;
+  line-height:1.5
+}
+#booking :is(.book-capacity,.book-bill,.book-tools) {
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:.6rem;
+  font-weight:700
+}
+#booking :is(.book-capacity,.book-bill) {
+  margin-top:1rem;
+  padding-top:.85rem;
+  border-top:1px solid var(--rule)
+}
+#booking .book-controls {display:flex;align-items:center}
+#booking #book-count {min-width:2.35rem;text-align:center;font-weight:800}
+#booking #book-total {font-weight:800;color:var(--accent);font-size:1.2rem}
+#booking .book-tools {margin-top:.5rem;row-gap:0}
+#booking #book-copy {
+  display:inline-flex;align-items:center;gap:.3rem;
+  min-height:44px;
+  padding:0;
+  margin:0;
+  border:0;
+  background:none;
+  color:var(--accent);
+  font-size:.91rem;
+  font-weight:700
+}
+#booking #book-copy svg {width:1rem;height:1rem}
+#booking #book-message {
+  display:block;
+  box-sizing:border-box;
+  width:100%;min-height:6.25rem;
+  field-sizing:content;
+  max-height:min(35dvh,16rem);
+  padding:.75rem;
+  border:1px solid var(--book-edge);
+  border-radius:.65rem;
+  resize:vertical;
+  background:var(--white);
+  color:var(--ink);
+  caret-color:var(--accent);
+  font:500 1rem/1.4 var(--body)
+}
+#booking #book-status {color:var(--accent);font-weight:700}
+#booking #book-info {font-size:.9rem}
+#booking #book-telegram {
+  display:flex;
+  width:100%;
+  min-height:52px;
+  justify-content:center;align-items:center;gap:.55rem;
+  margin-top:1rem;
+  padding:.75rem 1rem;
+  box-sizing:border-box;
+  color:var(--night);
+  background:var(--orange);
+  border-radius:999px;
+  font-weight:800;
+  text-decoration:none;
+  text-align:center;
+  white-space:normal
+}
+#booking :is(button:disabled,a[aria-disabled=true]) {background:var(--rule);color:var(--edge);border-color:var(--rule);cursor:not-allowed}
+#booking .book-call {
+  min-height:44px;
+  margin:.6rem auto -.55rem;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--subtle);
+  font-size:.92rem;font-weight:700;
+  text-decoration:underline;text-underline-offset:.2em
+}
+@media (hover:hover) {
+  #booking :is(.book-options a,.book-call):hover {color:var(--accent)}
+  #booking .round:enabled:hover {background:var(--night);color:var(--paper)}
+  #booking #book-copy:enabled:hover {text-decoration:underline;text-underline-offset:.18em}
+  #booking #book-telegram[href]:hover {background:var(--night);color:var(--paper)}
+}
+@media (prefers-reduced-motion:no-preference) {
+  #booking[open] {animation:book-enter .33s cubic-bezier(.16,.9,.28,1) both}
+  #booking[open]::backdrop {animation:book-dim .24s ease-out both}
+  #booking :is(a,button) {transition:background-color .18s,color .18s}
+  #booking .book-options svg {transition:transform .3s cubic-bezier(.16,.9,.28,1)}
+  #booking .book-options a:is(:hover,:focus-visible) svg {transform:translateX(.25rem)}
+  @keyframes book-enter {from {transform:translateY(1rem) scale(.985);opacity:0}}
+  @keyframes book-dim {from {opacity:0}}
+}
+
+/* Hallmark v2.0.0 · «Ядро» · Афиша клуба · редакционный календарь */
+/* На полях остаётся дата, в центре — встреча, справа — цена и запись. */
+#posters {
+  margin-block-start: 1rem;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+#posters .poster-alert:empty {display:none}
+#posters .poster-alert {color:var(--accent); margin-block:1rem}
+#posters .poster-zone {font-size:.92rem;color:var(--subtle);margin:0 0 1.55rem}
+#posters .poster {
+  border-top:1px solid var(--rule);
+  display:grid;
+  grid-template-columns:minmax(12rem,.37fr) minmax(0,1fr) minmax(11.75rem,.33fr);
+  align-items:start;
+  gap:clamp(1.25rem,3.5vw,3.75rem);
+  padding-block:clamp(1.8rem,3vw,3rem);
+}
+#posters .poster:last-child {border-bottom:1px solid var(--rule)}
+#posters .poster > * {min-width:0;overflow-wrap:anywhere}
+#posters .poster-date {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  align-items:center;
+  gap:0 .85rem;
+  line-height:1.25;
+}
+#posters .poster-day {
+  font-size:clamp(3rem,4.6vw,4.75rem);
+  line-height:1;
+  font-weight:800;
+  letter-spacing:-.04em;
+  color:var(--accent);
+  grid-row:span 2;
+}
+#posters .poster-month {font-weight:750;font-size:1rem;align-self:end}
+#posters .poster-hour {margin-top:.25rem;font-size:.9rem;color:var(--subtle);align-self:start}
+#posters .poster-title {
+  font-size:clamp(1.45rem,2.2vw,2.1rem);
+  line-height:1.17;
+  letter-spacing:-.03em;
+  font-weight:800;
+  margin:0;
+  text-wrap:balance;
+}
+#posters .poster-detail svg {
+  display:inline-block;
+  width:.76em;
+  height:.76em;
+  vertical-align:baseline;
+  color:var(--accent);
+  margin-inline-start:.33em;
+}
+#posters .poster-text {
+  color:var(--subtle);
+  line-height:1.55;
+  font-size:clamp(1rem,1.15vw,1.1rem);
+  margin:.7rem 0;
+  max-width:54ch;
+  white-space:pre-line;
+}
+#posters .poster-calendar {
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  font-size:.95rem;
+  gap:.55rem;
+}
+#posters .poster-sale {
+  display:flex;
+  flex-direction:column;
+  align-items:flex-end;
+  gap:1.35rem;
+}
+#posters .poster-price {
+  font-size:clamp(1.05rem,1.5vw,1.3rem);
+  line-height:1.25;
+  font-weight:750;
+  text-align:end;
+}
+#posters .poster-book {min-height:48px;max-width:100%}
+#posters .poster-empty {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  align-items:center;
+  gap:.75rem;
+  padding-block:1.75rem;
+  border-block:1px solid var(--rule);
+}
+#posters .poster-empty button {min-height:44px;text-align:start}
+#posters :is(button,a):focus-visible {outline:3px solid var(--accent);outline-offset:4px}
+#posters .poster-detail:is(:hover,:focus-visible) {color:var(--accent)}
+@media(prefers-reduced-motion:no-preference) {
+  #posters .poster-detail {transition:color .2s ease}
+  #posters .poster-detail svg {transition:transform .3s cubic-bezier(.16,1,.3,1)}
+  #posters .poster-detail:is(:hover,:focus-visible) svg {transform:translate(12%,-12%)}
+  @supports (animation-timeline:view()) {
+    #posters .poster-day {
+      animation:poster-turn linear both;
+      animation-timeline:view();
+      animation-range:entry 0% cover 18%;
+    }
+    @keyframes poster-turn {from {opacity:.65;transform:translateY(.26em)}to {opacity:1;transform:none}}
+  }
+}
+@media (max-width:69rem) {
+  #posters .poster {
+    grid-template-columns:minmax(0,1fr) minmax(10.75rem,.36fr);
+    gap:1.2rem;
+  }
+  #posters .poster-date {grid-column:1/-1;justify-self:start}
+}
+@media (max-width:46rem) {
+  #posters .poster {grid-template-columns:minmax(0,1fr);gap:.95rem}
+  #posters .poster-sale {flex-flow:row wrap;align-items:center;justify-content:space-between;gap:.9rem}
+  #posters .poster-price {text-align:start}
+  #posters .poster-date {max-width:100%}
+}
+@media (max-width:26rem) {
+  #posters .poster-book {inline-size:100%;justify-content:center}
+}
+
+/* Ядро · движение на обложке и при смене разделов */
+#light {position:absolute;inset:42% 0 auto auto;z-index:3;width:64%;height:48%;pointer-events:none}
+#scenes::after {z-index:2}
+#motion svg {stroke-width:2.5}
+#motion[aria-pressed=false] path:last-child,#motion[aria-pressed=true] path:first-child {display:none}
+#motion[aria-pressed=true] path:last-child {fill:currentColor;stroke-width:1}
+#title .line {display:inline-block;max-width:100%}
+@media (max-width:740px){
+  #light {inset:33% 0 auto auto;height:34%;width:100%}
+}
+@media (prefers-reduced-motion:reduce){
+  #light {display:none}
+}
+@media (prefers-reduced-motion:no-preference){
+  @keyframes run-line {
+    from {transform:translateY(.6em) rotate(2deg);clip-path:inset(0 0 100% -5%)}
+    to {transform:none;clip-path:inset(-15% -5% -20% -5%)}
+  }
+  @keyframes pulse {
+    0% {transform:scale(.1)}
+    57% {transform:scale(1.65)}
+    82% {transform:scale(.82)}
+    100% {transform:none}
+  }
+  @keyframes turns {
+    0% {transform:rotate(-100deg)}
+    18%,76% {transform:rotate(80deg)}
+    100% {transform:rotate(260deg)}
+  }
+  @keyframes open-photo {
+    from {clip-path:inset(0 0 100%)}
+    to {clip-path:inset(0)}
+  }
+  @keyframes land {
+    from {transform:perspective(400px) rotateX(-78deg) translateY(-.1em);opacity:.15}
+    to {transform:perspective(400px) rotateX(0);opacity:1}
+  }
+  @keyframes menu-row {
+    from {transform:translateX(-18px);opacity:0}
+    to {transform:translateX(0);opacity:1}
+  }
+  @keyframes glint {
+    0% {transform:translateX(-140%) skewX(-28deg)}
+    65%,100% {transform:translateX(360%) skewX(-28deg)}
+  }
+  @keyframes club-scroll {from {transform:scaleX(0)} to {transform:scaleX(1)}}
+  @keyframes coffee-pan {from {transform:translateY(-4%) scale(1.13)} to {transform:translateY(4%) scale(1.13)}}
+  .brand svg {animation:turns 7.5s var(--ease) 1}
+  #scenes picture {scale:1.035;translate:var(--dx,0) var(--dy,0)}
+  .hero.still #scenes img {animation-play-state:paused}
+  #title .line {transform-origin:left center;animation:run-line .79s var(--ease) backwards}
+  #title .line:last-child {animation-delay:.1s}
+  #title .line:last-child::after {animation:pulse .52s .55s var(--ease) backwards}
+  .live #intro,.live #choose,.live #meet,.live .deck {animation:ease-in .65s var(--ease) backwards}
+  .live #intro {animation-delay:.16s}
+  .live #choose {animation-delay:.24s}
+  .live .deck {animation-delay:.32s}
+  #choose {position:relative;overflow:clip}
+  #choose::before {content:"";position:absolute;inset:0 auto 0 0;width:45%;background:linear-gradient(90deg,transparent,var(--mist),transparent);pointer-events:none;animation:glint 1.45s .72s ease-out both}
+  #winter svg {transition:transform .74s var(--ease)}
+  #winter[aria-pressed=true] svg {transform:rotate(180deg)}
+  #upcoming.in-view :is(#next-time,#next-class,#show-next) {animation:menu-row .64s var(--ease) backwards}
+  #upcoming.in-view #next-class {animation-delay:.08s}
+  #upcoming.in-view #show-next {animation-delay:.16s}
+  .in-view h2 {transform-origin:left bottom;animation:run-line .75s var(--ease) backwards}
+  .in-view :is(.cafe-visual,.portrait) {animation:open-photo .9s var(--ease) backwards}
+  .in-view .team-row {animation:ease-in .6s var(--ease) backwards}
+  .in-view .team-row:nth-child(2) {animation-delay:.07s}
+  .in-view .team-row:nth-child(3) {animation-delay:.14s}
+  .in-view .team-row:nth-child(4) {animation-delay:.21s}
+  .in-view .team-row:nth-child(n+5) {animation-delay:.28s}
+  .photo-caption {animation:ease-in .66s .18s var(--ease) backwards}
+  .in-view .cafe-dish {animation:menu-row .55s calc(.048s * var(--i)) var(--ease) backwards}
+  .in-view .cafe-dish>span,.in-view .poster-day,.tt-day[aria-pressed=true] b {animation:land .56s var(--ease) backwards;transform-origin:top}
+  .in-view .poster:nth-child(2n) .poster-day {animation-delay:.1s}
+  .in-view .touch {animation:ease-in .65s .08s var(--ease) backwards}
+  .tt-row,.cafe-dish {transition:background-color .2s}
+  .tt-time,.cafe-dish>div {transition:translate .38s var(--ease)}
+  @media (hover:hover){
+    .tt-row:hover,.cafe-dish:hover {background-color:color-mix(in srgb,var(--orange) 6%,transparent)}
+    .tt-row:hover .tt-time,.cafe-dish:hover>div {translate:6px 0}
+    .action:hover svg,.inline:hover svg {translate:2px -1px}
+    #author {transition:scale .45s var(--ease)}
+    #meet:hover #author {scale:1.13}
+    .photo-frame img {transition:scale .8s var(--ease)}
+    .portrait:hover img {scale:1.046}
+  }
+  @supports (animation-timeline:scroll()){
+    #club-head::after {content:"";position:absolute;inset:auto 0 0;height:2px;background:var(--orange);transform-origin:left;animation:club-scroll linear both;animation-timeline:scroll(root)}
+    .cafe-visual img {animation:coffee-pan linear both;animation-timeline:view()}
+  }
+}
+
+/* The same portrait connects the two pages. Unsupported browsers follow
+   the link as usual. Only the two public pages opt into this transition. */
+@view-transition {navigation:auto}
+@media (prefers-reduced-motion:no-preference){
+  #profile-image,#author {view-transition-name:zhanna-portrait}
+  ::view-transition-group(zhanna-portrait) {
+    animation-duration:.58s;
+    animation-timing-function:cubic-bezier(.28,.8,.24,1)
+  }
+  ::view-transition-image-pair(zhanna-portrait) {isolation:isolate;overflow:clip;border-radius:50%}
+  ::view-transition-old(root) {animation:leave-cover .42s ease-in both}
+  ::view-transition-new(root) {animation:arrive-cover .56s cubic-bezier(.24,.81,.21,1) both}
+  @keyframes leave-cover {to{transform:scale(.966);opacity:.35}}
+  @keyframes arrive-cover {from{clip-path:circle(0% at 25% 26%)}to{clip-path:circle(115% at 25% 26%)}}
+}
+@media (prefers-reduced-motion:reduce){
+  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*) {animation:none!important}
+}
+
+/* Hallmark · Ядро · расписание на бумаге · v2.0.0 */
+/* При чёрно-белой печати дни недели различаются кеглем и линиями. */
+#club-week-print {display:none}
+@media print {
+  @page club-week {size:A4 portrait;margin:11mm}
+  html:has(#club-week-print), body:has(> #club-week-print) {
+    page:club-week;
+    display:block;
+    margin:0;
+    padding:0;
+    overflow:visible;
+    min-height:0;
+    background:var(--white);
+    color:var(--ink);
+  }
+  body:has(> #club-week-print) > :not(#club-week-print) {display:none!important}
+  #club-week-print {
+    display:block;
+    font:500 9.5pt/1.22 var(--body);
+    font-variant-numeric:tabular-nums;
+    overflow-wrap:anywhere;
+  }
+  #club-week-print article + article {break-before:page}
+  #club-week-print article > div {
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:3mm;
+    font-size:10pt;
+  }
+  #club-week-print article > div:first-child {
+    border-bottom:.55mm solid;
+    font-size:17pt;
+    font-weight:800;
+    padding-bottom:1.5mm;
+    margin-bottom:2mm;
+  }
+  #club-week-print article > div:first-child b {
+    font-size:21pt;
+    color:var(--accent);
+  }
+  #club-week-print p {font-size:9pt;color:var(--subtle);margin:1.5mm 0}
+  #club-week-print table {
+    border-collapse:collapse;
+    table-layout:fixed;
+    width:100%;
+    margin-top:4mm;
+    break-inside:avoid;
+  }
+  #club-week-print tr {break-inside:avoid}
+  #club-week-print :is(th,td) {
+    text-align:start;
+    padding:.68mm 1.5mm .68mm 0;
+    vertical-align:baseline;
+    border-bottom:.18mm solid var(--rule);
+  }
+  #club-week-print th {
+    color:var(--subtle);
+    font-size:8.5pt;
+    border-bottom:.35mm solid var(--ink);
+  }
+  #club-week-print th:first-child {width:21%;font-size:12pt;color:var(--accent)}
+  #club-week-print th:nth-child(2) {width:35%}
+  #club-week-print th:nth-child(3) {width:27%}
+  #club-week-print td:first-child {font-weight:750}
+  #club-week-print td[colspan] {color:var(--subtle);font-weight:500}
+  #club-week-print td:nth-child(2) {font-weight:650}
+}
