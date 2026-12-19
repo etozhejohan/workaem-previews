@@ -128,10 +128,21 @@ a {text-decoration:none}
 .opening {isolation:isolate;position:relative;overflow:clip;display:flex;flex-direction:column;min-height: min(100svh,1090px);background:var(--green)}
 .opening::before {content:"";position:absolute;inset:0;background:linear-gradient(to bottom, var(--shadow), transparent 19%),url(img/table.webp) no-repeat left center/100% 100%;z-index:-1;transition:filter .7s ease}
 .winter .opening::before {filter:hue-rotate(43deg) saturate(.8)}
-.winter .identity img {filter:hue-rotate(-35deg)}
+.winter :is(.identity,.signature) img[src="img/mark.svg"] {filter:hue-rotate(-35deg)}
 .mast {display:flex;position:relative;align-items:center;justify-content:space-between;gap:28px;min-height:100px;border-bottom:1px solid var(--lightstroke);z-index:4}
 .identity {display:inline-flex;align-items:center;gap:var(--space-sm);line-height:1.22}
-.identity img {width:48px;height:auto;flex:none}
+.identity img {width:52px;height:auto;flex:none}
+.signature {display:flex;align-items:center;gap:var(--space-sm);min-width:0}
+.signature span {min-width:0;overflow-wrap:anywhere}
+.signature img {flex:none;width:clamp(40px,5vw,58px);height:auto}
+:is(.identity,.signature) img:not([src="img/mark.svg"]) {
+  aspect-ratio:1;object-fit:cover;object-position:center 30%;border-radius:50%;
+  outline:1px solid var(--lime);outline-offset:3px;
+}
+@media (prefers-reduced-motion:no-preference) and (hover:hover) {
+  :is(.identity,.signature) img {transition:scale .45s var(--speed),outline-offset .45s var(--speed)}
+  :is(.identity,.signature):hover img {scale:1.06;outline-offset:1px}
+}
 .identity b {display:block;font-size:clamp(17px,1.42vw,22px);font-weight:700;letter-spacing:-.03em}
 .identity small {font-size:14px;display:block;margin-top:var(--space-2xs);color:var(--soft)}
 .mast nav {display:flex;gap:clamp(20px,2.4vw,48px);font-size:15px;align-items:center}
@@ -237,7 +248,7 @@ h1 {display:block;position:relative;width:fit-content;max-width:100%;font-size:c
   .mast {min-height:74px;gap:var(--space-xs)}
   .identity {gap:var(--space-xs)}
   .identity b {font-size:16px}
-  .identity img {width:37px}
+  .identity img {width:40px}
   .identity small {font-size:12px;margin-top:var(--space-2xs)}
   .season {padding:0 var(--space-sm);gap:var(--space-xs);min-height:40px}
   .season .icon {width:18px;height:18px}
@@ -300,6 +311,7 @@ h3 {font-size:clamp(22px,2vw,32px);line-height:1.26;letter-spacing:-.023em}
 .story:has(.story-photo[hidden]) .story-text {max-width:740px}
 .story-photo {overflow:clip;aspect-ratio:1.03}
 .story-photo img {width:100%;height:100%;object-fit:cover;object-position:50% 62%;transition:transform 1.15s var(--speed)}
+.story-photo img:not([src="img/about.webp"]) {object-position:50% 16%}
 
 .story-text p, .contact p {line-height:1.72;font-size:clamp(17px,1.35vw,21px);margin-block:28px 32px;white-space:pre-line;max-width:30em}
 .text-link {display:inline-flex;align-items:center;gap:var(--space-sm);font-weight:700;min-height:44px;border-bottom:1px solid currentColor}
@@ -1076,6 +1088,9 @@ html.winter .season[aria-pressed=true] {
   .mv-on #about-image {
     transition:none;
     transform:translateY(var(--mv-pan,0)) scale(1.14);
+  }
+  .mv-on #about-image:not([src="img/about.webp"]) {
+    transform:translateY(calc(var(--mv-pan,0%) * .42)) scale(1.06);
   }
   .mv-on #contacts h2 {position:relative;width:fit-content}
   .mv-sprig {

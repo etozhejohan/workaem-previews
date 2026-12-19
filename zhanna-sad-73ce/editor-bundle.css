@@ -184,6 +184,7 @@ input::-webkit-date-and-time-value {text-align:start}
 .sample {position:sticky;top:112px;background:var(--a-ink);color:var(--a-on-green);overflow:hidden;border-radius:16px;--a-focus:var(--a-accent)}
 .cover-header {display:flex;align-items:center;gap:8px;padding:20px 28px 0;font-weight:700;font-size:.875rem}
 .cover-header img {width:28px;height:28px}
+.cover-header img.avatar {border-radius:50%;object-fit:cover}
 .cover-header span {white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .fruit {aspect-ratio:1.9;overflow:hidden;position:relative;display:grid;place-items:center;pointer-events:none}
 .fruit::before {content:"";position:absolute;inset:0;background:radial-gradient(ellipse closest-side,color-mix(in srgb,var(--a-accent) 22%,transparent),transparent)}
