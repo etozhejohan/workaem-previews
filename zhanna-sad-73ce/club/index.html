@@ -11,7 +11,7 @@
   <title>Фитнес-клуб «Ядро» — Кемерово</title>
   <link rel="icon" href="../img/club-symbol.svg" type="image/svg+xml">
   <link rel="preload" href="../fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../club-bundle.css?v=e46fc25f0e52">
+  <link rel="stylesheet" href="../club-bundle.css?v=e49c978e0648">
   
   
   
@@ -20,7 +20,10 @@
   
   
   
-  <script type="module" src="club.js?v=e46fc25f0e52"></script>
+  
+  
+  
+  <script type="module" src="club.js?v=e49c978e0648"></script>
   <meta name="description" content="Силовые тренировки, единоборства и занятия для детей в Кемерове. В клубе есть кафе и консультации по питанию.">
   <meta property="og:title" content="Фитнес-клуб «Ядро» — Кемерово">
   <meta property="og:description" content="Силовые тренировки, единоборства и занятия для детей в Кемерове. В клубе есть кафе и консультации по питанию.">
@@ -66,6 +69,17 @@
       <div id="scenes" aria-hidden="true">
         <picture class="on"><source media="(max-width:740px)" srcset="../img/club-rope-mobile.webp"><img src="../img/club-rope.webp" alt="" width="1672" height="941" fetchpriority="high"></picture>
         <canvas id="light" width="1" height="1"></canvas>
+      </div>
+      <div id="studio" hidden>
+        <div class="rimlight" aria-hidden="true"><i></i></div>
+        <div class="dial" aria-hidden="true"><i></i></div>
+        <button type="button" id="weight" aria-label="Разобрать гантель" aria-pressed="false" disabled>
+          <canvas width="1" height="1" aria-hidden="true"></canvas>
+          <span id="weight-hint">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18M8 7l-5 5 5 5m8-10 5 5-5 5"/></svg>
+            <span>Разобрать</span>
+          </span>
+        </button>
       </div>
       <div class="club-wrap lead">
         <div id="hero-body" aria-live="polite" aria-atomic="true">
