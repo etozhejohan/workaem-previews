@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
+  <meta name="content-version" content="a4240c7a8e999d12">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Худеем грамотно — Жанна Богданова</title>
@@ -14,7 +15,7 @@
   <link rel="icon" type="image/svg+xml" href="img/mark.svg">
   <link rel="preload" href="fonts/prata.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="page-bundle.css?v=14b3ebe2ad40">
+  <link rel="stylesheet" href="page-bundle.css?v=302bf20b8753">
   
   
   
@@ -30,9 +31,10 @@
   
   
   
-  <link rel="modulepreload" href="site.js?v=14b3ebe2ad40">
-  <link rel="modulepreload" href="apple.js?v=14b3ebe2ad40" fetchpriority="low">
-  <script type="module" src="site.js?v=14b3ebe2ad40"></script>
+  
+  <link rel="modulepreload" href="site.js?v=302bf20b8753">
+  <link rel="modulepreload" href="apple.js?v=ed6b7559e9b3" fetchpriority="low">
+  <script type="module" src="site.js?v=302bf20b8753"></script>
   <meta property="og:url" content="https://etozhejohan.github.io/workaem-previews/zhanna-sad-73ce/">
   <meta property="og:type" content="website">
   <link rel="canonical" href="https://etozhejohan.github.io/workaem-previews/zhanna-sad-73ce/">
@@ -81,7 +83,7 @@
         <div class="extras" aria-hidden="true"><img src="img/mint.webp" alt=""><img src="img/blueberry.webp" alt=""><img src="img/raspberry.webp" alt=""><img src="img/mint.webp" alt=""></div>
         <div class="shade" aria-hidden="true"></div>
         <span id="fruit-help" hidden>Проведите влево или вправо, чтобы повернуть фрукт, или используйте стрелки на клавиатуре. Нажмите, чтобы разделить или собрать его.</span>
-        <button id="fruit" type="button" aria-label="Разделить яблоко" aria-describedby="fruit-help">
+        <button id="fruit" type="button" inert aria-label="Разделить яблоко" aria-describedby="fruit-help">
           <span class="apple-poster" aria-hidden="true">
             <img alt="" class="sliver s3" width="760" src="img/piece3.webp">
             <img alt="" class="sliver s2" width="760" src="img/piece2.webp">
@@ -110,7 +112,7 @@
   </div>
   <main>
     <div id="failure" class="wrap" role="status" hidden></div>
-    <noscript><div class="wrap noscript">Для расчётов и просмотра программ включите JavaScript. Записаться можно по телефону <a href="tel:+79235312390">+7 923 531-23-90</a>.</div></noscript>
+    <noscript><div class="wrap noscript">Для калькулятора и интерактивной афиши включите JavaScript. Записаться можно по телефону <a href="tel:+79235312390">+7 923 531-23-90</a>.</div></noscript>
     <section class="band light" id="about">
       <div class="wrap story">
         <div class="story-photo"><img id="about-image" loading="lazy" decoding="async" fetchpriority="low" width="1122" height="1402" srcset="img/about-mobile.webp 676w, img/about.webp 1122w" sizes="(max-width: 780px) 89vw, 43vw" src="img/about.webp" alt="Блокнот для записей о питании и свежие овощи"></div>
@@ -143,6 +145,7 @@
         <div class="cook-text">
           <h2>Что приготовить?</h2>
           <p id="pantry"></p>
+          <noscript><h3>Боул с лососем</h3><p>За основу возьмите отварную киноа. Добавьте запечённый лосось, нарезанный авокадо, редис, эдамаме и помидоры черри. Положите сверху горсть рукколы, посыпьте кунжутом и сбрызните соком лайма.</p></noscript>
           <p id="recipe-note" role="status" hidden></p>
           <button type="button" class="text-link" id="read-recipe" aria-haspopup="dialog">Смотреть рецепт <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
           <div id="recipe-rack" hidden>
@@ -154,7 +157,7 @@
         </div>
       <div class="serving" role="region" aria-label="Идеи блюд" aria-roledescription="Карусель">
         <div class="plate" id="plate">
-          <img class="meal" id="meal" alt="Боул с лососем" data-meal="img/hero.webp" height="1254" width="1254" loading="lazy" decoding="async" fetchpriority="low">
+          <img class="meal" id="meal" alt="Боул с лососем" data-meal="img/hero.webp" src="img/hero-thumb.webp" height="1254" width="1254" loading="lazy" decoding="async" fetchpriority="low">
           <noscript><img class="meal" id="meal-fallback" alt="Боул с лососем" src="img/hero.webp" height="1254" width="1254" loading="lazy"></noscript>
           <div class="pins" id="pins"></div>
         </div>
@@ -203,6 +206,36 @@
     </div>
     <a class="round" href="#top" aria-label="К началу страницы"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V3m-6 6 6-6 6 6"/></svg></a>
   </footer>
+  <noscript><div class="wrap static-documents"><details id="privacy"><summary>Политика конфиденциальности</summary><p>Как работает демоверсия
+По ссылке можно посмотреть программы и афишу, попробовать калькулятор и открыть контакты. Сайт не принимает заявки, платежи или отзывы от посетителей. Личных кабинетов клиентов и рекламных счётчиков здесь нет. Эта редакция описывает работу демоверсии на 15 декабря 2026 года. Сведения об операторе и его контактные данные требуют подтверждения.
+
+Сайт на GitHub Pages
+При загрузке страниц и файлов браузер обращается к GitHub Pages. Хостинг получает технические данные запроса, включая IP-адрес, адрес файла и время обращения. Обработка может происходить за пределами России. Подробнее об этом в политике конфиденциальности GitHub на docs.github.com.
+
+Калькулятор и оформление
+Расчёт выполняется в браузере. Введённые значения и результат сайт не сохраняет и не передаёт консультанту или хостингу. Браузер запоминает выбор зимнего режима в sessionStorage на время сеанса вкладки. Изменить его можно кнопкой со снежинкой.
+
+Демонстрационный редактор
+Правки и выбранные файлы доступны в этой вкладке и в окне предпросмотра. Сохранение в демо не отправляет их на сервер. Перезагрузка редактора сбросит изменения. Закройте также окно предпросмотра, чтобы убрать из него копию правок. Пожалуйста, используйте только вымышленные примеры. Не вводите личные данные и не выбирайте частные фото или видео.
+
+Связь и внешние сервисы
+При переходе на карту, в канал или в мессенджер открывается сторонний сервис со своими правилами обработки данных. Вы сами решаете, отправлять ли сообщение. Для первого обращения достаточно вопроса о встрече или программе. Оставьте сведения о здоровье за пределами переписки.
+
+Ваши права
+Вы можете запросить сведения об обработке ваших данных, потребовать их уточнения, блокирования или уничтожения при наличии оснований, отозвать согласие и потребовать прекращения распространения. Для этого обратитесь к оператору по контактам в реквизитах. Если они ещё не указаны, запросите контакт оператора у того, кто передал вам ссылку. Для требования прекратить распространение укажите ФИО, способ связи и перечень данных, которые нужно убрать. Ссылка на материал поможет быстрее его найти. Действия оператора можно обжаловать в Роскомнадзоре или в суде.</p></details><details id="terms"><summary>Условия использования</summary><p>О показе сайта
+Здесь можно познакомиться с программами Жанны Богдановой и встречами клуба «Ядро». Это демонстрационная версия. Сведения в ней носят справочный характер и не являются публичной офертой. Переход по ссылке не оформляет заказ, не бронирует место и не влечёт оплаты.
+
+Стоимость и запись
+Перед участием уточните у исполнителя актуальную цену в рублях, программу, время, наличие мест и порядок отмены. Для встреч клуба указано местное время Кемерова. Если мероприятие предназначено для детей, организационные вопросы решает родитель или другой законный представитель. Не публикуйте имена детей в открытых комментариях.
+
+Питание и расчёты
+Здесь обсуждаются повседневные пищевые привычки. Калькулятор даёт взрослым приблизительную оценку энергозатрат. Он не определяет индивидуальную норму питания. Сайт не оказывает медицинских услуг, не ставит диагнозов и не назначает лечение. При вопросах о здоровье и лечебном питании обратитесь к врачу. Результаты зависят от индивидуальных обстоятельств. Конкретное изменение веса не гарантируется.
+
+Фотографии и тексты
+Изображения блюд служат иллюстрациями. Материалы принадлежат их правообладателям. Для использования за пределами предусмотренных законом случаев получите разрешение. Если вы обнаружили свой материал без разрешения, сообщите владельцу сайта адрес страницы и укажите, какие права затронуты.
+
+Доступ к публикации
+Демонстрационный редактор позволяет посмотреть, как будет выглядеть страница с вашими правками. Только владелец может опубликовать изменения через отдельную локальную панель и обновить копию сайта на хостинге.</p></details><details id="details"><summary>Реквизиты</summary><p>Данные исполнителя уточняются. В демоверсии нельзя забронировать место или оплатить услуги.</p></details></div></noscript>
   <div id="return-bar" inert>
     <div class="wrap return-row">
       <a class="return-id" href="#top" aria-label="В начало страницы"><img src="img/mark.svg" width="33" height="33" alt=""><span id="return-title"></span></a>
