@@ -1,0 +1,7 @@
+BMW 1 Series M Coupé — Mike Pan
+Source: Blender Car Demo, BMW27 (Blender 2.7 Cycles Benchmark, rev. 4).
+https://www.blender.org/download/demo-files/
+https://download.blender.org/demo/test/BMW27.blend.zip
+https://mikepan.com/bmw.html
+CC0 1.0 Universal — https://creativecommons.org/publicdomain/zero/1.0/
+The vehicle mesh was adapted for interactive use. Changes include subdividing and separating exterior panels, assembling lights and wheels, configuring pivots, authoring new PBR materials, adding a simplified illustrative engine bay and exporting to glTF. The engine is illustrative and does not reproduce mechanical specifications. Manufacturer and model names identify the depicted vehicle. No manufacturer affiliation or endorsement is implied.

@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 265 630 525">
+  <title>Южный берег Ольхона и Малое Море</title>
+  <defs>
+    <linearGradient id="ice" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#b6dadc"/><stop offset=".55" stop-color="#9ecece"/><stop offset="1" stop-color="#69afb9"/>
+    </linearGradient>
+    <linearGradient id="ground" y2="1" x2=".38">
+      <stop stop-color="#faf6e7"/><stop offset="1" stop-color="#e2e9d5"/>
+    </linearGradient>
+    <pattern id="mesh" width="58" height="58" patternUnits="userSpaceOnUse">
+      <path d="M58 0H0V58" fill="none" stroke="#236d6f" opacity=".14" stroke-width="1.4"/>
+      <path d="M3 0H0V3" fill="none" stroke="#236d6f" opacity=".28" stroke-width="2"/>
+    </pattern>
+    <!-- Упрощённые контуры и координаты с карты экскурсий ОЛЬХОН38. -->
+    <path id="land" d="M-40 230H403L347 270Q293 318 274 350T243 385Q220 409 205 433T165 479Q125 509 125 519T104 547Q85 561 78 572T63 600Q60 636 75 648T78 680Q78 703 87 715T102 742Q110 782 116 804H-40Z
+      M144 742 Q126 719 126 702T128 671L94 656Q97 650 111 649T144 637Q166 606 171 594T193 577Q205 566 220 560T239 543L267 524Q300 504 341 492T394 470Q424 465 433 456T493 429L492 424Q495 409 510 410L532 409Q548 401 552 389L559 373Q582 357 599 363L644 330V548L579 591Q510 632 437 659T310 700Q250 718 222 727L176 738Z
+      M153 550Q169 526 190 520L211 505L203 524Q187 539 153 550Z
+      M283 494Q288 481 304 478L302 486L309 487Q303 494 283 494Z
+      M359 435Q372 416 397 410L387 420L365 433Z
+      M261 462L267 452L272 453L269 459Z"/>
+    <clipPath id="landmask"><use href="#land"/></clipPath>
+    <g id="pine" stroke="#206456" stroke-width="1.3" stroke-linecap="round">
+      <path d="M0 0V-8"/>
+      <path fill="#679987" stroke-linejoin="round" d="M0-23L-5-12H-3L-7-5H7L3-12H5Z"/>
+    </g>
+    <g id="forest">
+      <use href="#pine" transform="translate(-11 -5) scale(.68)"/>
+      <use href="#pine" transform="translate(9 -8) scale(.82)"/>
+      <use href="#pine"/>
+    </g>
+    <g id="summit" stroke="#51786c" stroke-linejoin="round" stroke-width="1.4">
+      <path d="M-23 4L-7-21L0-12L6-25L22 4Z" fill="#99b7a4"/>
+      <path d="M-15-8L-7-21L0-12L-5-10L-9-12Z M0-12L6-25L14-10L8-13L6-10Z" fill="#fffdf6"/>
+    </g>
+    <path id="foam" d="M-17 0q4-5 9 0t9 0t9 0t9 0M-8 6q4-5 9 0t9 0" fill="none" stroke="#f0ffff" stroke-width="1.5" stroke-linecap="round"/>
+  </defs>
+  <path fill="url(#ice)" d="M-20 265h630v525h-630z"/>
+  <g stroke-linejoin="round" fill="none">
+    <use href="#land" stroke="#ceefe9" stroke-width="42" opacity=".26"/>
+    <use href="#land" stroke="#e9fffc" stroke-width="24" opacity=".4"/>
+    <use href="#land" stroke="#f6fffd" stroke-width="9" opacity=".68"/>
+    <use href="#land" stroke="#e3fffa" stroke-width="68" opacity=".35" stroke-dasharray="1 6"/>
+  </g>
+  <use href="#land" fill="url(#ground)" stroke="#679990" stroke-width="1.6"/>
+  <g clip-path="url(#landmask)" fill="none" stroke="#568a77">
+    <g opacity=".1" stroke-width="1.2">
+      <use href="#land" stroke-width="33" opacity=".2"/>
+      <use href="#land" stroke-width="65" opacity=".2"/>
+      <use href="#land" transform="translate(0 15)"/>
+      <use href="#land" transform="translate(2 29)"/>
+      <use href="#land" transform="translate(5 42)"/>
+      <use href="#land" transform="translate(8 60)"/>
+      <use href="#land" transform="translate(0 -13)"/>
+      <use href="#land" transform="translate(-1 -25)"/>
+      <use href="#land" transform="translate(-3 -39)"/>
+      <use href="#land" transform="translate(-5 -56)"/>
+    </g>
+    <path opacity=".11" fill="#78a57c" stroke="none" d="M350 670Q388 595 435 561T516 513Q527 470 562 463L648 391V670Z M-41 380Q49 448 29 527L7 584L94 758H-41Z"/>
+  </g>
+  <path fill="url(#mesh)" d="M-20 265h630v525h-630z"/>
+  <g opacity=".82">
+    <use href="#forest" transform="translate(114 454) scale(.9)"/>
+    <use href="#forest" transform="translate(60 477) scale(.67)"/>
+    <use href="#forest" transform="translate(98 485) scale(.53)"/>
+    <use href="#forest" transform="translate(12 606) scale(.75)"/>
+    <use href="#forest" transform="translate(315 604) scale(.73)"/>
+    <use href="#forest" transform="translate(516 543)"/>
+    <use href="#forest" transform="translate(554 522) scale(.73)"/>
+    <use href="#forest" transform="translate(533 560) scale(.62)"/>
+    <use href="#summit" transform="translate(63 441)"/>
+    <use href="#summit" transform="translate(38 448) scale(.62)"/>
+    <use href="#summit" transform="translate(565 483)"/>
+    <use href="#summit" transform="translate(593 490) scale(.72)"/>
+    <use href="#summit" transform="translate(36 734) scale(.78)"/>
+    <use href="#foam" transform="translate(311 377)"/>
+    <use href="#foam" transform="translate(135 581) scale(.77)"/>
+    <use href="#foam" transform="translate(480 711)"/>
+    <use href="#foam" transform="translate(550 681) scale(.65)"/>
+    <use href="#foam" transform="translate(477 308) scale(.7)"/>
+  </g>
+  <g transform="translate(559 319)" fill="#184e51">
+    <circle r="27" stroke="#184e51" stroke-width="1" opacity=".55" fill="none"/>
+    <path d="M0-32V32M-32 0H32" stroke="#184e51"/>
+    <path d="M0-22L10 13L0 7L-10 13Z"/><path fill="#f9f8ee" d="M0-17L8 11L0 6Z"/>
+  </g>
+</svg>

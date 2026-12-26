@@ -1,0 +1,120 @@
+[data-lab-route] {
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  background: #d8e6de; color: #123f42; border-radius: .9rem; overflow: hidden;
+  font-family: var(--sans); font-weight: 530; isolation: isolate;
+}
+[data-lab-route] button {
+  appearance: none; display: grid; place-items: center; width: 44px; height: 44px;
+  padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer;
+  color: inherit; -webkit-tap-highlight-color: transparent;
+}
+[data-lab-route] button:focus-visible { outline: 3px solid #064578; outline-offset: 1px; }
+.bp-route-map {
+  position: relative; width: 100%; aspect-ratio: 630 / 525; align-self: center;
+  background: #add4d3 url('../lab/route/coast.svg') center/cover no-repeat;
+  container-type: inline-size;
+}
+.bp-route-track { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.bp-route-leg { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.bp-route-leg.is-travelled { stroke-dashoffset: 0; }
+.bp-route-title {
+  position: absolute; left: 5.5%; top: 6%; font: 795 clamp(1.3rem, 5.5cqw, 2.6rem)/1.12 var(--sans);
+  letter-spacing: -.045em;
+}
+.bp-route-title small {
+  display: block; margin-top: .44em;
+  font: 615 clamp(.77rem, 2.45cqw, 1.04rem)/1.3 var(--sans); letter-spacing: 0;
+}
+.bp-route-pin { position: absolute; transform: translate(-50%, -50%); }
+.bp-route-pin b {
+  display: grid; place-items: center; position: relative; z-index: 1;
+  width: clamp(1.43rem, 5cqw, 2.1rem); aspect-ratio: 1; border-radius: 50%;
+  background: #115a5b; color: white; border: 2px solid white;
+  font: 770 clamp(.76rem, 2.55cqw, 1.05rem)/1 var(--sans); box-shadow: 0 2px 6px #072f3661;
+}
+.bp-route-pin span {
+  position: absolute; top: 50%; transform: translateY(-50%); left: calc(50% + max(1rem, 3.7cqw));
+  font: 750 clamp(.75rem, 2.67cqw, 1.08rem)/1.05 var(--sans); white-space: nowrap;
+  color: #163b3f; text-shadow: 0 0 4px #fbfff6, 1px 1px 0 #fbfff6;
+}
+.bp-route-pin:nth-of-type(1) span,
+.bp-route-pin:nth-of-type(3) span {
+  top: auto; left: 50%; transform: translateX(-50%); bottom: calc(50% + max(1.12rem, 4cqw));
+}
+.bp-route-pin:nth-of-type(2) span { top: 100%; }
+.bp-route-pin[aria-pressed="true"] b {
+  background: #ffae4b; color: #182f33; transform: scale(1.15);
+  box-shadow: 0 0 0 5px #ffae4b52, 0 3px 9px #45271257;
+}
+@media (hover: hover) {
+  .bp-route-pin[aria-pressed="false"]:hover b { background: #0c7470; transform: scale(1.13); }
+}
+.bp-route-view {
+  --gutter: clamp(1.3rem, 3vw, 2.65rem);
+  position: relative; display: flex; flex-direction: column; justify-content: flex-end;
+  background: #0e313b; isolation: isolate; color: white; touch-action: pan-y pinch-zoom;
+  user-select: none; padding: var(--gutter); cursor: grab;
+}
+.bp-route-view:active { cursor: grabbing; }
+.bp-route-photos, .bp-route-photos img, .bp-route-photos::after {
+  position: absolute; display: block; inset: 0; width: 100%; height: 100%;
+}
+.bp-route-photos { z-index: -1; overflow: hidden; }
+.bp-route-photos img { object-fit: cover; opacity: 0; transform: scale(1.05); }
+.bp-route-photos img[aria-hidden="false"] { opacity: 1; transform: scale(1); }
+.bp-route-photos::after {
+  content: ''; background: linear-gradient(0deg, #071f29 0%, #071f29df 21%, #071f298c 44%, #071f2900 69%);
+}
+.bp-route-info { text-shadow: 0 1px 6px #001619a3; }
+.bp-route-info h2 {
+  font: 770 clamp(1.68rem, 3.05vw, 2.85rem)/1.14 var(--sans); letter-spacing: -.04em;
+  text-wrap: balance; margin-bottom: .34em; color: inherit;
+}
+.bp-route-info p {
+  font: 520 clamp(.94rem, 1.2vw, 1.04rem)/1.46 var(--sans); max-width: 45ch;
+  text-wrap: pretty; color: #f2fcfc;
+}
+.bp-route-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-top: clamp(1rem, 2.2vw, 2rem); border-top: 1px solid #defffb50;
+  padding-top: clamp(.82rem, 1.5vw, 1.5rem);
+}
+.bp-route-count {
+  display: flex; align-items: baseline; gap: .55rem; font-size: 1rem; font-variant-numeric: tabular-nums;
+}
+.bp-route-count strong { font: 720 1.6rem/1.2 var(--sans); }
+.bp-route-count span { color: #92bfbc; }
+.bp-route-arrows { display: flex; gap: .62rem; }
+.bp-route-arrows button { background: #fffcf2; color: #103936; }
+.bp-route-arrows button:first-child { transform: rotate(180deg); color: #fffcf2; background: transparent; border: 1px solid #e1fcfc99; }
+.bp-route-arrows button:focus-visible { outline-color: white; outline-offset: 3px; }
+@media (hover: hover) {
+  .bp-route-arrows button:hover { background: #ffae4b; color: #0e313b; border-color: transparent; }
+}
+@media (max-width: 53em) {
+  [data-lab-route] { grid-template-columns: 1fr; }
+  .bp-route-view { min-height: clamp(21.5rem, 53vw, 26rem); }
+  .bp-route-photos img { object-position: center 42%; }
+  .bp-route-info p { max-width: 53ch; }
+}
+@media (min-width: 53.01em) and (max-width: 67em) {
+  .bp-route-photos::after { background: linear-gradient(0deg, #071f29 0%, #071f29df 24%, #071f298f 60%, #071f2900 84%); }
+}
+@media (max-width: 32em) {
+  .bp-route-view { --gutter: 1.15rem; }
+  .bp-route-photos::after { background: linear-gradient(0deg, #071f29 0%, #071f29ed 32%, #071f298c 62%, #071f2900 88%); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="less"]) .bp-route-leg { transition: stroke-dashoffset .6s ease-in-out; }
+  html:not([data-motion="less"]) .bp-route-pin b { transition: transform .25s, background .2s, box-shadow .2s; }
+  html:not([data-motion="less"]) .bp-route-arrows button { transition: background .18s, color .18s; }
+  html:not([data-motion="less"]) .bp-route-photos img { transition: opacity .55s, transform .8s ease; }
+  html:not([data-motion="less"]) .bp-route-info > * { animation: bp-route-in .5s var(--ease) both; }
+  html:not([data-motion="less"]) .bp-route-info p { animation-delay: .06s; }
+  html:not([data-motion="less"]) .bp-route-pin[aria-pressed="true"] b::before {
+    content: ''; position: absolute; inset: -3px; border-radius: inherit; border: 2px solid #b54d01;
+    animation: bp-route-beacon 1.45s ease-out 2 both;
+  }
+}
+@keyframes bp-route-in { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: none; } }
+@keyframes bp-route-beacon { from { opacity: .85; transform: scale(.95); } to { opacity: 0; transform: scale(1.68); } }

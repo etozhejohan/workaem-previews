@@ -1,0 +1,161 @@
+/* Рабочая область /tools/. Общая шапка, цвета и шрифт взяты с сайта студии. */
+html[data-page="tools"] .next { display:none }
+.section.kit {
+  --kit-inset:clamp(1.15rem,2.65vw,2.5rem);
+  padding-block:clamp(7rem,9vw,9rem) clamp(3rem,6vw,6rem);
+  line-height:1.5;
+}
+.kit .wrap { max-width:calc(80rem + 2 * var(--pad)) }
+.kit [hidden] { display:none!important }
+.kit-head {
+  display:flex; align-items:center; justify-content:space-between; gap:1.2rem 2rem;
+  padding-bottom:clamp(1.5rem,3vw,3rem)
+}
+.kit h1 {
+  font:770 clamp(2.25rem,4.2vw,4.35rem)/1.1 var(--sans); letter-spacing:-.05em;
+  overflow-wrap:anywhere; text-wrap:balance
+}
+.kit-head p { max-width:35ch; font-weight:510; color:var(--text2); text-wrap:pretty }
+.kit-desk { display:grid; grid-template-columns:minmax(14.7rem,1fr) minmax(0,3.4fr); gap:clamp(1.25rem,2.1vw,2rem) }
+.kit-desk nav { align-self:start; display:grid; gap:.28rem; margin-top:.15rem }
+.kit-desk nav a {
+  display:flex; align-items:center; gap:.75rem; font:670 1rem/1.32 var(--sans); letter-spacing:-.018em;
+  text-decoration:none; border-radius:.7rem; padding:1rem .85rem;
+}
+.kit-desk nav svg { flex:none; color:var(--accent) }
+.kit-desk nav a:hover { background:var(--bg2) }
+.kit-desk nav a[aria-current] { color:#fffdf7; background:#103c38 }
+.kit-desk nav a[aria-current] svg { color:#a7f5db }
+.kit-content { min-width:0 }
+.kit-panel {
+  scroll-margin-top:calc(5rem + env(safe-area-inset-top));
+  padding:var(--kit-inset); border-radius:1.2rem; background:var(--bg2);
+  border:1px solid var(--line); min-width:0; overflow-wrap:anywhere;
+}
+.kit-panel h2 {
+  font:760 clamp(1.6rem,2.6vw,2.65rem)/1.15 var(--sans); letter-spacing:-.043em; text-wrap:balance
+}
+.kit-panel h2:focus { outline:none }
+.kit-hint { max-width:64ch; margin:.8rem 0 1.55rem; color:var(--text2); text-wrap:pretty }
+.kit-panel :is(input,textarea,select) {
+  color:var(--text); background:var(--bg1); border:1px solid var(--line-strong);
+  width:100%; min-width:0; min-height:2.9rem; font:520 1rem/1.45 var(--sans);
+  padding:.65rem .8rem; border-radius:.56rem
+}
+.kit-panel textarea { resize:vertical; display:block }
+.kit-panel :is(input,textarea)::placeholder { color:var(--muted); opacity:1 }
+.kit-panel select, .kit-file input { cursor:pointer }
+.kit-quote { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(16rem,1fr); gap:clamp(1.25rem,2.4vw,2.5rem) }
+.kit-row { display:flex; gap:.7rem; align-items:center; justify-content:space-between; padding-block:.68rem; border-bottom:1px solid var(--line) }
+.kit-row:first-child { padding-top:0 }
+.kit-row label, .kit-options legend, .kit-fields label, .kit-file, .kit-pair label { font:675 1.02rem/1.4 var(--sans); letter-spacing:-.012em }
+.kit-count { display:flex; align-items:center; flex:none; border-radius:.6rem; border:1px solid var(--line); background:var(--bg1) }
+.kit-count button, .kit-count input {
+  border:none; background:transparent; min-height:2.8rem; width:2.8rem; padding:0; border-radius:.5rem; text-align:center;
+}
+.kit-count button { font-size:1.5rem; color:var(--accent); font-weight:680 }
+.kit-count button:disabled { opacity:.4; cursor:default }
+.kit-count button:enabled:hover { background:var(--accent); color:var(--on-accent) }
+.kit-count input { appearance:textfield; font-weight:730; font-variant-numeric:tabular-nums }
+.kit-count input::-webkit-inner-spin-button, .kit-count input::-webkit-outer-spin-button { appearance:none; margin:0 }
+.kit-options {
+  min-inline-size:0; margin:1.18rem 0 0; border:none; padding:.4rem 0 0;
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.15rem .6rem
+}
+.kit-options legend { padding:0 }
+.kit-options label { display:flex; gap:.55rem; align-items:center; min-height:2.75rem; cursor:pointer; line-height:1.3; font-size:.96rem }
+.kit-options input { width:1.2rem; height:1.2rem; min-height:0; accent-color:var(--accent); cursor:pointer; flex:none; padding:0 }
+.kit-total {
+  display:flex; flex-direction:column; gap:1.15rem; justify-content:space-between;
+  padding:clamp(1.15rem,2vw,2rem); border-radius:.9rem; background:#103c38; color:#f8fff9;
+}
+.kit-total strong {
+  display:block; font:760 clamp(2.25rem,3.4vw,3.5rem)/1.15 var(--sans);
+  color:#a7f5db; letter-spacing:-.04em; margin:.3rem 0 .4rem; white-space:nowrap;
+}
+.kit-total [data-quote-label] { font-weight:670 }
+.kit-total p { line-height:1.4; color:#e0efe9; font-size:.95rem; text-wrap:pretty }
+.kit-total [data-quote-info] { margin-top:1rem; padding-top:.92rem; border-top:1px solid #40736b }
+.kit-total a, .kit-btn {
+  display:inline-flex; align-items:center; justify-content:space-between; min-height:3.1rem; gap:.8rem;
+  padding:.8rem 1.12rem; border-radius:.6rem; border:0; font:715 1rem/1.36 var(--sans);
+  text-decoration:none; background:var(--accent); color:var(--on-accent);
+}
+.kit-btn:hover { background:var(--accent-hi) }
+.kit-total a { color:#103c38; background:#a7f5db }
+.kit-total a:hover { background:#c7ffec }
+.kit-total a:focus-visible { outline-color:#a7f5db }
+.kit-small { color:var(--muted); font-size:.94rem; margin-top:1.25rem; text-wrap:pretty }
+.kit-small a, .kit-tail a, .kit-panel summary {
+  color:var(--accent); text-underline-offset:.24em; text-decoration:underline; font-weight:690
+}
+.kit-panel details { margin:1.1rem 0 1.4rem; color:var(--text2); max-width:65ch }
+.kit-panel summary { cursor:pointer; padding:.6rem 0 }
+.kit-pair, .kit-fields, .kit-fields label, .kit-file, .kit-pair label, .kit-note label { display:grid; gap:.5rem; min-width:0 }
+.kit-pair { grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem }
+.kit-fields { gap:1rem; margin:1rem 0 1.3rem }
+.kit-note { background:var(--bg1); border-left:3px solid var(--accent); padding:1.2rem; margin-top:1.35rem; font-weight:555 }
+.kit-note p { margin-top:.6rem }
+.kit-note + button, .kit-note button { margin-top:1.2rem }
+.kit-file input { padding:.75rem }
+.kit-file input::file-selector-button { font:inherit; color:var(--accent); font-weight:680; padding:.4rem .65rem; border:1px solid var(--line); border-radius:.35rem; background:var(--bg2); cursor:pointer; margin-right:.8rem }
+.kit-panel [data-results]:not(:empty) { margin-top:1.25rem }
+.kit-panel [data-results] p { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:1rem; border-top:1px solid var(--line); padding:.85rem 0 }
+.kit-panel [data-results] strong { color:var(--accent) }
+.kit-matrix > div { display:grid; grid-template-columns:minmax(0,1fr) repeat(2,minmax(7.4rem,.4fr)); gap:1rem; padding:.55rem 0; align-items:center; border-bottom:1px solid var(--line) }
+.kit-matrix > div:first-child { font-weight:720; color:var(--accent) }
+.kit-matrix label span { display:none }
+.kit-matrix label { min-width:0 }
+.kit-matrix label select { padding-inline:.52rem }
+.kit-tail { margin-top:2rem; padding-top:1.2rem; border-top:1px solid var(--line); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.25rem 1.5rem }
+.kit-tail a { display:inline-flex; align-items:center; min-height:2.75rem; text-decoration:none }
+.kit-tail a:hover { text-decoration:underline }
+@media (max-width:75em) {
+  .kit-options { grid-template-columns:1fr }
+  .kit-total { align-self:start }
+  .kit-total strong { font-size:2.4rem }
+}
+@media (max-width:65em) {
+  .kit-desk { grid-template-columns:minmax(0,1fr) }
+  .kit-desk nav { grid-template-columns:repeat(3,minmax(0,1fr)); gap:.4rem }
+  .kit-desk nav a { padding:.75rem; background:var(--bg1) }
+  .kit-head { flex-direction:column; align-items:flex-start; gap:.7rem }
+  .kit-head p { max-width:60ch }
+  .kit-options { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media (max-width:47em) {
+  .kit-desk nav { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .kit-desk nav a { gap:.5rem; font-size:.95rem; padding:.75rem .6rem }
+  .kit-desk nav svg { width:1.25rem; height:1.25rem }
+  .kit-quote, .kit-pair { grid-template-columns:minmax(0,1fr) }
+  .kit-head h1 { font-size:clamp(2rem,7.6vw,3.4rem) }
+  .kit-total { margin-inline:-.25rem }
+  .kit-panel [data-results] p { grid-template-columns:1fr; gap:.35rem }
+}
+@media (max-width:36em) {
+  .section.kit { padding-top:6.1rem }
+  .kit-head p, .kit-hint { font-size:.98rem }
+  .kit-options { grid-template-columns:1fr }
+  .kit-row label { font-size:.94rem }
+  .kit-row { gap:.5rem }
+  .kit-count input { width:2.15rem }
+  .kit-matrix > div { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem; padding:.95rem 0 }
+  .kit-matrix > div:first-child { display:none }
+  .kit-matrix [data-criterion] > span { grid-column:1/-1; font-weight:695 }
+  .kit-matrix label span { display:block; margin-bottom:.35rem; font-size:.91rem; color:var(--text2) }
+  .kit-note { padding:.9rem }
+  .kit-btn { width:100% }
+}
+@media (max-width:26em) {
+  .kit-desk nav svg { display:none }
+  .kit-desk nav a { justify-content:center; text-align:center; font-size:.91rem; overflow-wrap:anywhere }
+  .kit-row { display:grid; justify-items:start }
+  .kit-count { width:100%; justify-content:space-between }
+  .kit-count input { flex:1 }
+  .kit-total strong { font-size:2.15rem }
+}
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-motion="less"]) .kit-panel:not([hidden]) { animation:kit-appear .25s ease-out }
+  html:not([data-motion="less"]) .kit :is(a,button) { transition:background-color .18s,color .18s }
+  @keyframes kit-appear { from { opacity:0; transform:translateY(.3rem) } }
+}

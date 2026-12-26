@@ -1,0 +1,100 @@
+@property --bp-split {
+  syntax: "<percentage>";
+  initial-value: 56%;
+  inherits: true;
+}
+[data-lab-compare] {
+  --compare-accent: var(--hot);
+  display: grid; grid-template-columns: minmax(0, 1fr) clamp(19rem, 30%, 24rem);
+  color: white; background: var(--deep); border-radius: .9rem; overflow: hidden;
+}
+.bp-compare-view {
+  position: relative; aspect-ratio: 1.42; width: 100%; min-height: 100%;
+  isolation: isolate; user-select: none; overflow: hidden;
+  background: var(--abyss); --bp-grip: 3.15rem;
+}
+.bp-compare-view [data-pair], .bp-compare-view img, .bp-compare-mask, .bp-compare-view input {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+}
+.bp-compare-view [hidden] { display: none; }
+.bp-compare-view img { max-width: none; object-fit: cover; pointer-events: none; }
+.bp-compare-mask { clip-path: inset(0 calc(100% - var(--bp-split)) 0 0); }
+/* Снимки сделаны с разных расстояний. Совмещаем линию арки, порог и шов бампера. */
+.bp-compare-view [data-pair="fender"] img { width: 132%; object-position: 50% 50%; }
+.bp-compare-view [data-pair="fender"] .bp-compare-after { object-position: 50% 36%; }
+.bp-compare-view [data-pair="door"] img { object-position: 50% 35%; }
+.bp-compare-view [data-pair="door"] .bp-compare-after { width: 150%; object-position: 50% 39.5%; }
+.bp-compare-view [data-pair="arch"] img { object-position: 50% 22%; }
+.bp-compare-view [data-pair="arch"] .bp-compare-after { object-position: 50% 29%; }
+.bp-compare-tag {
+  position: absolute; top: 1.2rem; left: 1.2rem; padding: .35rem .95rem;
+  border-radius: 2rem; font-size: .91rem; font-weight: 700; background: var(--abyss);
+}
+.bp-compare-tag + .bp-compare-tag { left: auto; right: 1.2rem; color: var(--deep); background: var(--compare-accent); }
+.bp-compare-view[data-edge="left"] .bp-compare-tag:first-of-type,
+.bp-compare-view[data-edge="right"] .bp-compare-tag + .bp-compare-tag { visibility: hidden; }
+.bp-compare-line, .bp-compare-grip {
+  position: absolute; left: var(--bp-split); top: 0; bottom: 0; width: 2px;
+  background: #fff; box-shadow: 0 0 .85rem #071b2290; transform: translateX(-50%);
+}
+.bp-compare-grip {
+  left: clamp(calc(var(--bp-grip) / 2), var(--bp-split), calc(100% - var(--bp-grip) / 2));
+  width: var(--bp-grip); height: var(--bp-grip); border-radius: 50%; margin-block: auto;
+  display: grid; place-items: center; color: var(--deep); background: var(--compare-accent);
+}
+.bp-compare-view input {
+  appearance: none; border: 0; padding: 0; margin: 0; opacity: 0;
+  cursor: ew-resize; touch-action: pan-y pinch-zoom;
+}
+.bp-compare-view input::-webkit-slider-thumb { appearance: none; width: 1px; height: 100%; }
+.bp-compare-view input::-moz-range-thumb { width: 1px; border: 0; }
+.bp-compare-view:has(input:focus-visible) .bp-compare-grip { outline: 3px solid var(--deep); box-shadow: 0 0 0 5px #fff; }
+.bp-compare-info {
+  display: flex; flex-direction: column; justify-content: center; gap: clamp(.8rem, 1.5vw, 1.45rem);
+  padding: clamp(1.2rem, 2vw, 2rem);
+}
+.bp-compare-info h2 { font: 710 clamp(1.48rem, 2.1vw, 1.9rem)/1.1 var(--sans); letter-spacing: -.035em; }
+.bp-compare-info small { font-size: .82rem; line-height: 1.45; color: #c4d6d7; }
+.bp-compare-options { display: grid; gap: .7rem; }
+.bp-compare-options button {
+  display: flex; align-items: center; gap: .9rem; text-align: left;
+  min-width: 0; padding: .5rem; border-radius: .65rem; border: 1px solid #b4e7dc50;
+  font: 640 1rem/1.25 var(--sans); color: white; background: transparent;
+}
+.bp-compare-options button img { width: 26%; aspect-ratio: 1; object-fit: cover; border-radius: .35rem; }
+.bp-compare-options button[aria-pressed="true"] {
+  color: var(--deep); background: var(--compare-accent); border-color: var(--compare-accent);
+}
+.bp-compare-options button:hover { border-color: var(--compare-accent); }
+.bp-compare-options button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="less"]) .bp-compare-view[data-hint] { animation: bp-compare-hint 1.45s ease-in-out; }
+  html:not([data-motion="less"]) .bp-compare-view [data-pair] { animation: bp-compare-in .35s var(--ease); }
+  html:not([data-motion="less"]) .bp-compare-options button { transition: color .2s, background-color .2s, border-color .2s; }
+}
+@keyframes bp-compare-hint {
+  0%, 18% { --bp-split: 68%; }
+  60% { --bp-split: 32%; }
+}
+@keyframes bp-compare-in { from { opacity: .4; } }
+@media (max-width: 54rem) {
+  [data-lab-compare] { grid-template-columns: 100%; }
+  .bp-compare-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bp-compare-options button { gap: .55rem; }
+  .bp-compare-options button img { width: 35%; }
+  .bp-compare-info { padding: 1rem; }
+}
+@media (max-width: 40rem) {
+  .bp-compare-view { aspect-ratio: 1.17; --bp-grip: 2.8rem; }
+  .bp-compare-tag { left: .7rem; top: .7rem; padding: .25rem .7rem; font-size: .81rem; }
+  .bp-compare-tag + .bp-compare-tag { right: .7rem; }
+  .bp-compare-options { gap: .4rem; }
+  .bp-compare-options button {
+    flex-direction: column; gap: .35rem; text-align: center; text-wrap: balance;
+    padding: .27rem .27rem .55rem; font-size: clamp(.75rem, 3.45vw, .9rem);
+  }
+  .bp-compare-options button img { width: 100%; aspect-ratio: 1.7; }
+  .bp-compare-info { padding: .82rem; gap: .7rem; }
+  .bp-compare-info h2 { font-size: 1.2rem; }
+  .bp-compare-info small { font-size: .72rem; }
+}

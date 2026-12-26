@@ -1,0 +1,231 @@
+/* Главный способ связи — личный чат. Черновик можно собрать, если нужны подсказки. */
+#contact {
+  background: var(--bg0);
+  border-top: 1px solid var(--line);
+  padding-block: clamp(2.5rem, 5.5vw, 5rem);
+}
+
+#contact .section__head {
+  gap: clamp(1rem, 2vw, 1.5rem);
+  min-width: 0;
+}
+
+#contact .ask {
+  font: 750 clamp(2.125rem, 4vw, 4rem)/1.1 var(--sans);
+  letter-spacing: -.045em;
+  overflow-wrap: anywhere;
+}
+
+#contact.contact--selected .ask {
+  color: var(--accent-hi);
+  font-size: clamp(1.875rem, 3.4vw, 3.25rem);
+}
+
+#contact .contact__chat[hidden] { display: none; }
+
+#contact .section__text {
+  max-width: 40ch;
+  font-size: clamp(1rem, 1.25vw, 1.15rem);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+#contact .btn {
+  max-width: 100%;
+  min-height: 48px;
+  padding: .8rem 1.15rem;
+  line-height: 1.35;
+  white-space: normal;
+  text-align: center;
+}
+
+.contact__chat {
+  justify-self: start;
+  gap: 1rem;
+}
+
+.contact__chat span[aria-hidden] {
+  font-size: 1.25em;
+  line-height: 1;
+}
+
+#contact .brief {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .85rem;
+  padding: clamp(1rem, 2.25vw, 2rem);
+  border: 1px solid var(--line);
+  border-radius: .875rem;
+  background: var(--bg1);
+  font: 500 1rem/1.45 var(--sans);
+}
+
+#brief-title {
+  font-size: clamp(1.35rem, 2vw, 1.75rem);
+  line-height: 1.2;
+  font-weight: 740;
+  letter-spacing: -.035em;
+}
+
+.brief__topics, #contact .brief-reference {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .75rem;
+}
+
+.brief__topics .brief__direction { flex: 1 1 9rem; }
+.brief__topics [data-brief-format-field] { flex: 2 1 17rem; }
+#contact .brief-reference label { flex: 1 1 14rem; min-width: 0; }
+#contact .brief-reference:not([hidden]) { margin-top: .8rem; }
+#contact .brief-reference button { color: var(--accent-hi); }
+#contact .brief [hidden] { display: none; }
+#contact .brief__selection[open] { padding: 0; }
+#contact [data-brief-options] + [data-brief-alternatives],
+#contact .brief__extra[hidden] + [data-brief-alternatives] { margin-top: -.75rem; }
+#contact .brief__extra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 .75rem;
+  background: var(--accent-soft);
+  border-radius: .4rem;
+  padding: .25rem .75rem;
+  font-size: .9375rem;
+  overflow-wrap: anywhere;
+}
+#contact .brief__extra button {
+  border: 0;
+  background: transparent;
+  color: var(--accent-hi);
+  padding: 0;
+  min-height: 44px;
+  font-weight: 670;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+#contact .brief__field,
+#contact .brief-reference label,
+#contact .brief__term > span,
+#contact .brief__needs legend {
+  color: var(--text);
+  font: 650 .9375rem/1.4 var(--sans);
+  letter-spacing: normal;
+}
+
+#contact .brief :is(input[type="text"], textarea, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: .65rem .75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: .4rem;
+  background: var(--bg2);
+  color: var(--text);
+  font: 500 1rem/1.45 var(--sans);
+}
+
+#contact .brief select { cursor: pointer; }
+#contact .brief textarea { min-height: 6rem; }
+#contact .brief__details { border: 0; }
+#contact .brief__details[open] { padding-bottom: .25rem; }
+#contact .brief__details summary {
+  justify-content: start;
+  gap: .8rem;
+  color: var(--accent-hi);
+  font-weight: 680;
+  font-size: .95rem;
+}
+
+#contact .brief__details summary:hover {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+#contact [data-brief-options] > summary {
+  flex-wrap: wrap;
+  gap: .24rem .65rem;
+  padding-block: .5rem;
+}
+#contact [data-brief-options] > summary:hover { text-decoration: none; }
+#contact [data-brief-options] > summary:hover > span:first-child { text-decoration: underline; }
+#contact .brief__picked {
+  flex-basis: 100%;
+  order: 1;
+  color: var(--text2);
+  font: 500 .9375rem/1.45 var(--sans);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+#contact [data-brief-options][open] .brief__picked { display: none; }
+
+#contact .brief__more {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+#contact .chipbtn { min-height: 44px; }
+#contact .brief__term { min-width: 0; }
+#contact .brief__text {
+  margin: .25rem 0 1rem;
+  background: var(--bg2);
+  max-height: 19rem;
+  overflow-y: auto;
+}
+
+#contact .form-consent {
+  padding-block: 1rem;
+  border-block: 1px solid var(--line);
+  color: var(--text2);
+}
+
+#contact .form-consent a { color: var(--accent-hi); }
+#contact .brief__send .btn { width: 100%; }
+#contact.contact--selected .brief__send .btn {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+#contact.contact--selected .brief__send .btn:hover { background: var(--accent-hi); }
+#contact [data-brief-alternatives]:not([open]) ~ .brief__manual:not([data-visible]) { display: none; }
+#contact .brief__manual { scroll-margin-block: 1rem; }
+#contact .brief__status { font-size: .9375rem; }
+#contact .brief__route:not(:empty) { margin: 0 0 .75rem; }
+#contact .brief__ways .btn { flex: 1 1 12rem; font-size: .9375rem; }
+
+@media (min-width: 60em) {
+  #contact {
+    grid-template-columns: minmax(0, .84fr) minmax(0, 1.16fr);
+    gap: 1.25rem clamp(2.5rem, 5vw, 5.5rem);
+  }
+  #contact .contact__plan { max-width: 32rem; }
+}
+
+@media (max-width: 59.99em) {
+  #contact .wrap { max-width: 45rem; }
+  #contact .section__head { margin-bottom: 2rem; }
+  #contact.contact--selected { padding-block: 1.5rem; }
+  #contact.contact--selected .section__head { margin-bottom: 1rem; gap: .6rem; }
+  #contact.contact--selected .brief { gap: .65rem; }
+  #contact.contact--selected .brief textarea { min-height: 6rem; height: auto; }
+}
+
+@media (max-width: 30em) {
+  #contact .contact__chat { width: 100%; }
+  #contact .btn { padding-inline: .75rem; gap: .6rem; }
+  #contact .brief { gap: .7rem; }
+  #contact .brief textarea { min-height: 8rem; }
+  #contact .brief-reference { gap: .2rem; }
+  #contact .brief-reference label { flex-basis: 100%; }
+  #contact .form-consent > p { margin-inline-start: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="less"]) .contact__chat span[aria-hidden] {
+    transition: transform 180ms var(--ease);
+  }
+  html:not([data-motion="less"]) .contact__chat:hover span[aria-hidden] {
+    transform: translate(2px, -2px);
+  }
+}

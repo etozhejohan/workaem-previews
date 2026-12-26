@@ -1,0 +1,68 @@
+[data-lab-neon] {
+  --n-color: #3fffea;
+  background: #101d24; color: #fff; color-scheme: dark;
+  overflow: hidden; border-radius: .9rem; isolation: isolate;
+}
+[data-lab-neon] canvas {
+  display: block; width: 100%; height: clamp(22rem, 53vh, 37rem);
+  background: radial-gradient(ellipse at center, #27343f, #080a0f);
+}
+.n-sign-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: .75rem 1.65rem; padding: 1.25rem 1.55rem;
+  border-top: 1px solid var(--edge-light); font-size: 1rem; font-weight: 620;
+}
+.n-sign-bar button, .n-sign-bar input {
+  appearance: none; font: inherit; margin: 0; color: inherit;
+  background: transparent; padding: 0; border: 0; min-height: 2.8rem;
+  -webkit-tap-highlight-color: transparent;
+}
+.n-sign-bar :is(button,input):focus-visible {
+  outline: 2px solid #fff; outline-offset: 3px;
+}
+.n-sign-label, .n-sign-paint {
+  display: flex; align-items: center; gap: 1rem;
+}
+.n-sign-label { min-width: 0; flex: 1; }
+.n-sign-label span { white-space: nowrap; }
+.n-sign-label input {
+  background: #070e14; color: #fff; caret-color: var(--n-color);
+  height: 3.1rem; min-width: 6rem; width: 100%; min-height: 0;
+  border: 1px solid #697b81; border-radius: .45rem;
+  font-weight: 500; padding-inline: .85rem;
+}
+.n-sign-label input::placeholder { color: #94a6b0; }
+.n-sign-bar button { display: grid; place-items: center; width: 2.8rem; cursor: pointer; border-radius: 50%; }
+.n-sign-options { display: flex; }
+.n-sign-options button::before {
+  content: ''; width: 1.45rem; height: 1.45rem; border-radius: 50%;
+  box-shadow: inset 0 0 .4rem #fff5, 0 0 .85rem color-mix(in srgb, var(--paint) 38%, transparent);
+  background: var(--paint);
+}
+.n-sign-options button[aria-pressed="true"]::before { outline: solid 2px white; outline-offset: 3px; }
+.n-sign-bar .n-sign-switch {
+  display: flex; justify-content: center; gap: .65rem;
+  color: #112128; background: var(--n-color); width: 10.2rem;
+  border-radius: .45rem; min-height: 3.1rem; font-weight: 750;
+}
+.n-sign-switch[aria-pressed="false"] { background: #32434d; color: white; }
+.n-sign-switch:hover { filter: brightness(1.13); }
+.n-sign-bar .n-sign-reset { border: 1px solid #89a0aa77; }
+.n-sign-reset:hover, .n-sign-options button:hover { background: #ffffff19; }
+@media (max-width: 59rem) {
+  [data-lab-neon] canvas { height: clamp(20rem, 46vh, 32rem); }
+  .n-sign-bar { gap: .8rem 1rem; padding: .8rem 1.2rem 1.15rem; }
+  .n-sign-label { flex: 1 0 100%; }
+  .n-sign-paint { margin-right: auto; }
+}
+@media (max-width: 38rem) {
+  [data-lab-neon] canvas { height: clamp(15rem, 36vh, 24rem); }
+  .n-sign-bar { padding: .95rem; gap: .75rem .4rem; }
+  .n-sign-bar .n-sign-switch { width: auto; min-height: 2.8rem; padding: 0 .8rem; font-size: .9rem; }
+  .n-sign-label { display: grid; gap: .45rem; font-size: .91rem; }
+  .n-sign-label input { height: 2.85rem; font-size: 1rem; }
+  .n-sign-paint > span { display: none; }
+}
+@media (max-width: 26rem) {
+  .n-sign-bar .n-sign-switch { order: 2; flex: 1 0 100%; }
+}
