@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="660" viewBox="0 0 1200 660" preserveAspectRatio="none" fill="none">
+ <defs>
+  <linearGradient id="wire" x1="0" x2="1" y1="0" y2="0">
+   <stop stop-color="#ff5500" stop-opacity="0"/><stop offset=".14" stop-color="#ff5c00" stop-opacity=".42"/>
+   <stop offset=".25" stop-color="#ffb360"/><stop offset=".64" stop-color="#ff5800"/>
+   <stop offset=".76" stop-color="#ffcc72"/><stop offset=".91" stop-color="#fe5c00" stop-opacity=".7"/><stop offset="1" stop-color="#ff5a00" stop-opacity="0"/>
+  </linearGradient>
+  <radialGradient id="aura">
+   <stop stop-color="#ff8525" stop-opacity=".9"/><stop offset=".25" stop-color="#ff5e00" stop-opacity=".6"/>
+   <stop offset=".61" stop-color="#e03c00" stop-opacity=".22"/><stop offset="1" stop-color="#ff3200" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="glint">
+   <stop stop-color="#fffff8"/><stop offset=".1" stop-color="#ffdd94"/>
+   <stop offset=".36" stop-color="#ff6d03" stop-opacity=".7"/><stop offset="1" stop-color="#ff4200" stop-opacity="0"/>
+  </radialGradient>
+  <path id="line" d="M56 414C271 370 389 384 655 337S925 177 1120 -8"/>
+  <path id="cross" d="M90 367C276 363 334 429 601 398S943 273 1185 295"/>
+  <path id="swing" d="M100 494C282 372 367 374 632 370S966 219 1135 155"/>
+ </defs>
+ <ellipse cx="631" cy="331" rx="462" ry="180" transform="rotate(-14 631 331)" fill="url(#aura)" opacity=".72"/>
+ <ellipse cx="371" cy="364" rx="236" ry="64" fill="url(#aura)" transform="rotate(-6 371 364)" opacity=".72"/>
+ <ellipse cx="857" cy="255" rx="266" ry="86" fill="url(#aura)" transform="rotate(-35 857 255)" opacity=".86"/>
+ <g stroke="url(#wire)">
+  <use href="#line" stroke-width="24" opacity=".04"/><use href="#line" stroke-width="12" opacity=".08"/>
+  <use href="#line" stroke-width="5" opacity=".28"/><use href="#line" stroke-width="1.25"/>
+  <use href="#line" transform="translate(0 6)" opacity=".55" stroke-width=".66"/>
+  <use href="#line" transform="translate(0 -10)" opacity=".45" stroke-width=".7"/>
+  <use href="#line" transform="translate(0 -23)" opacity=".25" stroke-width=".6"/>
+  <use href="#cross" stroke-width=".75" opacity=".68"/>
+  <use href="#cross" stroke-width="5" opacity=".08"/>
+  <use href="#cross" transform="translate(0 5)" stroke-width=".6" opacity=".35"/>
+  <use href="#swing" stroke-width="1.2" opacity=".78"/>
+  <use href="#swing" stroke-width="7" opacity=".12"/>
+  <use href="#swing" transform="translate(0 12)" stroke-width=".7" opacity=".45"/>
+  <path d="M150 322C328 393 482 452 725 344S976 180 1147 182" opacity=".38" stroke-width=".8"/>
+  <path d="M156 497C366 366 474 362 628 362S895 386 1150 176" opacity=".36" stroke-width=".85"/>
+  <path d="M412 459C695 391 874 443 1099 170" opacity=".37" stroke-width=".7"/>
+ </g>
+ <g fill="url(#glint)">
+  <ellipse cx="313" cy="376" rx="79" ry="5" transform="rotate(-5 313 376)"/>
+  <ellipse cx="881" cy="228" rx="97" ry="5" transform="rotate(-36 881 228)"/>
+  <ellipse cx="900" cy="329" rx="43" ry="3" transform="rotate(-15 900 329)" opacity=".86"/>
+ </g>
+ <g stroke="#ff9e50" stroke-linecap="round">
+ <path d="M248 338l3 0 M284 356l1 0 M314 310l2 -1 M255 408l6 -2 M307 431l3 -2 M388 455l2 0 M884 154l1 -1 M941 140l2 -3 M894 215l3 -3 M956 240l2 -1 M868 361l4 -1 M908 314l2 -1 M974 202l2 -1" opacity=".86" stroke-width="1.4"/>
+ <path d="M198 366l4 0 M303 346l3 0 M256 321l1 0 M333 224l2 1 M259 294l2 0 M288 440l1 0 M230 396l2 0 M340 405l5 -1 M313 484l1 0 M851 143l3 -2 M879 271l3 -2 M967 269l2 -1 M938 171l6 -4 M939 341l3 -1 M897 381l2 -1 M924 229l4 -2 M950 355l1 0 M817 446l2 0" opacity=".6" stroke-width="1"/>
+ </g>
+</svg>

@@ -105,6 +105,10 @@
     index = list.indexOf(p);
     if (index < 0) return;
     device = matchMedia('(max-width:40em) and (orientation:portrait)').matches ? 'phone' : 'desktop';
+    if (from === 'hero' && document.documentElement.dataset.palette === 'orange') {
+      const choice = p.slide.closest('.showroom')?.dataset.heroDevice;
+      if (choice === 'phone' || choice === 'desktop') device = choice;
+    }
     modal.showModal();
     display();
   }
